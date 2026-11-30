@@ -14,44 +14,18 @@
   </script>
 
   <style>
-    :root {
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --success: #16a34a;
-      --danger: #dc2626;
-      --warning: #d97706;
-      --border: #e2e8f0;
-    }
+    :root { --primary: #2563eb; --primary-dark: #1d4ed8; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --success: #16a34a; --danger: #dc2626; --warning: #d97706; --border: #e2e8f0; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
     .container { max-width: 960px; margin: 0 auto; padding: 16px; }
-    .topbar {
-      background: var(--card); border-bottom: 1px solid var(--border);
-      padding: 12px 16px; position: sticky; top: 0; z-index: 20;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    }
+    .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .brand { font-weight: 800; font-size: 1.1rem; color: var(--primary); }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 18px; margin-bottom: 16px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
     h1, h2, h3 { margin-top: 0; }
     label { display: block; font-size: 0.88rem; font-weight: 600; margin: 10px 0 4px; }
-    input, select, textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 0.95rem; background: #fff;
-    }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #fff; }
     textarea { min-height: 110px; }
-    button {
-      background: var(--primary); color: #fff; border: none;
-      padding: 10px 16px; border-radius: 8px; font-weight: 600;
-      cursor: pointer; font-size: 0.92rem;
-    }
+    button { background: var(--primary); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.92rem; }
     button:hover { background: var(--primary-dark); }
     button.secondary { background: #e2e8f0; color: var(--text); }
     button.secondary:hover { background: #cbd5e1; }
@@ -61,31 +35,17 @@
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .badge {
-      display: inline-block; padding: 3px 9px; border-radius: 999px;
-      font-size: 0.78rem; font-weight: 700; background: #dbeafe; color: var(--primary-dark);
-    }
-    .badge.green { background: #dcfce7; color: #166534; }
-    .badge.red { background: #fee2e2; color: #991b1b; }
-    .badge.amber { background: #fef3c7; color: #92400e; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #dbeafe; color: var(--primary-dark); }
+    .badge.green { background: #dcfce7; color: #166534; } .badge.red { background: #fee2e2; color: #991b1b; } .badge.amber { background: #fef3c7; color: #92400e; }
     .progress-wrap { background: #e2e8f0; border-radius: 999px; height: 12px; overflow: hidden; margin: 8px 0; }
     .progress-bar { background: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
     .hidden { display: none !important; }
-    .toast {
-      position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff;
-      padding: 12px 16px; border-radius: 10px; z-index: 99; max-width: 340px; font-size: 0.9rem;
-    }
-    .quiz-option {
-      display: flex; align-items: center; gap: 8px; padding: 10px;
-      border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer;
-    }
+    .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 10px; z-index: 99; max-width: 340px; font-size: 0.9rem; }
+    .quiz-option { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
     .quiz-option:hover { background: #f8fafc; }
-    .day-item {
-      border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    }
+    .day-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -102,18 +62,10 @@
   <div class="card" id="setupCard">
     <h2>Koneksi Database Supabase — Road to Top</h2>
     <div class="row">
-      <div>
-        <label>Supabase Project URL</label>
-        <input id="cfgUrl" placeholder="https://xxxx.supabase.co" />
-      </div>
-      <div>
-        <label>Supabase Publishable Key</label>
-        <input id="cfgKey" placeholder="sb_publishable_..." />
-      </div>
+      <div><label>Supabase Project URL</label><input id="cfgUrl" placeholder="https://xxxx.supabase.co" /></div>
+      <div><label>Supabase Publishable Key</label><input id="cfgKey" placeholder="sb_publishable_..." /></div>
     </div>
-    <div style="margin-top:12px;">
-      <button onclick="saveSupabaseConfig()">Simpan & Lanjut Login</button>
-    </div>
+    <div style="margin-top:12px;"><button onclick="saveSupabaseConfig()">Simpan & Lanjut Login</button></div>
   </div>
 
   <div class="card hidden" id="loginCard" style="max-width:440px; margin:24px auto;">
@@ -123,19 +75,14 @@
     <label>Key Login</label>
     <input id="loginKey" type="password" placeholder="Masukkan Key Login" />
     <div id="loginError" class="badge red hidden" style="margin-top:10px; padding:8px 12px; border-radius:8px; line-height: 1.4;"></div>
-    <div style="margin-top:14px;">
-      <button style="width:100%;" onclick="handleLogin()">Masuk</button>
-    </div>
+    <div style="margin-top:14px;"><button style="width:100%;" onclick="handleLogin()">Masuk</button></div>
   </div>
 
   <!-- DASHBOARD ADMIN -->
   <div id="adminView" class="hidden">
     <div class="card">
       <div class="flex" style="justify-content:space-between;">
-        <div>
-          <h2>Dashboard Admin — Road to Top</h2>
-          <span class="badge green">Role: Admin</span>
-        </div>
+        <div><h2>Dashboard Admin — Road to Top</h2><span class="badge green">Role: Admin</span></div>
         <div class="flex">
           <button id="btnToggleAutoReport" class="success" onclick="toggleAutoReport()">Laporan Otomatis: ON</button>
           <button class="warning" onclick="runTelegramCheckNow(true)">Kirim Rekap Telegram Sekarang</button>
@@ -147,32 +94,15 @@
     <div class="card">
       <h3>Pengaturan AI, Telegram & Jadwal</h3>
       <div class="row">
-        <div>
-          <label>Nama Aplikasi</label>
-          <input id="setNamaApp" />
-        </div>
-        <div>
-          <label>Jam Laporan Harian Admin & Ortu</label>
-          <input id="setJamLaporan" type="time" />
-        </div>
-        <div>
-          <label>Chat ID Telegram Admin</label>
-          <input id="setAdminChatId" placeholder="Contoh: 7453173158" />
-        </div>
+        <div><label>Nama Aplikasi</label><input id="setNamaApp" /></div>
+        <div><label>Jam Laporan Harian Admin & Ortu</label><input id="setJamLaporan" type="time" /></div>
+        <div><label>Chat ID Telegram Admin</label><input id="setAdminChatId" placeholder="Contoh: 7453173158" /></div>
       </div>
       <div class="row">
-        <div>
-          <label>Telegram Bot Token</label>
-          <input id="setBotToken" type="password" placeholder="Token bot dari @BotFather" />
-        </div>
-        <div>
-          <label>Username Bot Telegram (tanpa @)</label>
-          <input id="setBotUsername" placeholder="contoh: roadtotop_bot" />
-        </div>
+        <div><label>Telegram Bot Token</label><input id="setBotToken" type="password" placeholder="Token bot dari @BotFather" /></div>
+        <div><label>Username Bot Telegram (tanpa @)</label><input id="setBotUsername" placeholder="contoh: roadtotop_bot" /></div>
       </div>
-      <div style="margin-top:12px;">
-        <button onclick="saveAppSettings()">Simpan Pengaturan</button>
-      </div>
+      <div style="margin-top:12px;"><button onclick="saveAppSettings()">Simpan Pengaturan</button></div>
     </div>
 
     <!-- Buat Akun Murid & Ortu -->
@@ -182,7 +112,7 @@
         <div><label>Nama Murid</label><input id="mNama" placeholder="Budi Santoso" /></div>
         <div><label>Username Murid</label><input id="mUser" placeholder="budi7a" /></div>
         <div><label>Key Login Murid</label><input id="mKey" placeholder="KEY-BUDI-123" /></div>
-        <div><label>Kelas</label><input id="mKelas" placeholder="Matematika Kelas 7" /></div>
+        <div><label>Kelas (Harus persis sama dengan nama kelas materi)</label><input id="mKelas" placeholder="Kelas 9" /></div>
       </div>
       <div class="row">
         <div><label>Nama Orang Tua</label><input id="mNamaOrtu" placeholder="Ibu Sari" /></div>
@@ -194,9 +124,7 @@
         <label style="margin:0; font-weight:500;"><input type="checkbox" id="mNotifOrtu" style="width:auto;" /> Kirim Notif ke Ortu?</label>
         <label style="margin:0; font-weight:500;"><input type="checkbox" id="mPantauAdmin" checked style="width:auto;" /> Aktifkan Pantauan Admin?</label>
       </div>
-      <div style="margin-top:12px;">
-        <button class="success" onclick="createStudentAccount()">Simpan Akun Murid</button>
-      </div>
+      <div style="margin-top:12px;"><button class="success" onclick="createStudentAccount()">Simpan Akun Murid</button></div>
     </div>
 
     <!-- Daftar User -->
@@ -204,15 +132,7 @@
       <h3>Daftar Pengguna & Kontrol ON/OFF</h3>
       <div style="overflow-x:auto;">
         <table>
-          <thead>
-            <tr>
-              <th>Nama / Role</th>
-              <th>Username & Key</th>
-              <th>Kelas</th>
-              <th>Status Akun</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Nama / Role</th><th>Username & Key</th><th>Kelas</th><th>Status Akun</th><th>Aksi</th></tr></thead>
           <tbody id="usersTableBody"></tbody>
         </table>
       </div>
@@ -221,18 +141,16 @@
     <!-- UPLOAD MATERI & PASTE JSON SOAL -->
     <div class="card">
       <h3>Buat Materi Baru (Bahan Bacaan + Soal)</h3>
-      <p style="color:var(--muted); font-size:0.9rem;">
-        Upload file PDF/TXT sebagai bahan bacaan murid, lalu paste JSON soal dari AI (ChatGPT/Gemini) untuk quiz-nya.
-      </p>
+      <p style="color:var(--muted); font-size:0.9rem;">Upload file PDF/TXT sebagai bahan bacaan murid, lalu paste JSON soal dari AI.</p>
       
       <div class="row">
-        <div><label>Judul Materi (Kelas)</label><input id="jKelas" placeholder="Biologi - Sistem Pencernaan" /></div>
+        <div><label>Judul Modul (Bebas)</label><input id="jKelas" placeholder="Biologi - Sistem Pencernaan" /></div>
         <div>
-          <label>Mode Urutan</label>
-          <select id="jModeLock">
-            <option value="true">Mode Lock (Berurutan)</option>
-            <option value="false">Mode Bebas</option>
-          </select>
+          <label>Target Kelas (PENTING!)</label>
+          <input id="jTargetKelas" placeholder="Contoh: Kelas 9" />
+        </div>
+        <div><label>Mode Urutan</label>
+          <select id="jModeLock"><option value="true">Mode Lock (Berurutan)</option><option value="false">Mode Bebas</option></select>
         </div>
         <div><label>KKM</label><input id="jKkm" type="number" value="70" /></div>
       </div>
@@ -254,22 +172,15 @@
         <textarea id="jsonInput" style="min-height:200px; font-family:monospace;" placeholder='{ "days": [ { "judul_hari": "Hari 1", "quiz": [...] } ] }'></textarea>
       </div>
       
-      <div style="margin-top:12px;">
-        <button class="success" onclick="saveMateriDanSoal()">Simpan Materi & Soal</button>
-      </div>
+      <div style="margin-top:12px;"><button class="success" onclick="saveMateriDanSoal()">Simpan Materi & Soal</button></div>
     </div>
 
     <!-- Kelola Kelas Tersimpan -->
     <div class="card" id="draftEditorCard">
       <h3>Kelola Kelas & Materi Tersimpan</h3>
       <div class="row">
-        <div>
-          <label>Pilih Kelas / Modul</label>
-          <select id="adminCourseSelect" onchange="loadAdminLessons()"></select>
-        </div>
-        <div style="display:flex; align-items:flex-end; gap:8px;">
-          <button class="success" onclick="togglePublishCourse()">Publish / Unpublish Kelas</button>
-        </div>
+        <div><label>Pilih Kelas / Modul</label><select id="adminCourseSelect" onchange="loadAdminLessons()"></select></div>
+        <div style="display:flex; align-items:flex-end; gap:8px;"><button class="success" onclick="togglePublishCourse()">Publish / Unpublish Kelas</button></div>
       </div>
       <div id="adminCourseStatus" style="margin:10px 0;"></div>
       <div id="adminLessonsList"></div>
@@ -286,29 +197,16 @@
           <span class="badge green" id="muridStreakBadge">Streak: 0 hari</span>
           <span class="badge amber" id="muridLastScoreBadge">Nilai Quiz Terakhir: -</span>
         </div>
-        <div class="flex">
-          <button class="secondary" onclick="requestBrowserNotifPermission()">Aktifkan Notif HP/Browser</button>
-        </div>
+        <div class="flex"><button class="secondary" onclick="requestBrowserNotifPermission()">Aktifkan Notif HP/Browser</button></div>
       </div>
       <div style="margin-top:12px;">
         <div id="muridProgressLabel" style="font-weight:600; font-size:0.9rem;">Progress: 0 / 0 Hari</div>
         <div class="progress-wrap"><div class="progress-bar" id="muridProgressBar"></div></div>
       </div>
       <div class="row" style="margin-top:10px;">
-        <div>
-          <label>Jam Pengingat Belajar</label>
-          <input id="muridJamIngat" type="time" />
-        </div>
-        <div>
-          <label>Status Notif Pengingat</label>
-          <select id="muridNotifAktif">
-            <option value="true">ON (Aktif)</option>
-            <option value="false">OFF (Nonaktif)</option>
-          </select>
-        </div>
-        <div style="display:flex; align-items:flex-end;">
-          <button onclick="saveMuridReminderSetting()">Simpan Pengingat</button>
-        </div>
+        <div><label>Jam Pengingat Belajar</label><input id="muridJamIngat" type="time" /></div>
+        <div><label>Status Notif Pengingat</label><select id="muridNotifAktif"><option value="true">ON (Aktif)</option><option value="false">OFF (Nonaktif)</option></select></div>
+        <div style="display:flex; align-items:flex-end;"><button onclick="saveMuridReminderSetting()">Simpan Pengingat</button></div>
       </div>
     </div>
 
@@ -326,9 +224,7 @@
       <!-- Materi Bacaan -->
       <div id="wsMateri" style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid var(--border); white-space:pre-line; max-height:400px; overflow-y:auto; font-size: 0.95rem;"></div>
       
-      <div style="margin-top:14px;">
-        <button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz</button>
-      </div>
+      <div style="margin-top:14px;"><button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz</button></div>
 
       <div id="wsQuizArea" class="hidden" style="margin-top:20px; border-top:2px solid var(--border); padding-top:16px;">
         <h3>Quiz Harian</h3>
@@ -354,17 +250,7 @@
     <div class="card">
       <h3>Riwayat Materi & Nilai Quiz Anak</h3>
       <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Materi / Hari</th>
-              <th>Status Paham</th>
-              <th>Nilai Quiz</th>
-              <th>Status Kelulusan</th>
-            </tr>
-          </thead>
-          <tbody id="ortuProgressBody"></tbody>
-        </table>
+        <table><thead><tr><th>Materi / Hari</th><th>Status Paham</th><th>Nilai Quiz</th><th>Status Kelulusan</th></tr></thead><tbody id="ortuProgressBody"></tbody></table>
       </div>
     </div>
   </div>
@@ -375,60 +261,23 @@
 <script>
   let sb = null;
   let currentUser = null;
-  let appSettings = {
-    nama_app: 'Road to Top', jam_laporan_admin: '21:00:00',
-    admin_chat_id: '', telegram_bot_token: '', gemini_api_key: '',
-    bot_username: '', gaya_bahasa: 'Bahasa santai, ramah, dan mudah dipahami siswa',
-    last_report_sent_at: null, laporan_otomatis_aktif: true
-  };
-  let allUsers = [];
-  let allCourses = [];
-  let currentLessons = [];
-  let myProgress = [];
-  let activeLesson = null;
-  let sudahPahamState = false;
-  let lulusQuizState = false;
-  let lastQuizScore = null;
-  let deferredPrompt = null;
-  let lastNotifMinuteKey = '';
+  let appSettings = { nama_app: 'Road to Top', jam_laporan_admin: '21:00:00', admin_chat_id: '', telegram_bot_token: '', bot_username: '', last_report_sent_at: null, laporan_otomatis_aktif: true };
+  let allUsers = []; let allCourses = []; let currentLessons = []; let myProgress = [];
+  let activeLesson = null; let sudahPahamState = false; let lulusQuizState = false; let lastQuizScore = null;
 
   function showToast(msg, duration = 3500) {
     const box = document.getElementById('toastBox');
-    box.textContent = msg;
-    box.classList.remove('hidden');
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => box.classList.add('hidden'), duration);
+    box.textContent = msg; box.classList.remove('hidden');
+    clearTimeout(window._toastTimer); window._toastTimer = setTimeout(() => box.classList.add('hidden'), duration);
   }
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
-
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    const btn = document.getElementById('btnInstallPwa');
-    btn.style.display = 'inline-block';
-    btn.onclick = async () => {
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      btn.style.display = 'none';
-    };
-  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
   function initApp() {
     const url = 'https://vdnwluwnsfhrxzpnegqi.supabase.co';
     const key = 'sb_publishable_Stgr2az_CHfIdU8JKL6z0g_Ln1Lbv27'; 
-
-    document.getElementById('cfgUrl').value = url;
-    document.getElementById('cfgKey').value = key;
-
-    if (url && key) {
-      connectSupabase(url, key);
-    } else {
-      document.getElementById('setupCard').classList.remove('hidden');
-    }
+    document.getElementById('cfgUrl').value = url; document.getElementById('cfgKey').value = key;
+    if (url && key) connectSupabase(url, key); else document.getElementById('setupCard').classList.remove('hidden');
     setInterval(checkScheduledNotifications, 30000);
   }
 
@@ -436,49 +285,33 @@
     const url = document.getElementById('cfgUrl').value.trim().replace(/\/+$/, '');
     const key = document.getElementById('cfgKey').value.trim();
     if (!url || !key) return showToast('Isi Project URL dan Publishable Key dulu ya.');
-    localStorage.setItem('rtt_sb_url', url);
-    localStorage.setItem('rtt_sb_key', key);
-    connectSupabase(url, key);
+    localStorage.setItem('rtt_sb_url', url); localStorage.setItem('rtt_sb_key', key); connectSupabase(url, key);
   }
 
   async function connectSupabase(url, key) {
     try {
       sb = window.supabase.createClient(url, key);
       document.getElementById('setupCard').classList.add('hidden');
-      await loadSettingsSafe();
-      document.getElementById('loginCard').classList.remove('hidden');
+      await loadSettingsSafe(); document.getElementById('loginCard').classList.remove('hidden');
       await checkScheduledNotifications();
-    } catch (err) {
-      showToast('Gagal koneksi ke Supabase: ' + err.message);
-    }
+    } catch (err) { showToast('Gagal koneksi: ' + err.message); }
   }
 
   async function loadSettingsSafe() {
     try {
       const { data } = await sb.from('app_settings').select('*').eq('id', 1).single();
-      if (data) {
-        appSettings = { ...appSettings, ...data };
-        document.getElementById('appTitle').textContent = appSettings.nama_app || 'Road to Top';
-      }
+      if (data) { appSettings = { ...appSettings, ...data }; document.getElementById('appTitle').textContent = appSettings.nama_app || 'Road to Top'; }
     } catch (_) {}
   }
 
   async function checkScheduledNotifications() {
-    if (!sb) return;
-    await loadSettingsSafe();
-
-    if (appSettings.laporan_otomatis_aktif === false) return;
-    if (!appSettings.telegram_bot_token) return;
-
+    if (!sb || appSettings.laporan_otomatis_aktif === false || !appSettings.telegram_bot_token) return;
     const now = new Date();
     const reportHm = (appSettings.jam_laporan_admin || '21:00:00').slice(0, 5);
     const currentHm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     const todayDate = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-
     const currentMinute = now.getMinutes();
-    const isPastReportTime = currentHm >= reportHm;
-
-    if (isPastReportTime && (currentMinute === 0 || currentMinute === 30)) {
+    if (currentHm >= reportHm && (currentMinute === 0 || currentMinute === 30)) {
       const logKey = `${todayDate}_${currentHm}`; 
       if (appSettings.last_report_sent_at !== logKey) {
         await runTelegramCheckNow(false);
@@ -491,47 +324,22 @@
   async function handleLogin() {
     const username = document.getElementById('loginUsername').value.trim();
     const loginKey = document.getElementById('loginKey').value.trim();
-    const errEl = document.getElementById('loginError');
-    errEl.classList.add('hidden');
-
-    if (!username || !loginKey) {
-      errEl.textContent = 'Username dan Key Login wajib diisi.';
-      errEl.classList.remove('hidden');
-      return;
-    }
+    const errEl = document.getElementById('loginError'); errEl.classList.add('hidden');
+    if (!username || !loginKey) { errEl.textContent = 'Isi Username dan Key Login.'; errEl.classList.remove('hidden'); return; }
 
     try {
       const { data, error } = await sb.from('users').select('*').eq('username', username).eq('login_key', loginKey).maybeSingle();
-      if (error) {
-        console.error("Supabase Error:", error);
-        errEl.textContent = 'Error Sistem: ' + error.message;
-        errEl.classList.remove('hidden');
-        return;
-      }
-      
-      if (!data) {
-        errEl.textContent = 'Username atau Key Login salah!';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      if (data.is_active === false) {
-        errEl.textContent = 'Akun kamu dinonaktifkan sementara, hubungi Admin.';
-        errEl.classList.remove('hidden');
-        return;
-      }
+      if (error) { errEl.textContent = 'Error Sistem: ' + error.message; errEl.classList.remove('hidden'); return; }
+      if (!data) { errEl.textContent = 'Username atau Key Login salah!'; errEl.classList.remove('hidden'); return; }
+      if (data.is_active === false) { errEl.textContent = 'Akun dinonaktifkan sementara.'; errEl.classList.remove('hidden'); return; }
 
       currentUser = data;
       document.getElementById('loginCard').classList.add('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
-
       if (currentUser.role === 'admin') await openAdminDashboard();
       else if (currentUser.role === 'murid') await openMuridDashboard();
       else if (currentUser.role === 'ortu') await openOrtuDashboard();
-    } catch (err) {
-      errEl.textContent = 'Koneksi terputus.';
-      errEl.classList.remove('hidden');
-    }
+    } catch (err) { errEl.textContent = 'Koneksi terputus.'; errEl.classList.remove('hidden'); }
   }
 
   function logout() {
@@ -553,9 +361,7 @@
     document.getElementById('setAdminChatId').value = appSettings.admin_chat_id || '';
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
-
-    await refreshUsersTable();
-    await refreshAdminCourses();
+    await refreshUsersTable(); await refreshAdminCourses();
   }
 
   async function saveAppSettings() {
@@ -567,31 +373,24 @@
       bot_username: document.getElementById('setBotUsername').value.trim().replace(/^@/, '')
     };
     const { error } = await sb.from('app_settings').upsert(payload);
-    if (error) return showToast('Gagal simpan pengaturan: ' + error.message);
+    if (error) return showToast('Gagal simpan: ' + error.message);
     appSettings = { ...appSettings, ...payload };
     document.getElementById('appTitle').textContent = appSettings.nama_app;
-    showToast('Pengaturan berhasil disimpan!');
+    showToast('Pengaturan disimpan!');
   }
 
   async function toggleAutoReport() {
     const newState = !(appSettings.laporan_otomatis_aktif !== false);
     const { error } = await sb.from('app_settings').update({ laporan_otomatis_aktif: newState }).eq('id', 1);
-    if (error) return showToast('Gagal mengubah status: ' + error.message);
-    appSettings.laporan_otomatis_aktif = newState;
-    updateAutoReportButton();
-    showToast(newState ? 'Laporan Otomatis DIAKTIFKAN' : 'Laporan Otomatis DIMATIKAN');
+    if (error) return showToast('Gagal: ' + error.message);
+    appSettings.laporan_otomatis_aktif = newState; updateAutoReportButton();
+    showToast(newState ? 'Laporan Otomatis ON' : 'Laporan Otomatis OFF');
   }
 
   function updateAutoReportButton() {
-    const btn = document.getElementById('btnToggleAutoReport');
-    if (!btn) return;
-    if (appSettings.laporan_otomatis_aktif !== false) {
-      btn.textContent = 'Laporan Otomatis: ON';
-      btn.className = 'success';
-    } else {
-      btn.textContent = 'Laporan Otomatis: OFF';
-      btn.className = 'danger';
-    }
+    const btn = document.getElementById('btnToggleAutoReport'); if (!btn) return;
+    if (appSettings.laporan_otomatis_aktif !== false) { btn.textContent = 'Laporan Otomatis: ON'; btn.className = 'success'; }
+    else { btn.textContent = 'Laporan Otomatis: OFF'; btn.className = 'danger'; }
   }
 
   async function createStudentAccount() {
@@ -606,21 +405,14 @@
     const notif_ortu_aktif = document.getElementById('mNotifOrtu').checked;
     const pantau_admin_aktif = document.getElementById('mPantauAdmin').checked;
 
-    if (!nama || !username || !login_key) return showToast('Nama, Username, dan Key Login murid wajib diisi.');
+    if (!nama || !username || !login_key || !kelas) return showToast('Nama, Username, Key Login, dan Kelas wajib diisi.');
 
     const { error } = await sb.from('users').insert({
       role: 'murid', nama, username, login_key, kelas, nama_ortu, ortu_chat_id, notif_ortu_aktif, pantau_admin_aktif, jam_pengingat, is_active: true
     });
-
-    if (error) return showToast('Gagal buat akun murid: ' + error.message);
-
-    if (keyOrtu) {
-      await sb.from('users').insert({
-        role: 'ortu', nama: `Ortu ${nama}`, username: `ortu_${username}`, login_key: keyOrtu, kelas, nama_ortu, ortu_chat_id, is_active: true
-      });
-    }
-
-    showToast('Akun murid berhasil dibuat!');
+    if (error) return showToast('Gagal: ' + error.message);
+    if (keyOrtu) await sb.from('users').insert({ role: 'ortu', nama: `Ortu ${nama}`, username: `ortu_${username}`, login_key: keyOrtu, kelas, nama_ortu, ortu_chat_id, is_active: true });
+    showToast('Akun murid dibuat!');
     ['mNama', 'mUser', 'mKey', 'mNamaOrtu', 'mOrtuChatId', 'mKeyOrtu'].forEach(id => document.getElementById(id).value = '');
     await refreshUsersTable();
   }
@@ -628,9 +420,7 @@
   async function refreshUsersTable() {
     const { data } = await sb.from('users').select('*').order('created_at', { ascending: false });
     allUsers = data || [];
-    const tbody = document.getElementById('usersTableBody');
-    tbody.innerHTML = '';
-
+    const tbody = document.getElementById('usersTableBody'); tbody.innerHTML = '';
     allUsers.forEach(u => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
@@ -638,14 +428,7 @@
         <td><code>${u.username}</code><br><small>Key: <b>${u.login_key}</b></small></td>
         <td>${u.kelas || '-'}</td>
         <td><span class="badge ${u.is_active ? 'green' : 'red'}">${u.is_active ? 'AKTIF' : 'NONAKTIF'}</span></td>
-        <td>
-          ${u.role !== 'admin' ? `
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              <button class="secondary" onclick="editUser('${u.id}')">Edit Data</button>
-              <button class="${u.is_active ? 'danger' : 'success'}" onclick="toggleUserActive('${u.id}', ${!u.is_active})">${u.is_active ? 'OFF-kan' : 'ON-kan'}</button>
-            </div>
-          ` : '-'}
-        </td>
+        <td>${u.role !== 'admin' ? `<div style="display:flex; flex-direction:column; gap:6px;"><button class="secondary" onclick="editUser('${u.id}')">Edit Data</button><button class="${u.is_active ? 'danger' : 'success'}" onclick="toggleUserActive('${u.id}', ${!u.is_active})">${u.is_active ? 'OFF-kan' : 'ON-kan'}</button></div>` : '-'}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -653,41 +436,27 @@
 
   async function toggleUserActive(userId, nextState) {
     const { error } = await sb.from('users').update({ is_active: nextState }).eq('id', userId);
-    if (error) return showToast('Gagal ubah status: ' + error.message);
+    if (error) return showToast('Gagal: ' + error.message);
     showToast(nextState ? 'Akun diaktifkan.' : 'Akun dinonaktifkan.');
     await refreshUsersTable();
   }
 
   async function editUser(userId) {
-    const user = allUsers.find(u => u.id === userId);
-    if (!user) return;
-
+    const user = allUsers.find(u => u.id === userId); if (!user) return;
     const newNama = prompt("Nama Murid:", user.nama); if (newNama === null) return;
     const newKelas = prompt("Kelas:", user.kelas || ""); if (newKelas === null) return;
     const newUsername = prompt("Username:", user.username); if (newUsername === null) return;
     const newLoginKey = prompt("Key Login:", user.login_key); if (newLoginKey === null) return;
     const newJamIngat = prompt("Jam Pengingat (HH:MM):", (user.jam_pengingat || '19:00:00').slice(0,5)); if (newJamIngat === null) return;
-
     if (!confirm(`Simpan perubahan untuk ${user.nama}?`)) return;
-
-    const { error } = await sb.from('users').update({
-      nama: newNama, kelas: newKelas, username: newUsername, login_key: newLoginKey, jam_pengingat: newJamIngat + ':00'
-    }).eq('id', userId);
-
+    const { error } = await sb.from('users').update({ nama: newNama, kelas: newKelas, username: newUsername, login_key: newLoginKey, jam_pengingat: newJamIngat + ':00' }).eq('id', userId);
     if (error) return showToast('Gagal update: ' + error.message);
-    showToast('Data murid diperbarui!');
-    await refreshUsersTable();
+    showToast('Data diperbarui!'); await refreshUsersTable();
   }
 
-  // --- FUNGSI UPLOAD MATERI & PASTE JSON SOAL ---
   async function extractFileText(input) {
-    const file = input.files[0];
-    if (!file) return;
-    if (file.name.toLowerCase().endsWith('.txt')) {
-      document.getElementById('materiText').value = await file.text();
-      showToast('File TXT berhasil dimuat.');
-      return;
-    }
+    const file = input.files[0]; if (!file) return;
+    if (file.name.toLowerCase().endsWith('.txt')) { document.getElementById('materiText').value = await file.text(); showToast('File TXT dimuat.'); return; }
     if (file.name.toLowerCase().endsWith('.pdf')) {
       showToast('Membaca teks PDF...');
       const arrayBuffer = await file.arrayBuffer();
@@ -695,113 +464,73 @@
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         let fullText = '';
         for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const content = await page.getTextContent();
+          const page = await pdf.getPage(i); const content = await page.getTextContent();
           fullText += `\n--- Halaman ${i} ---\n` + content.items.map(item => item.str).join(' ');
         }
         document.getElementById('materiText').value = fullText.trim();
-        showToast(`Berhasil membaca ${pdf.numPages} halaman PDF.`);
-      } catch (err) {
-        showToast('Gagal membaca PDF: ' + err.message, 5000);
-        console.error(err);
-      }
+        showToast(`PDF dibaca (${pdf.numPages} halaman).`);
+      } catch (err) { showToast('Gagal baca PDF: ' + err.message, 5000); }
     }
   }
 
   async function saveMateriDanSoal() {
     const jsonStr = document.getElementById('jsonInput').value.trim();
     const materiText = document.getElementById('materiText').value.trim();
-    const kelas = document.getElementById('jKelas').value.trim();
+    const jKelas = document.getElementById('jKelas').value.trim();
+    const targetKelas = document.getElementById('jTargetKelas').value.trim(); // Filter kelas
     const modeLock = document.getElementById('jModeLock').value === 'true';
     const kkm = parseInt(document.getElementById('jKkm').value) || 70;
 
-    if (!jsonStr || !kelas) return showToast('Judul Materi dan JSON Soal wajib diisi!');
-    if (!materiText) return showToast('Upload file atau paste teks materi bahan bacaan dulu!');
+    if (!jsonStr || !jKelas || !targetKelas) return showToast('Judul, Target Kelas, dan JSON wajib diisi!');
+    if (!materiText) return showToast('Upload file atau paste teks materi dulu!');
 
     try {
       const parsed = JSON.parse(jsonStr);
-      if (!Array.isArray(parsed.days) || parsed.days.length === 0) {
-        throw new Error('Format JSON salah. Harus ada array "days".');
-      }
+      if (!Array.isArray(parsed.days) || parsed.days.length === 0) throw new Error('Format JSON salah. Harus ada array "days".');
 
-      // 1. Simpan Kelas (Course)
       const { data: course, error: cErr } = await sb.from('courses').insert({
-        judul: kelas, kelas: kelas, total_hari: parsed.days.length, mode_lock: modeLock, kkm, is_published: false
+        judul: jKelas, kelas: targetKelas, total_hari: parsed.days.length, mode_lock: modeLock, kkm, is_published: false
       }).select().single();
       if (cErr) throw cErr;
 
-      // 2. Simpan Harian (Lessons) - Materi lengkap dimasukkan ke setiap hari
       const rowsToInsert = parsed.days.map((d, idx) => ({
-        course_id: course.id,
-        hari_ke: d.hari_ke || idx + 1,
-        judul_hari: d.judul_hari || `Hari ke-${idx + 1}`,
-        ringkasan_materi: d.ringkasan_materi || 'Lihat materi lengkap di atas.',
-        materi_lengkap: materiText,
-        quiz_json: d.quiz || []
+        course_id: course.id, hari_ke: d.hari_ke || idx + 1, judul_hari: d.judul_hari || `Hari ke-${idx + 1}`,
+        ringkasan_materi: d.ringkasan_materi || '', materi_lengkap: materiText, quiz_json: d.quiz || []
       }));
 
       const { error: lErr } = await sb.from('daily_lessons').insert(rowsToInsert);
       if (lErr) throw lErr;
 
-      showToast('Materi & Soal berhasil disimpan!');
-      document.getElementById('jsonInput').value = '';
-      document.getElementById('materiText').value = '';
-      document.getElementById('jKelas').value = '';
+      showToast('Materi & Soal disimpan!');
+      document.getElementById('jsonInput').value = ''; document.getElementById('materiText').value = ''; document.getElementById('jKelas').value = ''; document.getElementById('jTargetKelas').value = '';
       await refreshAdminCourses(course.id);
-    } catch (err) {
-      showToast('Gagal memproses: ' + err.message, 6000);
-      console.error(err);
-    }
+    } catch (err) { showToast('Gagal: ' + err.message, 6000); }
   }
 
   async function refreshAdminCourses(selectedId = null) {
     const { data } = await sb.from('courses').select('*').order('created_at', { ascending: false });
     allCourses = data || [];
-    const sel = document.getElementById('adminCourseSelect');
-    sel.innerHTML = '';
+    const sel = document.getElementById('adminCourseSelect'); sel.innerHTML = '';
     allCourses.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c.id;
-      opt.textContent = `${c.judul} (${c.kelas}) - ${c.is_published ? 'Published' : 'Draft'}`;
-      sel.appendChild(opt);
+      const opt = document.createElement('option'); opt.value = c.id;
+      opt.textContent = `${c.judul} [${c.kelas}] - ${c.is_published ? 'Publish' : 'Draft'}`; sel.appendChild(opt);
     });
-    if (selectedId) sel.value = selectedId;
-    await loadAdminLessons();
+    if (selectedId) sel.value = selectedId; await loadAdminLessons();
   }
 
   async function loadAdminLessons() {
     const courseId = document.getElementById('adminCourseSelect').value;
-    const listEl = document.getElementById('adminLessonsList');
-    const statusEl = document.getElementById('adminCourseStatus');
+    const listEl = document.getElementById('adminLessonsList'); const statusEl = document.getElementById('adminCourseStatus');
     listEl.innerHTML = '';
-    if (!courseId) {
-      statusEl.innerHTML = '<span class="badge amber">Belum ada materi/kelas</span>';
-      return;
-    }
+    if (!courseId) { statusEl.innerHTML = '<span class="badge amber">Belum ada materi</span>'; return; }
     const course = allCourses.find(c => c.id === courseId);
-    statusEl.innerHTML = `
-      <span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span>
-      <span class="badge">Mode: ${course.mode_lock ? 'Lock' : 'Bebas'}</span>
-      <span class="badge">KKM: ${course.kkm}</span>
-    `;
+    statusEl.innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge">Target: ${course.kelas}</span> <span class="badge">KKM: ${course.kkm}</span>`;
 
     const { data } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
     currentLessons = data || [];
-
     currentLessons.forEach(lesson => {
-      const div = document.createElement('div');
-      div.className = 'card';
-      div.style.background = '#f8fafc';
-      div.innerHTML = `
-        <label>Hari ke-${lesson.hari_ke} - Judul</label>
-        <input id="editJudul_${lesson.id}" value="${lesson.judul_hari.replace(/"/g, '&quot;')}" />
-        <label>Ringkasan Materi (Tampil di Murid)</label>
-        <textarea id="editMateri_${lesson.id}">${lesson.ringkasan_materi}</textarea>
-        <div class="flex" style="margin-top:8px;">
-          <button onclick="saveLessonEdit('${lesson.id}')">Simpan Perubahan Hari Ini</button>
-          <button class="danger" onclick="deleteLesson('${lesson.id}')">Hapus Hari</button>
-        </div>
-      `;
+      const div = document.createElement('div'); div.className = 'card'; div.style.background = '#f8fafc';
+      div.innerHTML = `<label>Hari ke-${lesson.hari_ke} - Judul</label><input id="editJudul_${lesson.id}" value="${lesson.judul_hari.replace(/"/g, '&quot;')}" /><label>Ringkasan</label><textarea id="editMateri_${lesson.id}">${lesson.ringkasan_materi}</textarea><div class="flex" style="margin-top:8px;"><button onclick="saveLessonEdit('${lesson.id}')">Simpan</button><button class="danger" onclick="deleteLesson('${lesson.id}')">Hapus</button></div>`;
       listEl.appendChild(div);
     });
   }
@@ -810,34 +539,28 @@
     const judul_hari = document.getElementById('editJudul_' + lessonId).value.trim();
     const ringkasan_materi = document.getElementById('editMateri_' + lessonId).value;
     const { error } = await sb.from('daily_lessons').update({ judul_hari, ringkasan_materi }).eq('id', lessonId);
-    if (error) return showToast('Gagal simpan: ' + error.message);
-    showToast('Perubahan disimpan.');
+    if (error) return showToast('Gagal: ' + error.message);
+    showToast('Disimpan.');
   }
 
   async function deleteLesson(lessonId) {
     const { error } = await sb.from('daily_lessons').delete().eq('id', lessonId);
-    if (error) return showToast('Gagal hapus: ' + error.message);
-    showToast('Hari dihapus.');
-    await loadAdminLessons();
+    if (error) return showToast('Gagal: ' + error.message);
+    showToast('Dihapus.'); await loadAdminLessons();
   }
 
   async function togglePublishCourse() {
     const courseId = document.getElementById('adminCourseSelect').value;
-    const course = allCourses.find(c => c.id === courseId);
-    if (!course) return;
+    const course = allCourses.find(c => c.id === courseId); if (!course) return;
     const { error } = await sb.from('courses').update({ is_published: !course.is_published }).eq('id', courseId);
-    if (error) return showToast('Gagal ubah status: ' + error.message);
-    showToast(!course.is_published ? 'Kelas di-Publish!' : 'Kelas di-Draft.');
-    await refreshAdminCourses(courseId);
+    if (error) return showToast('Gagal: ' + error.message);
+    showToast(!course.is_published ? 'Publish!' : 'Draft.'); await refreshAdminCourses(courseId);
   }
 
   async function runTelegramCheckNow(notifyToast = true) {
     const token = appSettings.telegram_bot_token || document.getElementById('setBotToken')?.value.trim();
     const adminChatId = appSettings.admin_chat_id || document.getElementById('setAdminChatId')?.value.trim();
-    if (!token || !adminChatId) {
-      if (notifyToast) showToast('Isi Telegram Bot Token dan Chat ID Admin dulu.');
-      return;
-    }
+    if (!token || !adminChatId) { if (notifyToast) showToast('Isi Token & Chat ID.'); return; }
 
     const { data: users } = await sb.from('users').select('*').eq('role', 'murid').eq('is_active', true);
     const { data: lessons } = await sb.from('daily_lessons').select('*').order('hari_ke');
@@ -845,14 +568,18 @@
 
     const completedSet = new Set((progress || []).map(p => `${p.user_id}_${p.lesson_id}`));
     const todayStr = new Date().toISOString().slice(0, 10);
-
     const belumBeresAdmin = [];
+
     for (const u of (users || [])) {
-      const nextLesson = (lessons || []).find(l => !completedSet.has(`${u.id}_${l.id}`));
+      // Filter kelas untuk laporan
+      const userLessons = (lessons || []).filter(l => {
+         const c = allCourses.find(x => x.id === l.course_id);
+         return c && c.kelas.toLowerCase() === (u.kelas || '').toLowerCase();
+      });
+      
+      const nextLesson = userLessons.find(l => !completedSet.has(`${u.id}_${l.id}`));
       if (nextLesson) {
-        if (u.pantau_admin_aktif !== false) {
-          belumBeresAdmin.push(`${u.nama} - Hari ke-${nextLesson.hari_ke} (${nextLesson.judul_hari})`);
-        }
+        if (u.pantau_admin_aktif !== false) belumBeresAdmin.push(`${u.nama} - Hari ke-${nextLesson.hari_ke} (${nextLesson.judul_hari})`);
         if (u.notif_ortu_aktif && u.ortu_chat_id) {
           const msgOrtu = `Halo Bapak/Ibu ${u.nama_ortu || 'Orang Tua'}, ${u.nama} belum menyelesaikan materi Hari ke-${nextLesson.hari_ke} (${nextLesson.judul_hari}) hari ini. Mohon diingatkan untuk belajar ya. - ${appSettings.nama_app || 'Road to Top'}`;
           await sendTelegramMessage(token, u.ortu_chat_id, msgOrtu);
@@ -860,22 +587,14 @@
       }
     }
 
-    if (belumBeresAdmin.length === 0) {
-      if (notifyToast) showToast('Semua murid sudah selesai! Laporan tidak dikirim.');
-      return;
-    }
-
-    const adminMsg = `LAPORAN HARIAN ${todayStr} - Murid yang belum beres:\n` + belumBeresAdmin.map((item, i) => `${i + 1}. ${item}`).join('\n') + `\nTolong di-follow up.`;
-
+    if (belumBeresAdmin.length === 0) { if (notifyToast) showToast('Semua murid beres!'); return; }
+    const adminMsg = `LAPORAN HARIAN ${todayStr}:\n` + belumBeresAdmin.map((item, i) => `${i + 1}. ${item}`).join('\n') + `\nTolong di-follow up.`;
     await sendTelegramMessage(token, adminChatId, adminMsg);
-    if (notifyToast) showToast('Laporan Telegram berhasil dikirim!');
+    if (notifyToast) showToast('Laporan dikirim!');
   }
 
   async function sendTelegramMessage(token, chatId, text) {
-    await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text })
-    });
+    await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text }) });
   }
 
   // ================= MURID =================
@@ -887,23 +606,17 @@
     document.getElementById('muridJamIngat').value = (currentUser.jam_pengingat || '19:00:00').slice(0, 5);
     document.getElementById('muridNotifAktif').value = String(currentUser.notif_murid_aktif !== false);
 
-    const { data: courses } = await sb.from('courses').select('*').eq('is_published', true).order('created_at', { ascending: false });
+    // 🔥 FILTER KELAS: Hanya ambil courses yang kelasnya SAMA dengan kelas murid
+    const { data: courses } = await sb.from('courses').select('*').eq('is_published', true).eq('kelas', currentUser.kelas || '').order('created_at', { ascending: false });
     allCourses = courses || [];
 
-    const sel = document.getElementById('muridCourseSelect');
-    sel.innerHTML = '';
-    allCourses.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c.id;
-      opt.textContent = `${c.judul} (${c.kelas})`;
-      sel.appendChild(opt);
-    });
+    const sel = document.getElementById('muridCourseSelect'); sel.innerHTML = '';
+    allCourses.forEach(c => { const opt = document.createElement('option'); opt.value = c.id; opt.textContent = `${c.judul} (${c.kelas})`; sel.appendChild(opt); });
 
     const { data: prog } = await sb.from('student_progress').select('*').eq('user_id', currentUser.id);
     myProgress = prog || [];
     const scores = myProgress.map(p => p.skor_quiz).filter(s => s !== null && s !== undefined);
     document.getElementById('muridLastScoreBadge').textContent = `Nilai Quiz Terakhir: ${scores.length ? scores[scores.length - 1] : '-'}`;
-
     await renderMuridDays();
   }
 
@@ -911,26 +624,21 @@
     const jam_pengingat = document.getElementById('muridJamIngat').value + ':00';
     const notif_murid_aktif = document.getElementById('muridNotifAktif').value === 'true';
     const { error } = await sb.from('users').update({ jam_pengingat, notif_murid_aktif }).eq('id', currentUser.id);
-    if (error) return showToast('Gagal simpan pengingat.');
-    currentUser.jam_pengingat = jam_pengingat;
-    currentUser.notif_murid_aktif = notif_murid_aktif;
-    showToast('Pengaturan pengingat disimpan!');
+    if (error) return showToast('Gagal simpan.');
+    currentUser.jam_pengingat = jam_pengingat; currentUser.notif_murid_aktif = notif_murid_aktif;
+    showToast('Pengingat disimpan!');
   }
 
   async function requestBrowserNotifPermission() {
     if (!('Notification' in window)) return showToast('Browser tidak mendukung notifikasi.');
     const perm = await Notification.requestPermission();
-    showToast(perm === 'granted' ? 'Notifikasi browser aktif!' : 'Izin notifikasi ditolak.');
+    showToast(perm === 'granted' ? 'Notifikasi aktif!' : 'Izin ditolak.');
   }
 
   async function renderMuridDays() {
     const courseId = document.getElementById('muridCourseSelect').value;
-    const container = document.getElementById('muridDaysContainer');
-    container.innerHTML = '';
-    if (!courseId) {
-      container.innerHTML = '<p style="color:var(--muted);">Belum ada materi yang di-publish Admin.</p>';
-      return;
-    }
+    const container = document.getElementById('muridDaysContainer'); container.innerHTML = '';
+    if (!courseId) { container.innerHTML = '<p style="color:var(--muted);">Belum ada materi untuk kelas Anda.</p>'; return; }
 
     const course = allCourses.find(c => c.id === courseId);
     const { data: lessons } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
@@ -947,79 +655,55 @@
       const prevDone = idx === 0 || myProgress.some(item => item.lesson_id === currentLessons[idx - 1].id && item.lulus);
       const locked = course.mode_lock && !prevDone && !isDone;
 
-      const row = document.createElement('div');
-      row.className = 'day-item';
-      row.innerHTML = `
-        <div>
-          <strong>Hari ke-${lesson.hari_ke}: ${lesson.judul_hari}</strong><br>
-          <small>Nilai Quiz: ${p && p.skor_quiz !== null ? p.skor_quiz : '-'}</small>
-        </div>
-        <div class="flex">
-          <span class="badge ${isDone ? 'green' : (locked ? 'red' : 'amber')}">${isDone ? 'Selesai' : (locked ? 'Terkunci' : 'Belum Selesai')}</span>
-          <button ${locked ? 'disabled' : ''} onclick="openLesson('${lesson.id}')">${isDone ? 'Buka Lagi' : 'Mulai Belajar'}</button>
-        </div>
-      `;
+      const row = document.createElement('div'); row.className = 'day-item';
+      row.innerHTML = `<div><strong>Hari ke-${lesson.hari_ke}: ${lesson.judul_hari}</strong><br><small>Nilai Quiz: ${p && p.skor_quiz !== null ? p.skor_quiz : '-'}</small></div><div class="flex"><span class="badge ${isDone ? 'green' : (locked ? 'red' : 'amber')}">${isDone ? 'Selesai' : (locked ? 'Terkunci' : 'Belum Selesai')}</span><button ${locked ? 'disabled' : ''} onclick="openLesson('${lesson.id}')">${isDone ? 'Buka Lagi' : 'Mulai Belajar'}</button></div>`;
       container.appendChild(row);
     });
   }
 
   function openLesson(lessonId) {
-    activeLesson = currentLessons.find(l => l.id === lessonId);
-    if (!activeLesson) return;
-    sudahPahamState = false;
-    lulusQuizState = false;
-    lastQuizScore = null;
-
+    activeLesson = currentLessons.find(l => l.id === lessonId); if (!activeLesson) return;
+    sudahPahamState = false; lulusQuizState = false; lastQuizScore = null;
     document.getElementById('lessonWorkspace').classList.remove('hidden');
     document.getElementById('wsTitle').textContent = `Hari ke-${activeLesson.hari_ke}: ${activeLesson.judul_hari}`;
     
-    // Gabungkan Materi Lengkap (dari PDF) dan Ringkasan
     let fullText = "";
     if (activeLesson.materi_lengkap) fullText += activeLesson.materi_lengkap + "\n\n";
-    if (activeLesson.ringkasan_materi && activeLesson.ringkasan_materi !== 'Lihat materi lengkap di atas.') {
-      fullText += "RINGKASAN:\n" + activeLesson.ringkasan_materi;
-    }
-    
+    if (activeLesson.ringkasan_materi && activeLesson.ringkasan_materi !== 'Lihat materi lengkap di atas.') fullText += "RINGKASAN:\n" + activeLesson.ringkasan_materi;
     document.getElementById('wsMateri').textContent = fullText.trim() || "Materi belum diisi.";
+    
     document.getElementById('wsQuizArea').classList.add('hidden');
     document.getElementById('wsCompleteArea').classList.add('hidden');
     document.getElementById('wsQuizResult').innerHTML = '';
     document.getElementById('lessonWorkspace').scrollIntoView({ behavior: 'smooth' });
   }
 
-  function closeLessonWorkspace() {
-    document.getElementById('lessonWorkspace').classList.add('hidden');
-    activeLesson = null;
-  }
+  function closeLessonWorkspace() { document.getElementById('lessonWorkspace').classList.add('hidden'); activeLesson = null; }
 
   function markSudahPaham() {
     sudahPahamState = true;
     document.getElementById('wsQuizArea').classList.remove('hidden');
     renderQuizQuestions();
-    showToast('Materi ditandai sudah paham. Silakan kerjakan quiz!');
+    showToast('Silakan kerjakan quiz!');
   }
 
   function renderQuizQuestions() {
-    const qWrap = document.getElementById('wsQuizQuestions');
-    qWrap.innerHTML = '';
+    const qWrap = document.getElementById('wsQuizQuestions'); qWrap.innerHTML = '';
     const quizList = Array.isArray(activeLesson.quiz_json) ? activeLesson.quiz_json : [];
 
     quizList.forEach((q, qIdx) => {
-      const box = document.createElement('div');
-      box.style.marginBottom = '16px';
+      const box = document.createElement('div'); box.style.marginBottom = '16px';
       let optsHtml = '';
       
-      if (q.tipe === 'isian') {
+      // 🔥 PERBAIKAN 1: Deteksi soal isian/essay/uraian
+      const isIsian = q.tipe === 'isian' || q.tipe === 'essay' || q.tipe === 'uraian' || !q.opsi || q.opsi.length === 0;
+
+      if (isIsian) {
         optsHtml = `<input type="text" id="isian_jawab_${qIdx}" placeholder="Ketik jawabanmu di sini..." style="margin-top:8px;" />`;
       } else {
         (q.opsi || []).forEach((optText, oIdx) => {
           const letter = ['A', 'B', 'C', 'D'][oIdx] || optText.slice(0, 1);
-          optsHtml += `
-            <label class="quiz-option">
-              <input type="radio" name="q_${qIdx}" value="${letter}" style="width:auto;" />
-              <span>${optText}</span>
-            </label>
-          `;
+          optsHtml += `<label class="quiz-option"><input type="radio" name="q_${qIdx}" value="${letter}" style="width:auto;" /><span>${optText}</span></label>`;
         });
       }
       box.innerHTML = `<p><strong>${qIdx + 1}. ${q.pertanyaan}</strong></p>${optsHtml}`;
@@ -1029,23 +713,17 @@
 
   function submitQuiz() {
     const quizList = Array.isArray(activeLesson.quiz_json) ? activeLesson.quiz_json : [];
-    if (quizList.length === 0) {
-      lulusQuizState = true;
-      lastQuizScore = 100;
-      document.getElementById('wsCompleteArea').classList.remove('hidden');
-      return;
-    }
+    if (quizList.length === 0) { lulusQuizState = true; lastQuizScore = 100; document.getElementById('wsCompleteArea').classList.remove('hidden'); return; }
 
     const course = allCourses.find(c => c.id === activeLesson.course_id);
     const kkm = course ? course.kkm : 70;
-    let benar = 0;
-    let reviewHtml = '';
+    let benar = 0; let reviewHtml = '';
 
     quizList.forEach((q, idx) => {
-      let isCorrect = false;
-      let jawabanMurid = '';
+      let isCorrect = false; let jawabanMurid = '';
+      const isIsian = q.tipe === 'isian' || q.tipe === 'essay' || q.tipe === 'uraian' || !q.opsi || q.opsi.length === 0;
 
-      if (q.tipe === 'isian') {
+      if (isIsian) {
         jawabanMurid = document.getElementById(`isian_jawab_${idx}`).value.trim();
         const kunci = (q.jawaban || '').trim();
         isCorrect = jawabanMurid.toLowerCase() === kunci.toLowerCase();
@@ -1056,54 +734,30 @@
       }
 
       if (isCorrect) benar++;
-      reviewHtml += `
-        <div style="padding:8px; border-radius:8px; margin-bottom:8px; background:${isCorrect ? '#dcfce7' : '#fee2e2'};">
-          <strong>Soal ${idx + 1}: ${isCorrect ? 'Benar' : 'Salah'}</strong> (Jawabanmu: ${jawabanMurid || '-'} | Kunci: ${q.jawaban})<br>
-          <small>Pembahasan: ${q.pembahasan || '-'}</small>
-        </div>
-      `;
+      reviewHtml += `<div style="padding:8px; border-radius:8px; margin-bottom:8px; background:${isCorrect ? '#dcfce7' : '#fee2e2'};"><strong>Soal ${idx + 1}: ${isCorrect ? 'Benar' : 'Salah'}</strong> (Jawabanmu: ${jawabanMurid || '-'} | Kunci: ${q.jawaban})<br><small>Pembahasan: ${q.pembahasan || '-'}</small></div>`;
     });
 
     const skor = Math.round((benar / quizList.length) * 100);
     const lulus = skor >= kkm;
-    lulusQuizState = lulus;
-    lastQuizScore = skor;
+    lulusQuizState = lulus; lastQuizScore = skor;
 
-    document.getElementById('wsQuizResult').innerHTML = `
-      <p><strong>Skor Kamu: ${skor}</strong> (KKM: ${kkm}) — <span class="badge ${lulus ? 'green' : 'red'}">${lulus ? 'LULUS' : 'BELUM LULUS - ULANGI QUIZ'}</span></p>
-      ${reviewHtml}
-    `;
-
-    if (lulus) {
-      document.getElementById('wsCompleteArea').classList.remove('hidden');
-      showToast('Nilai memenuhi KKM! Klik "Selesai Hari Ini".');
-    } else {
-      document.getElementById('wsCompleteArea').classList.add('hidden');
-      showToast(`Nilai ${skor} di bawah KKM (${kkm}). Yuk ulangi quiz-nya!`);
-    }
+    document.getElementById('wsQuizResult').innerHTML = `<p><strong>Skor Kamu: ${skor}</strong> (KKM: ${kkm}) — <span class="badge ${lulus ? 'green' : 'red'}">${lulus ? 'LULUS' : 'BELUM LULUS - ULANGI QUIZ'}</span></p>${reviewHtml}`;
+    if (lulus) { document.getElementById('wsCompleteArea').classList.remove('hidden'); showToast('Nilai memenuhi KKM!'); }
+    else { document.getElementById('wsCompleteArea').classList.add('hidden'); showToast(`Nilai ${skor} di bawah KKM (${kkm}). Ulangi quiz!`); }
   }
 
   async function completeDayLesson() {
-    if (!sudahPahamState || !lulusQuizState || !activeLesson) {
-      return showToast('Klik "Sudah Paham" dan luluskan quiz terlebih dahulu.');
-    }
-
-    const { error } = await sb.from('student_progress').upsert({
-      user_id: currentUser.id, lesson_id: activeLesson.id, sudah_paham: true, skor_quiz: lastQuizScore, lulus: true, completed_at: new Date().toISOString()
-    }, { onConflict: 'user_id,lesson_id' });
-
-    if (error) return showToast('Gagal menyimpan progress: ' + error.message);
+    if (!sudahPahamState || !lulusQuizState || !activeLesson) return showToast('Selesaikan materi & quiz dulu.');
+    const { error } = await sb.from('student_progress').upsert({ user_id: currentUser.id, lesson_id: activeLesson.id, sudah_paham: true, skor_quiz: lastQuizScore, lulus: true, completed_at: new Date().toISOString() }, { onConflict: 'user_id,lesson_id' });
+    if (error) return showToast('Gagal simpan: ' + error.message);
 
     const today = new Date().toISOString().slice(0, 10);
     const nextStreak = currentUser.last_completed_date === today ? (currentUser.streak || 1) : ((currentUser.streak || 0) + 1);
     await sb.from('users').update({ streak: nextStreak, last_completed_date: today }).eq('id', currentUser.id);
-    currentUser.streak = nextStreak;
-    currentUser.last_completed_date = today;
+    currentUser.streak = nextStreak; currentUser.last_completed_date = today;
     document.getElementById('muridStreakBadge').textContent = `Streak: ${nextStreak} hari`;
 
-    showToast('Hebat! Hari ini sudah selesai.');
-    closeLessonWorkspace();
-    await openMuridDashboard();
+    showToast('Hebat! Hari ini selesai.'); closeLessonWorkspace(); await openMuridDashboard();
   }
 
   // ================= ORANG TUA =================
@@ -1112,39 +766,20 @@
     const baseUsername = (currentUser.username || '').replace(/^ortu_/, '');
     const { data: anak } = await sb.from('users').select('*').eq('username', baseUsername).maybeSingle();
 
-    const summaryEl = document.getElementById('ortuSummary');
-    const connectEl = document.getElementById('ortuConnectBox');
-    const tbody = document.getElementById('ortuProgressBody');
+    const summaryEl = document.getElementById('ortuSummary'); const connectEl = document.getElementById('ortuConnectBox'); const tbody = document.getElementById('ortuProgressBody');
     tbody.innerHTML = '';
+    if (!anak) { summaryEl.textContent = 'Data anak belum terhubung.'; return; }
 
-    if (!anak) {
-      summaryEl.textContent = 'Data anak belum terhubung.';
-      return;
-    }
-
-    summaryEl.innerHTML = `
-      <p><strong>Nama Anak:</strong> ${anak.nama} (${anak.kelas || '-'})<br>
-      <strong>Streak Belajar:</strong> ${anak.streak || 0} hari<br>
-      <strong>Status Notif Telegram Ortu:</strong> ${anak.notif_ortu_aktif ? 'Aktif' : 'Tidak Aktif'} (Chat ID: ${anak.ortu_chat_id || 'Belum terhubung'})</p>
-    `;
+    summaryEl.innerHTML = `<p><strong>Nama Anak:</strong> ${anak.nama} (${anak.kelas || '-'})<br><strong>Streak Belajar:</strong> ${anak.streak || 0} hari<br><strong>Status Notif Telegram Ortu:</strong> ${anak.notif_ortu_aktif ? 'Aktif' : 'Tidak Aktif'} (Chat ID: ${anak.ortu_chat_id || 'Belum terhubung'})</p>`;
 
     if (appSettings.bot_username) {
-      connectEl.innerHTML = `
-        <a href="https://t.me/${appSettings.bot_username}?start=ortu_${anak.id}" target="_blank">
-          <button type="button">Hubungkan Telegram Saya (Klik Start di Bot)</button>
-        </a>
-      `;
+      connectEl.innerHTML = `<a href="https://t.me/${appSettings.bot_username}?start=ortu_${anak.id}" target="_blank"><button type="button">Hubungkan Telegram Saya (Klik Start di Bot)</button></a>`;
     }
 
     const { data: prog } = await sb.from('student_progress').select('*, daily_lessons(hari_ke, judul_hari)').eq('user_id', anak.id);
     (prog || []).forEach(p => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>Hari ke-${p.daily_lessons?.hari_ke || '-'} (${p.daily_lessons?.judul_hari || '-'})</td>
-        <td>${p.sudah_paham ? 'Sudah Paham' : 'Belum'}</td>
-        <td>${p.skor_quiz ?? '-'}</td>
-        <td><span class="badge ${p.lulus ? 'green' : 'amber'}">${p.lulus ? 'Lulus' : 'Proses'}</span></td>
-      `;
+      tr.innerHTML = `<td>Hari ke-${p.daily_lessons?.hari_ke || '-'} (${p.daily_lessons?.judul_hari || '-'})</td><td>${p.sudah_paham ? 'Sudah Paham' : 'Belum'}</td><td>${p.skor_quiz ?? '-'}</td><td><span class="badge ${p.lulus ? 'green' : 'amber'}">${p.lulus ? 'Lulus' : 'Proses'}</span></td>`;
       tbody.appendChild(tr);
     });
   }
