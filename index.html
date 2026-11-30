@@ -4,10 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Road to Top</title>
-  
-  <!-- LOGO TAB BROWSER (Ganti favicon.png dengan nama file logo Anda di GitHub) -->
-  <link rel="icon" type="image/png" href="favicon.png" />
-  
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="shortcut icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./favicon.png" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#2563eb" />
   
@@ -161,10 +160,10 @@
         <div style="grid-column: 1 / -1;">
           <label>1. Upload Bahan Bacaan (PDF / TXT)</label>
           <input id="materiFile" type="file" accept=".pdf,.txt" onchange="extractFileText(this)" />
-          <p style="font-size:0.8rem; color:var(--muted); margin-top:5px;">File ini akan dibaca murid sebelum mengerjakan quiz.</p>
+          <p style="font-size:0.8rem; color:var(--muted); margin-top:5px;">File PDF akan disimpan ke server dan bisa dibuka langsung oleh murid.</p>
         </div>
         <div style="grid-column: 1 / -1;">
-          <label>Atau Paste Teks Materi Manual:</label>
+          <label>Atau Paste Teks Materi Manual (Bisa berisi link YouTube/Drive):</label>
           <textarea id="materiText" style="min-height:150px;" placeholder="Tempel teks materi di sini..."></textarea>
         </div>
       </div>
@@ -228,8 +227,8 @@
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:12px;">← Kembali ke Daftar Hari</button>
       <h2 id="wsTitle">Hari ke-1</h2>
       
-      <!-- Materi Bacaan -->
-      <div id="wsMateri" style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid var(--border); white-space:pre-line; max-height:400px; overflow-y:auto; font-size: 0.95rem;"></div>
+      <!-- Materi Bacaan & Tombol PDF -->
+      <div id="wsMateri" style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid var(--border); white-space:pre-line; max-height:500px; overflow-y:auto; font-size: 0.95rem;"></div>
       
       <div style="margin-top:14px;"><button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz</button></div>
 
@@ -272,6 +271,7 @@
   let allUsers = []; let allCourses = []; let currentLessons = []; let myProgress = [];
   let activeLesson = null; let sudahPahamState = false; let lulusQuizState = false; let lastQuizScore = null;
   let deferredPrompt = null;
+  let currentPdfUrl = null; // Variabel untuk menyimpan link PDF
 
   function showToast(msg, duration = 3500) {
     const box = document.getElementById('toastBox');
@@ -515,11 +515,35 @@
     showToast('Data diperbarui!'); await refreshUsersTable();
   }
 
+  // --- FUNGSI UPLOAD FILE & SIMPAN MATERI ---
   async function extractFileText(input) {
     const file = input.files[0]; if (!file) return;
-    if (file.name.toLowerCase().endsWith('.txt')) { document.getElementById('materiText').value = await file.text(); showToast('File TXT dimuat.'); return; }
+    
+    if (file.name.toLowerCase().endsWith('.txt')) { 
+      document.getElementById('materiText').value = await file.text(); 
+      showToast('File TXT dimuat.'); 
+      return; 
+    }
+    
     if (file.name.toLowerCase().endsWith('.pdf')) {
-      showToast('Membaca teks PDF...');
+      showToast('Membaca file PDF & mengunggah ke server...');
+      
+      // 1. Upload PDF asli ke Supabase Storage
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}.${fileExt}`;
+      const { data, error } = await sb.storage.from('materi_pdf').upload(fileName, file);
+      
+      if (error) {
+        showToast('Gagal upload PDF: ' + error.message, 5000);
+        return;
+      }
+      
+      // 2. Dapatkan link publik PDF
+      const { data: urlData } = sb.storage.from('materi_pdf').getPublicUrl(fileName);
+      currentPdfUrl = urlData.publicUrl;
+      showToast('PDF berhasil di-upload!');
+
+      // 3. Tetap ekstrak teks untuk AI (opsional, agar murid tetap punya teks)
       const arrayBuffer = await file.arrayBuffer();
       try {
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -529,8 +553,10 @@
           fullText += `\n--- Halaman ${i} ---\n` + content.items.map(item => item.str).join(' ');
         }
         document.getElementById('materiText').value = fullText.trim();
-        showToast(`PDF dibaca (${pdf.numPages} halaman).`);
-      } catch (err) { showToast('Gagal baca PDF: ' + err.message, 5000); }
+        showToast(`PDF di-upload & teks dibaca (${pdf.numPages} halaman).`);
+      } catch (err) { 
+        showToast('PDF terupload, tapi gagal membaca teks: ' + err.message, 5000); 
+      }
     }
   }
 
@@ -543,7 +569,7 @@
     const kkm = parseInt(document.getElementById('jKkm').value) || 70;
 
     if (!jsonStr || !jKelas || !targetKelas) return showToast('Judul, Target Kelas, dan JSON wajib diisi!');
-    if (!materiText) return showToast('Upload file atau paste teks materi dulu!');
+    if (!materiText && !currentPdfUrl) return showToast('Upload file atau paste teks materi dulu!');
 
     try {
       const parsed = JSON.parse(jsonStr);
@@ -554,7 +580,10 @@
 
       const rowsToInsert = parsed.days.map((d, idx) => ({
         course_id: course.id, hari_ke: d.hari_ke || idx + 1, judul_hari: d.judul_hari || `Hari ke-${idx + 1}`,
-        ringkasan_materi: d.ringkasan_materi || '', materi_lengkap: materiText, quiz_json: d.quiz || []
+        ringkasan_materi: d.ringkasan_materi || '', 
+        materi_lengkap: materiText, 
+        pdf_url: currentPdfUrl,
+        quiz_json: d.quiz || []
       }));
 
       const { error: lErr } = await sb.from('daily_lessons').insert(rowsToInsert);
@@ -562,6 +591,7 @@
 
       showToast('Materi & Soal disimpan!');
       document.getElementById('jsonInput').value = ''; document.getElementById('materiText').value = ''; document.getElementById('jKelas').value = ''; document.getElementById('jTargetKelas').value = '';
+      currentPdfUrl = null; // Reset PDF URL setelah disimpan
       await refreshAdminCourses(course.id);
     } catch (err) { showToast('Gagal: ' + err.message, 6000); }
   }
@@ -664,7 +694,7 @@
     document.getElementById('muridJamIngat').value = (currentUser.jam_pengingat || '19:00:00').slice(0, 5);
     document.getElementById('muridNotifAktif').value = String(currentUser.notif_murid_aktif !== false);
 
-    await renderMuridAssignments(); // Tampilkan tugas
+    await renderMuridAssignments();
 
     const { data: courses } = await sb.from('courses').select('*').eq('is_published', true).eq('kelas', currentUser.kelas || '').order('created_at', { ascending: false });
     allCourses = courses || [];
@@ -758,7 +788,37 @@
     let fullText = "";
     if (activeLesson.materi_lengkap) fullText += activeLesson.materi_lengkap + "\n\n";
     if (activeLesson.ringkasan_materi && activeLesson.ringkasan_materi !== 'Lihat materi lengkap di atas.') fullText += "RINGKASAN:\n" + activeLesson.ringkasan_materi;
-    document.getElementById('wsMateri').textContent = fullText.trim() || "Materi belum diisi.";
+    
+    // --- FITUR DETEKSI LINK OTOMATIS & TOMBOL PDF ---
+    let formattedText = fullText.trim() || "Materi belum diisi.";
+    
+    // 1. Ubah URL biasa menjadi link yang bisa diklik
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    formattedText = formattedText.replace(urlRegex, (url) => {
+      return `<a href="${url}" target="_blank" style="color: #2563eb; text-decoration: underline; word-break: break-all;">${url}</a>`;
+    });
+
+    // 2. Ubah link YouTube menjadi tombol khusus
+    const ytRegex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/g;
+    formattedText = formattedText.replace(ytRegex, (match, videoId) => {
+      return `<br><a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" style="display:inline-block; background:#ef4444; color:white; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:bold; margin-top:8px;">▶ Tonton Video YouTube</a><br>`;
+    });
+
+    // 3. Ubah link Google Drive menjadi tombol khusus
+    const driveRegex = /(?:https?:\/\/)?(?:drive\.google\.com\/file\/d\/)([a-zA-Z0-9_-]+)/g;
+    formattedText = formattedText.replace(driveRegex, (match, fileId) => {
+      return `<br><a href="https://drive.google.com/file/d/${fileId}/view" target="_blank" style="display:inline-block; background:#f59e0b; color:white; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:bold; margin-top:8px;">📂 Buka File Google Drive</a><br>`;
+    });
+
+    // 4. Tambahkan Tombol PDF Asli Jika Ada
+    const pdfButtonHtml = activeLesson.pdf_url 
+      ? `<div style="margin-bottom:15px; padding:15px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; text-align:center;">
+           <p style="margin:0 0 10px 0; font-weight:bold; color:#1e3a8a;">📄 File Materi PDF Tersedia</p>
+           <a href="${activeLesson.pdf_url}" target="_blank" style="display:inline-block; background:#2563eb; color:white; padding:10px 20px; border-radius:8px; text-decoration:none; font-weight:bold;">Buka File PDF Asli</a>
+         </div>`
+      : '';
+
+    document.getElementById('wsMateri').innerHTML = pdfButtonHtml + formattedText.replace(/\n/g, '<br>');
     
     document.getElementById('wsQuizArea').classList.add('hidden');
     document.getElementById('wsCompleteArea').classList.add('hidden');
