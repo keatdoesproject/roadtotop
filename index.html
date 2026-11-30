@@ -688,3 +688,661 @@
       `;
       listEl.appendChild(div);
     });
+  }
+
+  async function deleteAssignment(id) {
+    const { error } = await sb.from('assignments').delete().eq('id', id);
+    if (error) return showToast('Gagal hapus tugas: ' + error.message);
+    showToast('Tugas dihapus.');
+    await refreshAdminAssignments();
+  }
+
+  async function createStudentAccount() {
+    const nama = document.getElementById('mNama').value.trim();
+    const username = document.getElementById('mUser').value.trim();
+    const login_key = document.getElementById('mKey').value.trim();
+    const kelas = document.getElementById('mKelas').value.trim();
+    const nama_ortu = document.getElementById('mNamaOrtu').value.trim();
+    const ortu_chat_id = document.getElementById('mOrtuChatId').value.trim() || null;
+    const keyOrtu = document.getElementById('mKeyOrtu').value.trim();
+    const jam_pengingat = (document.getElementById('mJamIngat').value || '19:00') + ':00';
+    const notif_ortu_aktif = document.getElementById('mNotifOrtu').checked;
+    const pantau_admin_aktif = document.getElementById('mPantauAdmin').checked;
+
+    if (!nama || !username || !login_key) {
+      return showToast('Nama, Username, dan Key Login murid wajib diisi.');
+    }
+
+    const { error } = await sb.from('users').insert({
+      role: 'murid', nama, username, login_key, kelas,
+      nama_ortu, ortu_chat_id, notif_ortu_aktif, pantau_admin_aktif,
+      jam_pengingat, is_active: true
+    });
+
+    if (error) return showToast('Gagal buat akun murid: ' + error.message);
+
+    if (keyOrtu) {
+      await sb.from('users').insert({
+        role: 'ortu',
+        nama: `Ortu ${nama}`,
+        username: `ortu_${username}`,
+        login_key: keyOrtu,
+        kelas,
+        nama_ortu,
+        ortu_chat_id,
+        is_active: true
+      });
+    }
+
+    showToast('Akun murid berhasil dibuat!');
+    ['mNama', 'mUser', 'mKey', 'mNamaOrtu', 'mOrtuChatId', 'mKeyOrtu'].forEach(id => document.getElementById(id).value = '');
+    await refreshUsersTable();
+  }
+
+  async function refreshUsersTable() {
+    const { data } = await sb.from('users').select('*').order('created_at', { ascending: false });
+    allUsers = data || [];
+    const tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML = '';
+
+    allUsers.forEach(u => {
+      const tr = document.createElement('tr');
+      const connectLink = appSettings.bot_username
+        ? `<a href="https://t.me/${appSettings.bot_username}?start=user_${u.id}" target="_blank">Link Connect</a>`
+        : '-';
+      tr.innerHTML = `
+        <td><strong>${u.nama}</strong><br><span class="badge">${u.role}</span></td>
+        <td><code>${u.username}</code><br><small>Key: <b>${u.login_key}</b></small></td>
+        <td>${u.kelas || '-'}</td>
+        <td>
+          <small>Pantau Admin: <b>${u.pantau_admin_aktif ? 'YA' : 'TIDAK'}</b></small><br>
+          <small>Notif Ortu: <b>${u.notif_ortu_aktif ? 'YA' : 'TIDAK'}</b> (ID: ${u.ortu_chat_id || 'belum'})</small><br>
+          <small>${connectLink}</small>
+        </td>
+        <td>
+          <span class="badge ${u.is_active ? 'green' : 'red'}">${u.is_active ? 'AKTIF (ON)' : 'NONAKTIF (OFF)'}</span>
+        </td>
+        <td>
+          ${u.role !== 'admin' ? `<button class="${u.is_active ? 'danger' : 'success'}" onclick="toggleUserActive('${u.id}', ${!u.is_active})">${u.is_active ? 'OFF-kan' : 'ON-kan'}</button>` : '-'}
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function toggleUserActive(userId, nextState) {
+    const { error } = await sb.from('users').update({ is_active: nextState }).eq('id', userId);
+    if (error) return showToast('Gagal ubah status: ' + error.message);
+    showToast(nextState ? 'Akun diaktifkan kembali.' : 'Akun dinonaktifkan sementara.');
+    await refreshUsersTable();
+  }
+
+  async function extractFileText(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.name.toLowerCase().endsWith('.txt')) {
+      document.getElementById('cRawText').value = await file.text();
+      showToast('File TXT berhasil dimuat.');
+      return;
+    }
+    if (file.name.toLowerCase().endsWith('.pdf')) {
+      showToast('Membaca teks PDF...');
+      const arrayBuffer = await file.arrayBuffer();
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += `\n--- Halaman ${i} ---\n` + content.items.map(item => item.str).join(' ');
+        }
+        document.getElementById('cRawText').value = fullText.trim();
+        showToast(`Berhasil membaca ${pdf.numPages} halaman PDF.`);
+      } catch (err) {
+        showToast('Gagal membaca PDF: ' + err.message, 5000);
+        console.error(err);
+      }
+    }
+  }
+
+  async function processMaterialWithAI() {
+    const apiKey = appSettings.gemini_api_key || document.getElementById('setGeminiKey').value.trim();
+    if (!apiKey) return showToast('Isi Gemini API Key dulu di Pengaturan di atas.');
+
+    const judul = document.getElementById('cJudul').value.trim();
+    const kelas = document.getElementById('cKelas').value.trim();
+    const totalHari = parseInt(document.getElementById('cHari').value, 10) || 7;
+    const jumlahSoal = parseInt(document.getElementById('cSoal').value, 10) || 5;
+    const kkm = parseInt(document.getElementById('cKkm').value, 10) || 70;
+    const modeLock = document.getElementById('cModeLock').value === 'true';
+    const rawText = document.getElementById('cRawText').value.trim();
+
+    if (!judul || !kelas || !rawText) {
+      return showToast('Judul materi, kelas, dan isi teks/file materi wajib diisi.');
+    }
+
+    const progWrap = document.getElementById('aiProgressWrap');
+    const progBar = document.getElementById('aiProgressBar');
+    const progText = document.getElementById('aiProgressText');
+    progWrap.classList.remove('hidden');
+    progBar.style.width = '20%';
+    progText.textContent = 'Mengirim materi ke Gemini AI...';
+
+    const prompt = `
+Anda adalah asisten guru ahli di aplikasi Road to Top. Bagi materi berikut secara merata menjadi tepat ${totalHari} hari belajar untuk kelas "${kelas}".
+Gaya bahasa ringkasan materi: ${appSettings.gaya_bahasa || 'Bahasa santai, ramah, mudah dipahami'}.
+
+Aturan:
+1. Setiap hari harus punya judul hari yang jelas.
+2. Ringkasan materi harus berupa poin-poin rapi (pakai bullet / baris baru), bukan teks mentah panjang.
+3. Setiap hari wajib memiliki tepat ${jumlahSoal} soal pilihan ganda (4 opsi: A, B, C, D), kunci jawaban ("A"/"B"/"C"/"D"), dan pembahasan singkat.
+4. Keluarkan HANYA JSON valid tanpa markdown backtick di luar JSON, dengan struktur:
+{
+  "days": [
+    {
+      "hari_ke": 1,
+      "judul_hari": "Judul Hari 1",
+      "ringkasan_materi": "- Poin 1\\n- Poin 2",
+      "quiz": [
+        {
+          "pertanyaan": "Soal...",
+          "opsi": ["A. ...", "B. ...", "C. ...", "D. ..."],
+          "jawaban": "A",
+          "pembahasan": "Penjelasan singkat..."
+        }
+      ]
+    }
+  ]
+}
+
+Materi sumber:
+${rawText.slice(0, 35000)}
+    `.trim();
+
+    try {
+      progBar.style.width = '55%';
+      progText.textContent = 'AI sedang menyusun ringkasan harian & bank soal quiz...';
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        }
+      );
+
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || 'Gagal memanggil Gemini API');
+
+      progBar.style.width = '80%';
+      progText.textContent = 'Menyimpan hasil potongan ke database...';
+
+      const rawOutput = json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const parsed = JSON.parse(rawOutput);
+      if (!Array.isArray(parsed.days) || parsed.days.length === 0) {
+        throw new Error('Format hasil AI tidak sesuai.');
+      }
+
+      const { data: course, error: cErr } = await sb.from('courses').insert({
+        judul, kelas, total_hari: parsed.days.length,
+        mode_lock: modeLock, kkm, is_published: false
+      }).select().single();
+      if (cErr) throw cErr;
+
+      const rowsToInsert = parsed.days.map((d, idx) => ({
+        course_id: course.id,
+        hari_ke: d.hari_ke || idx + 1,
+        judul_hari: d.judul_hari || `Hari ke-${idx + 1}`,
+        ringkasan_materi: d.ringkasan_materi || '',
+        quiz_json: d.quiz || []
+      }));
+
+      const { error: lErr } = await sb.from('daily_lessons').insert(rowsToInsert);
+      if (lErr) throw lErr;
+
+      progBar.style.width = '100%';
+      progText.textContent = 'Selesai! Silakan review / edit sebelum Publish.';
+      showToast('Materi berhasil dipotong AI menjadi ' + rowsToInsert.length + ' hari!');
+      await refreshAdminCourses(course.id);
+    } catch (err) {
+      progText.textContent = 'Terjadi kesalahan: ' + err.message;
+      showToast('Error AI: ' + err.message, 5000);
+      console.error(err);
+    }
+  }
+
+  async function refreshAdminCourses(selectedId = null) {
+    const { data } = await sb.from('courses').select('*').order('created_at', { ascending: false });
+    allCourses = data || [];
+    const sel = document.getElementById('adminCourseSelect');
+    sel.innerHTML = '';
+    allCourses.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.judul} (${c.kelas}) - ${c.is_published ? 'Published' : 'Draft'}`;
+      sel.appendChild(opt);
+    });
+    if (selectedId) sel.value = selectedId;
+    await loadAdminLessons();
+  }
+
+  async function loadAdminLessons() {
+    const courseId = document.getElementById('adminCourseSelect').value;
+    const listEl = document.getElementById('adminLessonsList');
+    const statusEl = document.getElementById('adminCourseStatus');
+    listEl.innerHTML = '';
+    if (!courseId) {
+      statusEl.innerHTML = '<span class="badge amber">Belum ada materi/kelas</span>';
+      return;
+    }
+    const course = allCourses.find(c => c.id === courseId);
+    statusEl.innerHTML = `
+      <span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED (Tampil di Murid)' : 'DRAFT (Belum Publish)'}</span>
+      <span class="badge">Mode: ${course.mode_lock ? 'Lock' : 'Bebas'}</span>
+      <span class="badge">KKM: ${course.kkm}</span>
+    `;
+
+    const { data } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
+    currentLessons = data || [];
+
+    currentLessons.forEach(lesson => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.style.background = '#f8fafc';
+      div.innerHTML = `
+        <label>Hari ke-${lesson.hari_ke} - Judul</label>
+        <input id="editJudul_${lesson.id}" value="${lesson.judul_hari.replace(/"/g, '&quot;')}" />
+        <label>Ringkasan Materi</label>
+        <textarea id="editMateri_${lesson.id}">${lesson.ringkasan_materi}</textarea>
+        <div class="flex" style="margin-top:8px;">
+          <button onclick="saveLessonEdit('${lesson.id}')">Simpan Perubahan Hari Ini</button>
+          <button class="danger" onclick="deleteLesson('${lesson.id}')">Hapus Hari</button>
+        </div>
+      `;
+      listEl.appendChild(div);
+    });
+  }
+
+  async function saveLessonEdit(lessonId) {
+    const judul_hari = document.getElementById('editJudul_' + lessonId).value.trim();
+    const ringkasan_materi = document.getElementById('editMateri_' + lessonId).value;
+    const { error } = await sb.from('daily_lessons').update({ judul_hari, ringkasan_materi }).eq('id', lessonId);
+    if (error) return showToast('Gagal simpan: ' + error.message);
+    showToast('Perubahan materi harian disimpan.');
+  }
+
+  async function deleteLesson(lessonId) {
+    const { error } = await sb.from('daily_lessons').delete().eq('id', lessonId);
+    if (error) return showToast('Gagal hapus: ' + error.message);
+    showToast('Hari dihapus.');
+    await loadAdminLessons();
+  }
+
+  async function togglePublishCourse() {
+    const courseId = document.getElementById('adminCourseSelect').value;
+    const course = allCourses.find(c => c.id === courseId);
+    if (!course) return;
+    const { error } = await sb.from('courses').update({ is_published: !course.is_published }).eq('id', courseId);
+    if (error) return showToast('Gagal ubah status publish: ' + error.message);
+    showToast(!course.is_published ? 'Kelas berhasil di-Publish!' : 'Kelas dikembalikan ke Draft.');
+    await refreshAdminCourses(courseId);
+  }
+
+  async function runTelegramCheckNow(notifyToast = true) {
+    const token = appSettings.telegram_bot_token || document.getElementById('setBotToken')?.value.trim();
+    const adminChatId = appSettings.admin_chat_id || document.getElementById('setAdminChatId')?.value.trim();
+    if (!token || !adminChatId) {
+      if (notifyToast) showToast('Isi Telegram Bot Token dan Chat ID Admin dulu.');
+      return;
+    }
+
+    const { data: users } = await sb.from('users').select('*').eq('role', 'murid').eq('is_active', true);
+    const { data: lessons } = await sb.from('daily_lessons').select('*').order('hari_ke');
+    const { data: progress } = await sb.from('student_progress').select('*').eq('lulus', true);
+
+    const completedSet = new Set((progress || []).map(p => `${p.user_id}_${p.lesson_id}`));
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    const belumBeresAdmin = [];
+    for (const u of (users || [])) {
+      const nextLesson = (lessons || []).find(l => !completedSet.has(`${u.id}_${l.id}`));
+      if (nextLesson) {
+        if (u.pantau_admin_aktif !== false) {
+          belumBeresAdmin.push(`${u.nama} - Hari ke-${nextLesson.hari_ke} (${nextLesson.judul_hari})`);
+        }
+        if (u.notif_ortu_aktif && u.ortu_chat_id) {
+          const msgOrtu = `Halo Bapak/Ibu ${u.nama_ortu || 'Orang Tua'}, ${u.nama} belum menyelesaikan materi Hari ke-${nextLesson.hari_ke} (${nextLesson.judul_hari}) hari ini. Mohon diingatkan untuk belajar ya. - ${appSettings.nama_app || 'Road to Top'}`;
+          await sendTelegramMessage(token, u.ortu_chat_id, msgOrtu);
+        }
+      }
+    }
+
+    const adminMsg = belumBeresAdmin.length > 0
+      ? `LAPORAN HARIAN ${todayStr} - Murid yang belum beres:\n` +
+        belumBeresAdmin.map((item, i) => `${i + 1}. ${item} - Belum selesai Quiz/Materi.`).join('\n') +
+        `\nTolong di-follow up ya.`
+      : `Mantap! Semua murid udah beres materi hari ini.`;
+
+    await sendTelegramMessage(token, adminChatId, adminMsg);
+    if (notifyToast) showToast('Laporan Telegram berhasil diproses & dikirim!');
+  }
+
+  async function sendTelegramMessage(token, chatId, text) {
+    await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text })
+    });
+  }
+
+  // ================= MURID =================
+  async function openMuridDashboard() {
+    document.getElementById('muridView').classList.remove('hidden');
+    document.getElementById('muridGreeting').textContent = `Halo, ${currentUser.nama}!`;
+    document.getElementById('muridKelasBadge').textContent = currentUser.kelas || 'Umum';
+    document.getElementById('muridStreakBadge').textContent = `Streak: ${currentUser.streak || 0} hari`;
+    document.getElementById('muridJamIngat').value = (currentUser.jam_pengingat || '19:00:00').slice(0, 5);
+    document.getElementById('muridNotifAktif').value = String(currentUser.notif_murid_aktif !== false);
+
+    await renderMuridAssignments();
+
+    const { data: courses } = await sb.from('courses').select('*').eq('is_published', true).order('created_at', { ascending: false });
+    allCourses = courses || [];
+
+    const sel = document.getElementById('muridCourseSelect');
+    sel.innerHTML = '';
+    allCourses.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.judul} (${c.kelas})`;
+      sel.appendChild(opt);
+    });
+
+    const { data: prog } = await sb.from('student_progress').select('*').eq('user_id', currentUser.id);
+    myProgress = prog || [];
+    const scores = myProgress.map(p => p.skor_quiz).filter(s => s !== null && s !== undefined);
+    document.getElementById('muridLastScoreBadge').textContent = `Nilai Quiz Terakhir: ${scores.length ? scores[scores.length - 1] : '-'}`;
+
+    await renderMuridDays();
+  }
+
+  async function renderMuridAssignments() {
+    const container = document.getElementById('muridAssignmentsContainer');
+    container.innerHTML = '';
+    const { data: tasks } = await sb.from('assignments').select('*').order('deadline', { ascending: true });
+    const { data: subs } = await sb.from('assignment_submissions').select('*').eq('user_id', currentUser.id);
+
+    const filtered = (tasks || []).filter(t => !t.kelas || !currentUser.kelas || t.kelas.toLowerCase() === currentUser.kelas.toLowerCase());
+    if (filtered.length === 0) {
+      container.innerHTML = '<p style="color:var(--muted);">Belum ada tugas saat ini.</p>';
+      return;
+    }
+
+    filtered.forEach(t => {
+      const done = (subs || []).some(s => s.assignment_id === t.id && s.selesai);
+      const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Kapan saja (tanpa deadline)';
+      const div = document.createElement('div');
+      div.className = 'day-item';
+      div.innerHTML = `
+        <div>
+          <strong>${t.judul}</strong> <span class="badge ${done ? 'green' : 'amber'}">${done ? 'Sudah Dikerjakan' : 'Belum Dikerjakan'}</span><br>
+          <small>Deadline: <b>${dlText}</b></small><br>
+          <small>${t.deskripsi || ''}</small>
+        </div>
+        <button class="${done ? 'secondary' : 'success'}" onclick="toggleTaskDone('${t.id}', ${!done})">
+          ${done ? 'Batalkan Selesai' : 'Tandai Selesai'}
+        </button>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  async function toggleTaskDone(assignmentId, nextDone) {
+    if (nextDone) {
+      const { error } = await sb.from('assignment_submissions').upsert({
+        assignment_id: assignmentId,
+        user_id: currentUser.id,
+        selesai: true,
+        submitted_at: new Date().toISOString()
+      }, { onConflict: 'assignment_id,user_id' });
+      if (error) return showToast('Gagal update tugas: ' + error.message);
+      showToast('Tugas ditandai selesai!');
+    } else {
+      await sb.from('assignment_submissions').delete().eq('assignment_id', assignmentId).eq('user_id', currentUser.id);
+      showToast('Status tugas diperbarui.');
+    }
+    await renderMuridAssignments();
+  }
+
+  async function saveMuridReminderSetting() {
+    const jam_pengingat = document.getElementById('muridJamIngat').value + ':00';
+    const notif_murid_aktif = document.getElementById('muridNotifAktif').value === 'true';
+    const { error } = await sb.from('users').update({ jam_pengingat, notif_murid_aktif }).eq('id', currentUser.id);
+    if (error) return showToast('Gagal simpan pengingat.');
+    currentUser.jam_pengingat = jam_pengingat;
+    currentUser.notif_murid_aktif = notif_murid_aktif;
+    showToast('Pengaturan pengingat disimpan!');
+  }
+
+  async function requestBrowserNotifPermission() {
+    if (!('Notification' in window)) return showToast('Browser tidak mendukung notifikasi.');
+    const perm = await Notification.requestPermission();
+    showToast(perm === 'granted' ? 'Notifikasi browser aktif!' : 'Izin notifikasi ditolak.');
+  }
+
+  async function renderMuridDays() {
+    const courseId = document.getElementById('muridCourseSelect').value;
+    const container = document.getElementById('muridDaysContainer');
+    container.innerHTML = '';
+    if (!courseId) {
+      container.innerHTML = '<p style="color:var(--muted);">Belum ada materi yang di-publish Admin.</p>';
+      return;
+    }
+
+    const course = allCourses.find(c => c.id === courseId);
+    const { data: lessons } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
+    currentLessons = lessons || [];
+
+    const completedCount = currentLessons.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
+    const pct = currentLessons.length ? Math.round((completedCount / currentLessons.length) * 100) : 0;
+    document.getElementById('muridProgressLabel').textContent = `Progress: ${completedCount} / ${currentLessons.length} Hari (${pct}%)`;
+    document.getElementById('muridProgressBar').style.width = pct + '%';
+
+    currentLessons.forEach((lesson, idx) => {
+      const p = myProgress.find(item => item.lesson_id === lesson.id);
+      const isDone = !!(p && p.lulus);
+      const prevDone = idx === 0 || myProgress.some(item => item.lesson_id === currentLessons[idx - 1].id && item.lulus);
+      const locked = course.mode_lock && !prevDone && !isDone;
+
+      const row = document.createElement('div');
+      row.className = 'day-item';
+      row.innerHTML = `
+        <div>
+          <strong>Hari ke-${lesson.hari_ke}: ${lesson.judul_hari}</strong><br>
+          <small>Nilai Quiz: ${p && p.skor_quiz !== null ? p.skor_quiz : '-'}</small>
+        </div>
+        <div class="flex">
+          <span class="badge ${isDone ? 'green' : (locked ? 'red' : 'amber')}">${isDone ? 'Selesai' : (locked ? 'Terkunci' : 'Belum Selesai')}</span>
+          <button ${locked ? 'disabled' : ''} onclick="openLesson('${lesson.id}')">${isDone ? 'Buka Lagi' : 'Mulai Belajar'}</button>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function openLesson(lessonId) {
+    activeLesson = currentLessons.find(l => l.id === lessonId);
+    if (!activeLesson) return;
+    sudahPahamState = false;
+    lulusQuizState = false;
+    lastQuizScore = null;
+
+    document.getElementById('lessonWorkspace').classList.remove('hidden');
+    document.getElementById('wsTitle').textContent = `Hari ke-${activeLesson.hari_ke}: ${activeLesson.judul_hari}`;
+    document.getElementById('wsMateri').textContent = activeLesson.ringkasan_materi;
+    document.getElementById('wsQuizArea').classList.add('hidden');
+    document.getElementById('wsCompleteArea').classList.add('hidden');
+    document.getElementById('wsQuizResult').innerHTML = '';
+    document.getElementById('lessonWorkspace').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function closeLessonWorkspace() {
+    document.getElementById('lessonWorkspace').classList.add('hidden');
+    activeLesson = null;
+  }
+
+  function markSudahPaham() {
+    sudahPahamState = true;
+    document.getElementById('wsQuizArea').classList.remove('hidden');
+    renderQuizQuestions();
+    showToast('Materi ditandai sudah paham. Silakan kerjakan quiz!');
+  }
+
+  function renderQuizQuestions() {
+    const qWrap = document.getElementById('wsQuizQuestions');
+    qWrap.innerHTML = '';
+    const quizList = Array.isArray(activeLesson.quiz_json) ? activeLesson.quiz_json : [];
+
+    quizList.forEach((q, qIdx) => {
+      const box = document.createElement('div');
+      box.style.marginBottom = '16px';
+      let optsHtml = '';
+      (q.opsi || []).forEach((optText, oIdx) => {
+        const letter = ['A', 'B', 'C', 'D'][oIdx] || optText.slice(0, 1);
+        optsHtml += `
+          <label class="quiz-option">
+            <input type="radio" name="q_${qIdx}" value="${letter}" style="width:auto;" />
+            <span>${optText}</span>
+          </label>
+        `;
+      });
+      box.innerHTML = `<p><strong>${qIdx + 1}. ${q.pertanyaan}</strong></p>${optsHtml}`;
+      qWrap.appendChild(box);
+    });
+  }
+
+  function submitQuiz() {
+    const quizList = Array.isArray(activeLesson.quiz_json) ? activeLesson.quiz_json : [];
+    if (quizList.length === 0) {
+      lulusQuizState = true;
+      lastQuizScore = 100;
+      document.getElementById('wsCompleteArea').classList.remove('hidden');
+      return;
+    }
+
+    const course = allCourses.find(c => c.id === activeLesson.course_id);
+    const kkm = course ? course.kkm : 70;
+    let benar = 0;
+    let reviewHtml = '';
+
+    quizList.forEach((q, idx) => {
+      const checked = document.querySelector(`input[name="q_${idx}"]:checked`);
+      const chosen = checked ? checked.value : '';
+      const isCorrect = chosen.toUpperCase() === String(q.jawaban || '').trim().toUpperCase();
+      if (isCorrect) benar++;
+      reviewHtml += `
+        <div style="padding:8px; border-radius:8px; margin-bottom:8px; background:${isCorrect ? '#dcfce7' : '#fee2e2'};">
+          <strong>Soal ${idx + 1}: ${isCorrect ? 'Benar' : 'Salah'}</strong> (Jawabanmu: ${chosen || '-'} | Kunci: ${q.jawaban})<br>
+          <small>Pembahasan: ${q.pembahasan || '-'}</small>
+        </div>
+      `;
+    });
+
+    const skor = Math.round((benar / quizList.length) * 100);
+    const lulus = skor >= kkm;
+    lulusQuizState = lulus;
+    lastQuizScore = skor;
+
+    document.getElementById('wsQuizResult').innerHTML = `
+      <p><strong>Skor Kamu: ${skor}</strong> (KKM: ${kkm}) — <span class="badge ${lulus ? 'green' : 'red'}">${lulus ? 'LULUS' : 'BELUM LULUS - ULANGI QUIZ'}</span></p>
+      ${reviewHtml}
+    `;
+
+    if (lulus) {
+      document.getElementById('wsCompleteArea').classList.remove('hidden');
+      showToast('Nilai memenuhi KKM! Klik "Selesai Hari Ini".');
+    } else {
+      document.getElementById('wsCompleteArea').classList.add('hidden');
+      showToast(`Nilai ${skor} di bawah KKM (${kkm}). Yuk ulangi quiz-nya!`);
+    }
+  }
+
+  async function completeDayLesson() {
+    if (!sudahPahamState || !lulusQuizState || !activeLesson) {
+      return showToast('Klik "Sudah Paham" dan luluskan quiz terlebih dahulu.');
+    }
+
+    const { error } = await sb.from('student_progress').upsert({
+      user_id: currentUser.id,
+      lesson_id: activeLesson.id,
+      sudah_paham: true,
+      skor_quiz: lastQuizScore,
+      lulus: true,
+      completed_at: new Date().toISOString()
+    }, { onConflict: 'user_id,lesson_id' });
+
+    if (error) return showToast('Gagal menyimpan progress: ' + error.message);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const nextStreak = currentUser.last_completed_date === today ? (currentUser.streak || 1) : ((currentUser.streak || 0) + 1);
+    await sb.from('users').update({ streak: nextStreak, last_completed_date: today }).eq('id', currentUser.id);
+    currentUser.streak = nextStreak;
+    currentUser.last_completed_date = today;
+    document.getElementById('muridStreakBadge').textContent = `Streak: ${nextStreak} hari`;
+
+    showToast('Hebat! Hari ini sudah selesai.');
+    closeLessonWorkspace();
+    await openMuridDashboard();
+  }
+
+  // ================= ORANG TUA =================
+  async function openOrtuDashboard() {
+    document.getElementById('ortuView').classList.remove('hidden');
+    const baseUsername = (currentUser.username || '').replace(/^ortu_/, '');
+    const { data: anak } = await sb.from('users').select('*').eq('username', baseUsername).maybeSingle();
+
+    const summaryEl = document.getElementById('ortuSummary');
+    const connectEl = document.getElementById('ortuConnectBox');
+    const tbody = document.getElementById('ortuProgressBody');
+    tbody.innerHTML = '';
+
+    if (!anak) {
+      summaryEl.textContent = 'Data anak belum terhubung.';
+      return;
+    }
+
+    summaryEl.innerHTML = `
+      <p><strong>Nama Anak:</strong> ${anak.nama} (${anak.kelas || '-'})<br>
+      <strong>Streak Belajar:</strong> ${anak.streak || 0} hari<br>
+      <strong>Status Notif Telegram Ortu:</strong> ${anak.notif_ortu_aktif ? 'Aktif' : 'Tidak Aktif'} (Chat ID: ${anak.ortu_chat_id || 'Belum terhubung'})</p>
+    `;
+
+    if (appSettings.bot_username) {
+      connectEl.innerHTML = `
+        <a href="https://t.me/${appSettings.bot_username}?start=ortu_${anak.id}" target="_blank">
+          <button type="button">Hubungkan Telegram Saya (Klik Start di Bot)</button>
+        </a>
+      `;
+    }
+
+    const { data: prog } = await sb.from('student_progress').select('*, daily_lessons(hari_ke, judul_hari)').eq('user_id', anak.id);
+    (prog || []).forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>Hari ke-${p.daily_lessons?.hari_ke || '-'} (${p.daily_lessons?.judul_hari || '-'})</td>
+        <td>${p.sudah_paham ? 'Sudah Paham' : 'Belum'}</td>
+        <td>${p.skor_quiz ?? '-'}</td>
+        <td><span class="badge ${p.lulus ? 'green' : 'amber'}">${p.lulus ? 'Lulus' : 'Proses'}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  initApp();
+</script>
+</body>
+</html>
