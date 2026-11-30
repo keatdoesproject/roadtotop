@@ -1,0 +1,9 @@
+{
+  "name": "LMS Mini Pintar",
+  "short_name": "LMS Mini",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
+  "icons": []
+}
