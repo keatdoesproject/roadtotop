@@ -803,8 +803,9 @@
   }
 
   async function processMaterialWithAI() {
+    // Kita pakai input API Key dari pengaturan yang ada
     const apiKey = appSettings.gemini_api_key || document.getElementById('setGeminiKey').value.trim();
-    if (!apiKey) return showToast('Isi Gemini API Key dulu di Pengaturan di atas.');
+    if (!apiKey) return showToast('Isi API Key Groq dulu di Pengaturan!');
 
     const judul = document.getElementById('cJudul').value.trim();
     const kelas = document.getElementById('cKelas').value.trim();
@@ -823,7 +824,7 @@
     const progText = document.getElementById('aiProgressText');
     progWrap.classList.remove('hidden');
     progBar.style.width = '20%';
-    progText.textContent = 'Mengirim materi ke Gemini AI...';
+    progText.textContent = 'Mengirim materi ke Groq AI (Llama 3)...';
 
     const prompt = `
 Anda adalah asisten guru ahli di aplikasi Road to Top. Bagi materi berikut secara merata menjadi tepat ${totalHari} hari belajar untuk kelas "${kelas}".
@@ -853,66 +854,45 @@ Aturan:
 }
 
 Materi sumber:
-${rawText.slice(0, 35000)}
+${rawText.slice(0, 15000)}
     `.trim();
 
     try {
-      progBar.style.width = '55%';
-      progText.textContent = 'AI sedang menyusun ringkasan harian & bank soal quiz...';
+      progBar.style.width = '50%';
+      progText.textContent = 'Groq AI sedang menyusun ringkasan harian & bank soal quiz...';
 
-      // Daftar model yang akan dicoba satu per satu jika yang atas sibuk
-      const models = [
-        'gemini-2.5-flash', 
-        'gemini-1.5-flash', 
-        'gemini-1.5-flash-8b'
-      ];
-      
-      let res, json, success = false;
-      let lastErrorMsg = '';
-
-      for (let i = 0; i < models.length; i++) {
-        const modelName = models[i];
-        progText.textContent = `Memanggil AI (Model: ${modelName})...`;
-        
-        try {
-          res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { responseMimeType: 'application/json' }
-              })
-            }
-          );
-
-          json = await res.json();
-          
-          if (res.ok) {
-            success = true;
-            break; // Berhasil! Keluar dari perulangan
-          } else {
-            lastErrorMsg = json.error?.message || 'Error tidak diketahui';
-            console.warn(`Model ${modelName} gagal: ${lastErrorMsg}. Mencoba model berikutnya...`);
-            // Jika error bukan karena "high demand", kita tetap coba model berikutnya untuk amannya
-          }
-        } catch (e) {
-          lastErrorMsg = e.message;
+      // ENDPOINT GROQ API (Menggunakan Llama 3 70B)
+      const res = await fetch(
+        'https://api.groq.com/openai/v1/chat/completions',
+        {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: 'llama3-70b-8192',
+            response_format: { type: "json_object" },
+            messages: [
+              { role: "system", content: "Anda adalah asisten AI yang HANYA membalas dengan format JSON valid." },
+              { role: "user", content: prompt }
+            ]
+          })
         }
-      }
+      );
 
-      if (!success) {
-        throw new Error('Semua model AI sedang sibuk atau error. Pesan terakhir: ' + lastErrorMsg);
-      }
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || 'Gagal memanggil Groq API');
 
       progBar.style.width = '80%';
       progText.textContent = 'Menyimpan hasil potongan ke database...';
 
-      const rawOutput = json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      // Ambil hasil JSON dari Groq
+      const rawOutput = json.choices?.[0]?.message?.content || '{}';
       const parsed = JSON.parse(rawOutput);
+      
       if (!Array.isArray(parsed.days) || parsed.days.length === 0) {
-        throw new Error('Format hasil AI tidak sesuai.');
+        throw new Error('Format hasil AI tidak sesuai. Coba lagi atau kurangi jumlah hari.');
       }
 
       const { data: course, error: cErr } = await sb.from('courses').insert({
