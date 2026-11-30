@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Road to Top</title>
+  
+  <!-- LOGO TAB BROWSER (Ganti favicon.png dengan nama file logo Anda di GitHub) -->
+  <link rel="icon" type="image/png" href="favicon.png" />
+  
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#2563eb" />
   
@@ -53,7 +57,7 @@
 <div class="topbar">
   <div class="brand" id="appTitle">Road to Top</div>
   <div class="flex" id="topActions">
-    <button class="secondary" id="btnInstallPwa" style="display:none;">Install App</button>
+    <button class="secondary" id="btnInstallPwa" style="display:none;" onclick="installPWA()">Install App</button>
     <button class="danger hidden" id="btnLogout" onclick="logout()">Keluar</button>
   </div>
 </div>
@@ -75,7 +79,10 @@
     <label>Key Login</label>
     <input id="loginKey" type="password" placeholder="Masukkan Key Login" />
     <div id="loginError" class="badge red hidden" style="margin-top:10px; padding:8px 12px; border-radius:8px; line-height: 1.4;"></div>
-    <div style="margin-top:14px;"><button style="width:100%;" onclick="handleLogin()">Masuk</button></div>
+    <div style="margin-top:14px;">
+      <button style="width:100%;" onclick="handleLogin()">Masuk</button>
+      <button id="btnInstallLogin" class="secondary" style="width:100%; margin-top:10px; display:none;" onclick="installPWA()">📲 Install Aplikasi ke HP</button>
+    </div>
   </div>
 
   <!-- DASHBOARD ADMIN -->
@@ -145,13 +152,8 @@
       
       <div class="row">
         <div><label>Judul Modul (Bebas)</label><input id="jKelas" placeholder="Biologi - Sistem Pencernaan" /></div>
-        <div>
-          <label>Target Kelas (PENTING!)</label>
-          <input id="jTargetKelas" placeholder="Contoh: Kelas 9" />
-        </div>
-        <div><label>Mode Urutan</label>
-          <select id="jModeLock"><option value="true">Mode Lock (Berurutan)</option><option value="false">Mode Bebas</option></select>
-        </div>
+        <div><label>Target Kelas (PENTING!)</label><input id="jTargetKelas" placeholder="Contoh: Kelas 9" /></div>
+        <div><label>Mode Urutan</label><select id="jModeLock"><option value="true">Mode Lock (Berurutan)</option><option value="false">Mode Bebas</option></select></div>
         <div><label>KKM</label><input id="jKkm" type="number" value="70" /></div>
       </div>
 
@@ -211,6 +213,11 @@
     </div>
 
     <div class="card">
+      <h3>Daftar Tugas</h3>
+      <div id="muridAssignmentsContainer"></div>
+    </div>
+
+    <div class="card">
       <h3>Pilih Modul Materi</h3>
       <select id="muridCourseSelect" onchange="renderMuridDays()"></select>
       <div id="muridDaysContainer" style="margin-top:14px;"></div>
@@ -264,6 +271,7 @@
   let appSettings = { nama_app: 'Road to Top', jam_laporan_admin: '21:00:00', admin_chat_id: '', telegram_bot_token: '', bot_username: '', last_report_sent_at: null, laporan_otomatis_aktif: true };
   let allUsers = []; let allCourses = []; let currentLessons = []; let myProgress = [];
   let activeLesson = null; let sudahPahamState = false; let lulusQuizState = false; let lastQuizScore = null;
+  let deferredPrompt = null;
 
   function showToast(msg, duration = 3500) {
     const box = document.getElementById('toastBox');
@@ -272,6 +280,29 @@
   }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+  // --- LOGIKA INSTALL PWA ---
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('btnInstallPwa').style.display = 'inline-block';
+    document.getElementById('btnInstallLogin').style.display = 'block';
+  });
+
+  async function installPWA() {
+    if (!deferredPrompt) {
+      showToast('Buka web ini lewat menu Chrome/Safari di HP Anda untuk install.');
+      return;
+    }
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      showToast('Aplikasi berhasil di-install!');
+      document.getElementById('btnInstallPwa').style.display = 'none';
+      document.getElementById('btnInstallLogin').style.display = 'none';
+    }
+    deferredPrompt = null;
+  }
 
   function initApp() {
     const url = 'https://vdnwluwnsfhrxzpnegqi.supabase.co';
@@ -361,7 +392,7 @@
     document.getElementById('setAdminChatId').value = appSettings.admin_chat_id || '';
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
-    await refreshUsersTable(); await refreshAdminCourses();
+    await refreshUsersTable(); await refreshAdminCourses(); await refreshAdminAssignments();
   }
 
   async function saveAppSettings() {
@@ -393,6 +424,38 @@
     else { btn.textContent = 'Laporan Otomatis: OFF'; btn.className = 'danger'; }
   }
 
+  // --- FUNGSI TUGAS ADMIN ---
+  async function createAssignment() {
+    const judul = document.getElementById('tJudul').value.trim();
+    const kelas = document.getElementById('tKelas').value.trim() || null;
+    const deadlineRaw = document.getElementById('tDeadline').value;
+    const deskripsi = document.getElementById('tDeskripsi').value.trim();
+    if (!judul) return showToast('Judul tugas wajib diisi.');
+    const { error } = await sb.from('assignments').insert({ judul, kelas, deadline: deadlineRaw ? new Date(deadlineRaw).toISOString() : null, deskripsi });
+    if (error) return showToast('Gagal: ' + error.message);
+    showToast('Tugas ditambahkan!');
+    document.getElementById('tJudul').value = ''; document.getElementById('tDeadline').value = ''; document.getElementById('tDeskripsi').value = '';
+    await refreshAdminAssignments();
+  }
+
+  async function refreshAdminAssignments() {
+    const { data } = await sb.from('assignments').select('*').order('created_at', { ascending: false });
+    const listEl = document.getElementById('adminAssignmentsList'); listEl.innerHTML = '';
+    (data || []).forEach(t => {
+      const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Tanpa deadline';
+      const div = document.createElement('div'); div.className = 'day-item';
+      div.innerHTML = `<div><strong>${t.judul}</strong> <span class="badge">${t.kelas || 'Semua Kelas'}</span><br><small>Deadline: <b>${dlText}</b></small><br><small style="color:var(--muted);">${t.deskripsi || ''}</small></div><button class="danger" onclick="deleteAssignment('${t.id}')">Hapus</button>`;
+      listEl.appendChild(div);
+    });
+  }
+
+  async function deleteAssignment(id) {
+    const { error } = await sb.from('assignments').delete().eq('id', id);
+    if (error) return showToast('Gagal hapus: ' + error.message);
+    showToast('Tugas dihapus.'); await refreshAdminAssignments();
+  }
+
+  // --- FUNGSI MURID ADMIN ---
   async function createStudentAccount() {
     const nama = document.getElementById('mNama').value.trim();
     const username = document.getElementById('mUser').value.trim();
@@ -407,9 +470,7 @@
 
     if (!nama || !username || !login_key || !kelas) return showToast('Nama, Username, Key Login, dan Kelas wajib diisi.');
 
-    const { error } = await sb.from('users').insert({
-      role: 'murid', nama, username, login_key, kelas, nama_ortu, ortu_chat_id, notif_ortu_aktif, pantau_admin_aktif, jam_pengingat, is_active: true
-    });
+    const { error } = await sb.from('users').insert({ role: 'murid', nama, username, login_key, kelas, nama_ortu, ortu_chat_id, notif_ortu_aktif, pantau_admin_aktif, jam_pengingat, is_active: true });
     if (error) return showToast('Gagal: ' + error.message);
     if (keyOrtu) await sb.from('users').insert({ role: 'ortu', nama: `Ortu ${nama}`, username: `ortu_${username}`, login_key: keyOrtu, kelas, nama_ortu, ortu_chat_id, is_active: true });
     showToast('Akun murid dibuat!');
@@ -477,7 +538,7 @@
     const jsonStr = document.getElementById('jsonInput').value.trim();
     const materiText = document.getElementById('materiText').value.trim();
     const jKelas = document.getElementById('jKelas').value.trim();
-    const targetKelas = document.getElementById('jTargetKelas').value.trim(); // Filter kelas
+    const targetKelas = document.getElementById('jTargetKelas').value.trim();
     const modeLock = document.getElementById('jModeLock').value === 'true';
     const kkm = parseInt(document.getElementById('jKkm').value) || 70;
 
@@ -488,9 +549,7 @@
       const parsed = JSON.parse(jsonStr);
       if (!Array.isArray(parsed.days) || parsed.days.length === 0) throw new Error('Format JSON salah. Harus ada array "days".');
 
-      const { data: course, error: cErr } = await sb.from('courses').insert({
-        judul: jKelas, kelas: targetKelas, total_hari: parsed.days.length, mode_lock: modeLock, kkm, is_published: false
-      }).select().single();
+      const { data: course, error: cErr } = await sb.from('courses').insert({ judul: jKelas, kelas: targetKelas, total_hari: parsed.days.length, mode_lock: modeLock, kkm, is_published: false }).select().single();
       if (cErr) throw cErr;
 
       const rowsToInsert = parsed.days.map((d, idx) => ({
@@ -571,7 +630,6 @@
     const belumBeresAdmin = [];
 
     for (const u of (users || [])) {
-      // Filter kelas untuk laporan
       const userLessons = (lessons || []).filter(l => {
          const c = allCourses.find(x => x.id === l.course_id);
          return c && c.kelas.toLowerCase() === (u.kelas || '').toLowerCase();
@@ -606,7 +664,8 @@
     document.getElementById('muridJamIngat').value = (currentUser.jam_pengingat || '19:00:00').slice(0, 5);
     document.getElementById('muridNotifAktif').value = String(currentUser.notif_murid_aktif !== false);
 
-    // 🔥 FILTER KELAS: Hanya ambil courses yang kelasnya SAMA dengan kelas murid
+    await renderMuridAssignments(); // Tampilkan tugas
+
     const { data: courses } = await sb.from('courses').select('*').eq('is_published', true).eq('kelas', currentUser.kelas || '').order('created_at', { ascending: false });
     allCourses = courses || [];
 
@@ -618,6 +677,35 @@
     const scores = myProgress.map(p => p.skor_quiz).filter(s => s !== null && s !== undefined);
     document.getElementById('muridLastScoreBadge').textContent = `Nilai Quiz Terakhir: ${scores.length ? scores[scores.length - 1] : '-'}`;
     await renderMuridDays();
+  }
+
+  async function renderMuridAssignments() {
+    const container = document.getElementById('muridAssignmentsContainer'); container.innerHTML = '';
+    const { data: tasks } = await sb.from('assignments').select('*').order('deadline', { ascending: true });
+    const { data: subs } = await sb.from('assignment_submissions').select('*').eq('user_id', currentUser.id);
+
+    const filtered = (tasks || []).filter(t => !t.kelas || !currentUser.kelas || t.kelas.toLowerCase() === currentUser.kelas.toLowerCase());
+    if (filtered.length === 0) { container.innerHTML = '<p style="color:var(--muted);">Belum ada tugas saat ini.</p>'; return; }
+
+    filtered.forEach(t => {
+      const done = (subs || []).some(s => s.assignment_id === t.id && s.selesai);
+      const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Kapan saja (tanpa deadline)';
+      const div = document.createElement('div'); div.className = 'day-item';
+      div.innerHTML = `<div><strong>${t.judul}</strong> <span class="badge ${done ? 'green' : 'amber'}">${done ? 'Sudah Dikerjakan' : 'Belum Dikerjakan'}</span><br><small>Deadline: <b>${dlText}</b></small><br><small>${t.deskripsi || ''}</small></div><button class="${done ? 'secondary' : 'success'}" onclick="toggleTaskDone('${t.id}', ${!done})">${done ? 'Batalkan Selesai' : 'Tandai Selesai'}</button>`;
+      container.appendChild(div);
+    });
+  }
+
+  async function toggleTaskDone(assignmentId, nextDone) {
+    if (nextDone) {
+      const { error } = await sb.from('assignment_submissions').upsert({ assignment_id: assignmentId, user_id: currentUser.id, selesai: true, submitted_at: new Date().toISOString() }, { onConflict: 'assignment_id,user_id' });
+      if (error) return showToast('Gagal: ' + error.message);
+      showToast('Tugas selesai!');
+    } else {
+      await sb.from('assignment_submissions').delete().eq('assignment_id', assignmentId).eq('user_id', currentUser.id);
+      showToast('Status diperbarui.');
+    }
+    await renderMuridAssignments();
   }
 
   async function saveMuridReminderSetting() {
@@ -695,7 +783,6 @@
       const box = document.createElement('div'); box.style.marginBottom = '16px';
       let optsHtml = '';
       
-      // 🔥 PERBAIKAN 1: Deteksi soal isian/essay/uraian
       const isIsian = q.tipe === 'isian' || q.tipe === 'essay' || q.tipe === 'uraian' || !q.opsi || q.opsi.length === 0;
 
       if (isIsian) {
