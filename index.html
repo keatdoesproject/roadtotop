@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LMS Mini Pintar</title>
+  <title>Road to Top</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#2563eb" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -86,7 +86,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand" id="appTitle">LMS Mini Pintar</div>
+  <div class="brand" id="appTitle">Road to Top</div>
   <div class="flex" id="topActions">
     <button class="secondary" id="btnInstallPwa" style="display:none;">Install App</button>
     <button class="danger hidden" id="btnLogout" onclick="logout()">Keluar</button>
@@ -115,7 +115,7 @@
 
   <!-- HALAMAN LOGIN -->
   <div class="card hidden" id="loginCard" style="max-width:440px; margin:24px auto;">
-    <h2>Masuk ke LMS Mini</h2>
+    <h2>Masuk ke Road to Top</h2>
     <p style="color:var(--muted); font-size:0.88rem;">Gunakan Username & Key Login yang diberikan Admin.</p>
     <label>Username</label>
     <input id="loginUsername" placeholder="contoh: admin atau budi123" />
@@ -132,7 +132,7 @@
     <div class="card">
       <div class="flex" style="justify-content:space-between;">
         <div>
-          <h2>Dashboard Admin</h2>
+          <h2>Dashboard Admin — Road to Top</h2>
           <span class="badge green">Role: Admin</span>
         </div>
         <div class="flex">
@@ -161,7 +161,7 @@
       <div class="row">
         <div>
           <label>Telegram Bot Token</label>
-          <input id="setBotToken" type="password" placeholder="9056180618:AAEV-..." />
+          <input id="setBotToken" type="password" placeholder="Token bot dari @BotFather" />
         </div>
         <div>
           <label>Google Gemini API Key</label>
@@ -171,7 +171,7 @@
       <div class="row">
         <div>
           <label>Username Bot Telegram (tanpa @)</label>
-          <input id="setBotUsername" placeholder="contoh: asisten_lms_pintar_bot" />
+          <input id="setBotUsername" placeholder="contoh: roadtotop_bot" />
         </div>
         <div>
           <label>Gaya Bahasa AI (Prompt Custom)</label>
@@ -181,6 +181,31 @@
       <div style="margin-top:12px;">
         <button onclick="saveAppSettings()">Simpan Pengaturan</button>
       </div>
+    </div>
+
+    <!-- Buat Tugas dengan Deadline -->
+    <div class="card">
+      <h3>Tambah Tugas (Bisa Dikerjakan Kapan Saja oleh Murid)</h3>
+      <div class="row">
+        <div>
+          <label>Judul Tugas</label>
+          <input id="tJudul" placeholder="Latihan Soal Bab 1" />
+        </div>
+        <div>
+          <label>Target Kelas (Kosongkan untuk Semua Kelas)</label>
+          <input id="tKelas" placeholder="Matematika Kelas 7" />
+        </div>
+        <div>
+          <label>Deadline (Tanggal & Jam)</label>
+          <input id="tDeadline" type="datetime-local" />
+        </div>
+      </div>
+      <label>Detail / Instruksi Tugas</label>
+      <textarea id="tDeskripsi" placeholder="Tuliskan langkah atau instruksi tugas yang harus dikerjakan murid..."></textarea>
+      <div style="margin-top:12px;">
+        <button class="success" onclick="createAssignment()">Tambah Tugas</button>
+      </div>
+      <div id="adminAssignmentsList" style="margin-top:14px;"></div>
     </div>
 
     <!-- Buat Akun Murid & Ortu -->
@@ -316,6 +341,12 @@
       </div>
     </div>
 
+    <!-- Daftar Tugas Murid (Bisa Dikerjakan Kapan Saja) -->
+    <div class="card">
+      <h3>Daftar Tugas (Bisa Dikerjakan Kapan Saja)</h3>
+      <div id="muridAssignmentsContainer"></div>
+    </div>
+
     <div class="card">
       <h3>Pilih Modul Materi</h3>
       <select id="muridCourseSelect" onchange="renderMuridDays()"></select>
@@ -347,7 +378,7 @@
   <!-- DASHBOARD ORANG TUA (MODE PANTAU) -->
   <div id="ortuView" class="hidden">
     <div class="card">
-      <h2>Pantauan Belajar Anak</h2>
+      <h2>Pantauan Belajar Anak — Road to Top</h2>
       <p style="color:var(--muted);">Mode pantau khusus Orang Tua (hanya melihat progress, tidak dapat mengerjakan quiz).</p>
       <div id="ortuSummary"></div>
       <div id="ortuConnectBox" style="margin-top:12px;"></div>
@@ -377,7 +408,7 @@
   let sb = null;
   let currentUser = null;
   let appSettings = {
-    nama_app: 'LMS Mini Pintar',
+    nama_app: 'Road to Top',
     jam_laporan_admin: '21:00:00',
     admin_chat_id: '7453173158',
     telegram_bot_token: '',
@@ -402,7 +433,6 @@
     window._toastTimer = setTimeout(() => box.classList.add('hidden'), duration);
   }
 
-  // PWA Install Prompt
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -450,7 +480,7 @@
       const { data } = await sb.from('app_settings').select('*').eq('id', 1).single();
       if (data) {
         appSettings = { ...appSettings, ...data };
-        document.getElementById('appTitle').textContent = appSettings.nama_app || 'LMS Mini Pintar';
+        document.getElementById('appTitle').textContent = appSettings.nama_app || 'Road to Top';
       }
     } catch (_) {}
   }
@@ -512,7 +542,7 @@
   // ================= ADMIN =================
   async function openAdminDashboard() {
     document.getElementById('adminView').classList.remove('hidden');
-    document.getElementById('setNamaApp').value = appSettings.nama_app || '';
+    document.getElementById('setNamaApp').value = appSettings.nama_app || 'Road to Top';
     document.getElementById('setJamLaporan').value = (appSettings.jam_laporan_admin || '21:00:00').slice(0, 5);
     document.getElementById('setAdminChatId').value = appSettings.admin_chat_id || '';
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
@@ -522,12 +552,13 @@
 
     await refreshUsersTable();
     await refreshAdminCourses();
+    await refreshAdminAssignments();
   }
 
   async function saveAppSettings() {
     const payload = {
       id: 1,
-      nama_app: document.getElementById('setNamaApp').value.trim() || 'LMS Mini Pintar',
+      nama_app: document.getElementById('setNamaApp').value.trim() || 'Road to Top',
       jam_laporan_admin: document.getElementById('setJamLaporan').value + ':00',
       admin_chat_id: document.getElementById('setAdminChatId').value.trim(),
       telegram_bot_token: document.getElementById('setBotToken').value.trim(),
@@ -540,6 +571,58 @@
     appSettings = { ...appSettings, ...payload };
     document.getElementById('appTitle').textContent = appSettings.nama_app;
     showToast('Pengaturan berhasil disimpan!');
+  }
+
+  // Fitur Tugas Admin
+  async function createAssignment() {
+    const judul = document.getElementById('tJudul').value.trim();
+    const kelas = document.getElementById('tKelas').value.trim() || null;
+    const deadlineRaw = document.getElementById('tDeadline').value;
+    const deskripsi = document.getElementById('tDeskripsi').value.trim();
+
+    if (!judul) return showToast('Judul tugas wajib diisi.');
+
+    const { error } = await sb.from('assignments').insert({
+      judul,
+      kelas,
+      deadline: deadlineRaw ? new Date(deadlineRaw).toISOString() : null,
+      deskripsi
+    });
+
+    if (error) return showToast('Gagal menambah tugas: ' + error.message);
+    showToast('Tugas baru berhasil ditambahkan!');
+    document.getElementById('tJudul').value = '';
+    document.getElementById('tDeadline').value = '';
+    document.getElementById('tDeskripsi').value = '';
+    await refreshAdminAssignments();
+  }
+
+  async function refreshAdminAssignments() {
+    const { data } = await sb.from('assignments').select('*').order('created_at', { ascending: false });
+    const listEl = document.getElementById('adminAssignmentsList');
+    listEl.innerHTML = '';
+
+    (data || []).forEach(t => {
+      const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Tanpa deadline';
+      const div = document.createElement('div');
+      div.className = 'day-item';
+      div.innerHTML = `
+        <div>
+          <strong>${t.judul}</strong> <span class="badge">${t.kelas || 'Semua Kelas'}</span><br>
+          <small>Deadline: <b>${dlText}</b></small><br>
+          <small style="color:var(--muted);">${t.deskripsi || ''}</small>
+        </div>
+        <button class="danger" onclick="deleteAssignment('${t.id}')">Hapus</button>
+      `;
+      listEl.appendChild(div);
+    });
+  }
+
+  async function deleteAssignment(id) {
+    const { error } = await sb.from('assignments').delete().eq('id', id);
+    if (error) return showToast('Gagal hapus tugas: ' + error.message);
+    showToast('Tugas dihapus.');
+    await refreshAdminAssignments();
   }
 
   async function createStudentAccount() {
@@ -558,11 +641,11 @@
       return showToast('Nama, Username, dan Key Login murid wajib diisi.');
     }
 
-    const { data: muridData, error } = await sb.from('users').insert({
+    const { error } = await sb.from('users').insert({
       role: 'murid', nama, username, login_key, kelas,
       nama_ortu, ortu_chat_id, notif_ortu_aktif, pantau_admin_aktif,
       jam_pengingat, is_active: true
-    }).select().single();
+    });
 
     if (error) return showToast('Gagal buat akun murid: ' + error.message);
 
@@ -622,7 +705,6 @@
     await refreshUsersTable();
   }
 
-  // Ekstrak teks dari file PDF / TXT
   async function extractFileText(input) {
     const file = input.files[0];
     if (!file) return;
@@ -646,7 +728,6 @@
     }
   }
 
-  // Proses Materi dengan Gemini AI
   async function processMaterialWithAI() {
     const apiKey = appSettings.gemini_api_key || document.getElementById('setGeminiKey').value.trim();
     if (!apiKey) return showToast('Isi Gemini API Key dulu di Pengaturan di atas.');
@@ -671,7 +752,7 @@
     progText.textContent = 'Mengirim materi ke Gemini AI...';
 
     const prompt = `
-Anda adalah asisten guru ahli. Bagi materi berikut secara merata menjadi tepat ${totalHari} hari belajar untuk kelas "${kelas}".
+Anda adalah asisten guru ahli di aplikasi Road to Top. Bagi materi berikut secara merata menjadi tepat ${totalHari} hari belajar untuk kelas "${kelas}".
 Gaya bahasa ringkasan materi: ${appSettings.gaya_bahasa || 'Bahasa santai, ramah, mudah dipahami'}.
 
 Aturan:
@@ -833,7 +914,6 @@ ${rawText.slice(0, 35000)}
     await refreshAdminCourses(courseId);
   }
 
-  // Kirim Rekap & Notif Telegram (Admin & Ortu)
   async function runTelegramCheckNow() {
     const token = appSettings.telegram_bot_token || document.getElementById('setBotToken').value.trim();
     const adminChatId = appSettings.admin_chat_id || document.getElementById('setAdminChatId').value.trim();
@@ -889,6 +969,8 @@ ${rawText.slice(0, 35000)}
     document.getElementById('muridJamIngat').value = (currentUser.jam_pengingat || '19:00:00').slice(0, 5);
     document.getElementById('muridNotifAktif').value = String(currentUser.notif_murid_aktif !== false);
 
+    await renderMuridAssignments();
+
     const { data: courses } = await sb.from('courses').select('*').eq('is_published', true).order('created_at', { ascending: false });
     allCourses = courses || [];
 
@@ -907,6 +989,54 @@ ${rawText.slice(0, 35000)}
     document.getElementById('muridLastScoreBadge').textContent = `Nilai Quiz Terakhir: ${scores.length ? scores[scores.length - 1] : '-'}`;
 
     await renderMuridDays();
+  }
+
+  async function renderMuridAssignments() {
+    const container = document.getElementById('muridAssignmentsContainer');
+    container.innerHTML = '';
+    const { data: tasks } = await sb.from('assignments').select('*').order('deadline', { ascending: true });
+    const { data: subs } = await sb.from('assignment_submissions').select('*').eq('user_id', currentUser.id);
+
+    const filtered = (tasks || []).filter(t => !t.kelas || !currentUser.kelas || t.kelas.toLowerCase() === currentUser.kelas.toLowerCase());
+    if (filtered.length === 0) {
+      container.innerHTML = '<p style="color:var(--muted);">Belum ada tugas saat ini.</p>';
+      return;
+    }
+
+    filtered.forEach(t => {
+      const done = (subs || []).some(s => s.assignment_id === t.id && s.selesai);
+      const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Kapan saja (tanpa deadline)';
+      const div = document.createElement('div');
+      div.className = 'day-item';
+      div.innerHTML = `
+        <div>
+          <strong>${t.judul}</strong> <span class="badge ${done ? 'green' : 'amber'}">${done ? 'Sudah Dikerjakan' : 'Belum Dikerjakan'}</span><br>
+          <small>Deadline: <b>${dlText}</b></small><br>
+          <small>${t.deskripsi || ''}</small>
+        </div>
+        <button class="${done ? 'secondary' : 'success'}" onclick="toggleTaskDone('${t.id}', ${!done})">
+          ${done ? 'Batalkan Selesai' : 'Tandai Selesai'}
+        </button>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  async function toggleTaskDone(assignmentId, nextDone) {
+    if (nextDone) {
+      const { error } = await sb.from('assignment_submissions').upsert({
+        assignment_id: assignmentId,
+        user_id: currentUser.id,
+        selesai: true,
+        submitted_at: new Date().toISOString()
+      }, { onConflict: 'assignment_id,user_id' });
+      if (error) return showToast('Gagal update tugas: ' + error.message);
+      showToast('Tugas ditandai selesai!');
+    } else {
+      await sb.from('assignment_submissions').delete().eq('assignment_id', assignmentId).eq('user_id', currentUser.id);
+      showToast('Status tugas diperbarui.');
+    }
+    await renderMuridAssignments();
   }
 
   async function saveMuridReminderSetting() {
