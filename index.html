@@ -515,32 +515,28 @@
     if (!sb) return;
     await loadSettingsSafe();
 
-    // Jika laporan otomatis dimatikan admin, hentikan fungsi ini
     if (appSettings.laporan_otomatis_aktif === false) return;
     if (!appSettings.telegram_bot_token) return;
 
     const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const currentHm = `${hh}:${mm}`;
-    const todayStr = now.toISOString().slice(0, 10);
-
-    // Cek apakah sekarang adalah jam laporan & belum kirim di jam ini
     const reportHm = (appSettings.jam_laporan_admin || '21:00:00').slice(0, 5);
-    const lastSent = appSettings.last_report_sent_at ? new Date(appSettings.last_report_sent_at).getTime() : 0;
-    const diffMinutes = (now.getTime() - lastSent) / 60000;
+    const currentHm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const todayDate = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
 
-    // Jika jam cocok, atau sudah lewat 30 menit dari laporan terakhir
-    if (currentHm === reportHm || diffMinutes >= 30) {
-      await runTelegramCheckNow(false);
-      // Catat waktu kirim agar tidak spam
-      await sb.from('app_settings').update({ last_report_sent_at: now.toISOString() }).eq('id', 1);
-      appSettings.last_report_sent_at = now.toISOString();
-    }
+    const currentMinute = now.getMinutes();
+    const isPastReportTime = currentHm >= reportHm;
 
-    // Notif ke browser murid
-    if (currentUser && currentUser.role === 'murid' && currentUser.notif_murid_aktif !== false) {
-      // ... (kode notif browser murid biarkan saja seperti sebelumnya)
+    // Cek apakah sekarang menit ke-00 atau ke-30 DAN sudah lewat jam laporan
+    if (isPastReportTime && (currentMinute === 0 || currentMinute === 30)) {
+      const logKey = `${todayDate}_${currentHm}`; // Kunci unik per 30 menit
+      
+      // Jika belum kirim di menit ini, jalankan laporan
+      if (appSettings.last_report_sent_at !== logKey) {
+        await runTelegramCheckNow(false);
+        // Catat waktu pengiriman agar tidak spam di menit yang sama
+        await sb.from('app_settings').update({ last_report_sent_at: logKey }).eq('id', 1);
+        appSettings.last_report_sent_at = logKey;
+      }
     }
   }
 
@@ -1009,6 +1005,8 @@ ${rawText.slice(0, 35000)}
     const todayStr = new Date().toISOString().slice(0, 10);
 
     const belumBeresAdmin = [];
+    
+    // Cek siapa saja yang belum selesai
     for (const u of (users || [])) {
       const nextLesson = (lessons || []).find(l => !completedSet.has(`${u.id}_${l.id}`));
       if (nextLesson) {
@@ -1022,14 +1020,19 @@ ${rawText.slice(0, 35000)}
       }
     }
 
-    const adminMsg = belumBeresAdmin.length > 0
-      ? `LAPORAN HARIAN ${todayStr} - Murid yang belum beres:\n` +
-        belumBeresAdmin.map((item, i) => `${i + 1}. ${item} - Belum selesai Quiz/Materi.`).join('\n') +
-        `\nTolong di-follow up ya.`
-      : `Mantap! Semua murid udah beres materi hari ini.`;
+    // JIKA SEMUA SUDAH BERES
+    if (belumBeresAdmin.length === 0) {
+      if (notifyToast) showToast('Semua murid sudah selesai! Laporan tidak dikirim untuk menghindari spam.');
+      return; // Berhenti di sini, tidak kirim pesan ke Admin
+    }
+
+    // JIKA MASIH ADA YANG BELUM BERES
+    const adminMsg = `LAPORAN HARIAN ${todayStr} - Murid yang belum beres:\n` +
+      belumBeresAdmin.map((item, i) => `${i + 1}. ${item} - Belum selesai Quiz/Materi.`).join('\n') +
+      `\nTolong di-follow up ya.`;
 
     await sendTelegramMessage(token, adminChatId, adminMsg);
-    if (notifyToast) showToast('Laporan Telegram berhasil diproses & dikirim!');
+    if (notifyToast) showToast('Laporan Telegram berhasil dikirim!');
   }
 
   async function sendTelegramMessage(token, chatId, text) {
