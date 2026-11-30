@@ -16,6 +16,10 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   </script>
 
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js"></script>
+
   <style>
     :root { --primary: #2563eb; --primary-dark: #1d4ed8; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --success: #16a34a; --danger: #dc2626; --warning: #d97706; --border: #e2e8f0; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
@@ -271,7 +275,22 @@
   let allUsers = []; let allCourses = []; let currentLessons = []; let myProgress = [];
   let activeLesson = null; let sudahPahamState = false; let lulusQuizState = false; let lastQuizScore = null;
   let deferredPrompt = null;
-  let currentPdfUrl = null; // Variabel untuk menyimpan link PDF
+  let currentPdfUrl = null;
+
+  // --- CONFIG FIREBASE ---
+  const firebaseConfig = {
+    apiKey: "AIzaSyCcs_qS9dT1hUvRU_PH4FRRTVSMMvxDG50",
+    authDomain: "road-to-top.firebaseapp.com",
+    projectId: "road-to-top",
+    storageBucket: "road-to-top.firebasestorage.app",
+    messagingSenderId: "912121064832",
+    appId: "1:912121064832:web:3c7b37ea3b196fb4ace565",
+    measurementId: "G-DVBPVB7S3C"
+  };
+  const VAPID_KEY = "BOHPqAg-onX-H4eJxd2Ucg5tMjWiFR0srJGVg8iYU9V0105uVk75C7YlzerMzfcbsAFEjYlnRlMZSAZ3yjg3flw";
+
+  firebase.initializeApp(firebaseConfig);
+  const messaging = firebase.messaging();
 
   function showToast(msg, duration = 3500) {
     const box = document.getElementById('toastBox');
@@ -591,7 +610,7 @@
 
       showToast('Materi & Soal disimpan!');
       document.getElementById('jsonInput').value = ''; document.getElementById('materiText').value = ''; document.getElementById('jKelas').value = ''; document.getElementById('jTargetKelas').value = '';
-      currentPdfUrl = null; // Reset PDF URL setelah disimpan
+      currentPdfUrl = null;
       await refreshAdminCourses(course.id);
     } catch (err) { showToast('Gagal: ' + err.message, 6000); }
   }
@@ -749,8 +768,29 @@
 
   async function requestBrowserNotifPermission() {
     if (!('Notification' in window)) return showToast('Browser tidak mendukung notifikasi.');
-    const perm = await Notification.requestPermission();
-    showToast(perm === 'granted' ? 'Notifikasi aktif!' : 'Izin ditolak.');
+    
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return showToast('Izin notifikasi ditolak.');
+
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+      
+      const currentToken = await messaging.getToken({
+        vapidKey: VAPID_KEY,
+        serviceWorkerRegistration: registration
+      });
+
+      if (currentToken) {
+        const { error } = await sb.from('users').update({ fcm_token: currentToken }).eq('id', currentUser.id);
+        if (error) showToast('Gagal simpan token ke DB: ' + error.message);
+        else showToast('Notif HP Berhasil Diaktifkan!');
+      } else {
+        showToast('Gagal mendapatkan token. Pastikan web dibuka di HTTPS (GitHub Pages).');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Error Firebase: ' + err.message);
+    }
   }
 
   async function renderMuridDays() {
@@ -789,28 +829,23 @@
     if (activeLesson.materi_lengkap) fullText += activeLesson.materi_lengkap + "\n\n";
     if (activeLesson.ringkasan_materi && activeLesson.ringkasan_materi !== 'Lihat materi lengkap di atas.') fullText += "RINGKASAN:\n" + activeLesson.ringkasan_materi;
     
-    // --- FITUR DETEKSI LINK OTOMATIS & TOMBOL PDF ---
     let formattedText = fullText.trim() || "Materi belum diisi.";
     
-    // 1. Ubah URL biasa menjadi link yang bisa diklik
     const urlRegex = /(https?:\/\/[^\s]+)/g;
     formattedText = formattedText.replace(urlRegex, (url) => {
       return `<a href="${url}" target="_blank" style="color: #2563eb; text-decoration: underline; word-break: break-all;">${url}</a>`;
     });
 
-    // 2. Ubah link YouTube menjadi tombol khusus
     const ytRegex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/g;
     formattedText = formattedText.replace(ytRegex, (match, videoId) => {
       return `<br><a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" style="display:inline-block; background:#ef4444; color:white; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:bold; margin-top:8px;">▶ Tonton Video YouTube</a><br>`;
     });
 
-    // 3. Ubah link Google Drive menjadi tombol khusus
     const driveRegex = /(?:https?:\/\/)?(?:drive\.google\.com\/file\/d\/)([a-zA-Z0-9_-]+)/g;
     formattedText = formattedText.replace(driveRegex, (match, fileId) => {
       return `<br><a href="https://drive.google.com/file/d/${fileId}/view" target="_blank" style="display:inline-block; background:#f59e0b; color:white; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:bold; margin-top:8px;">📂 Buka File Google Drive</a><br>`;
     });
 
-    // 4. Tambahkan Tombol PDF Asli Jika Ada
     const pdfButtonHtml = activeLesson.pdf_url 
       ? `<div style="margin-bottom:15px; padding:15px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; text-align:center;">
            <p style="margin:0 0 10px 0; font-weight:bold; color:#1e3a8a;">📄 File Materi PDF Tersedia</p>
