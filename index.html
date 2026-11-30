@@ -166,18 +166,8 @@
           <input id="setBotToken" type="password" placeholder="Token bot dari @BotFather" />
         </div>
         <div>
-          <label>Google Gemini API Key (Opsional)</label>
-          <input id="setGeminiKey" type="password" placeholder="AIzaSy..." />
-        </div>
-      </div>
-      <div class="row">
-        <div>
           <label>Username Bot Telegram (tanpa @)</label>
           <input id="setBotUsername" placeholder="contoh: roadtotop_bot" />
-        </div>
-        <div>
-          <label>Gaya Bahasa AI (Prompt Custom)</label>
-          <input id="setGayaBahasa" placeholder="Bahasa santai, ramah, mudah dipahami siswa" />
         </div>
       </div>
       <div style="margin-top:12px;">
@@ -228,15 +218,15 @@
       </div>
     </div>
 
-    <!-- UPLOAD / PASTE JSON MATERI -->
+    <!-- UPLOAD MATERI & PASTE JSON SOAL -->
     <div class="card">
-      <h3>Upload / Paste JSON Materi & Soal</h3>
+      <h3>Buat Materi Baru (Bahan Bacaan + Soal)</h3>
       <p style="color:var(--muted); font-size:0.9rem;">
-        Minta AI (ChatGPT/Gemini) untuk membuat materi dengan format JSON di bawah, lalu paste hasilnya ke kotak ini.
+        Upload file PDF/TXT sebagai bahan bacaan murid, lalu paste JSON soal dari AI (ChatGPT/Gemini) untuk quiz-nya.
       </p>
       
       <div class="row">
-        <div><label>Judul Materi (Kelas)</label><input id="jKelas" placeholder="Matematika - Bab 1" /></div>
+        <div><label>Judul Materi (Kelas)</label><input id="jKelas" placeholder="Biologi - Sistem Pencernaan" /></div>
         <div>
           <label>Mode Urutan</label>
           <select id="jModeLock">
@@ -247,17 +237,31 @@
         <div><label>KKM</label><input id="jKkm" type="number" value="70" /></div>
       </div>
 
-      <label>Paste JSON dari AI ke sini:</label>
-      <textarea id="jsonInput" style="min-height:250px; font-family:monospace;" placeholder='{ "days": [ { "judul_hari": "Hari 1", "ringkasan_materi": "...", "quiz": [...] } ] }'></textarea>
+      <div class="row" style="margin-top:15px; padding:15px; background:#f8fafc; border-radius:8px;">
+        <div style="grid-column: 1 / -1;">
+          <label>1. Upload Bahan Bacaan (PDF / TXT)</label>
+          <input id="materiFile" type="file" accept=".pdf,.txt" onchange="extractFileText(this)" />
+          <p style="font-size:0.8rem; color:var(--muted); margin-top:5px;">File ini akan dibaca murid sebelum mengerjakan quiz.</p>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label>Atau Paste Teks Materi Manual:</label>
+          <textarea id="materiText" style="min-height:150px;" placeholder="Tempel teks materi di sini..."></textarea>
+        </div>
+      </div>
+
+      <div style="margin-top:15px; padding:15px; background:#f8fafc; border-radius:8px;">
+        <label>2. Paste JSON Soal (Dari AI)</label>
+        <textarea id="jsonInput" style="min-height:200px; font-family:monospace;" placeholder='{ "days": [ { "judul_hari": "Hari 1", "quiz": [...] } ] }'></textarea>
+      </div>
       
       <div style="margin-top:12px;">
-        <button class="success" onclick="processPastedJSON()">Simpan Materi dari JSON</button>
+        <button class="success" onclick="saveMateriDanSoal()">Simpan Materi & Soal</button>
       </div>
     </div>
 
-    <!-- Draft / Editor Hasil AI & Kelas Tersimpan -->
+    <!-- Kelola Kelas Tersimpan -->
     <div class="card" id="draftEditorCard">
-      <h3>Kelola Kelas & Hasil Potongan</h3>
+      <h3>Kelola Kelas & Materi Tersimpan</h3>
       <div class="row">
         <div>
           <label>Pilih Kelas / Modul</label>
@@ -318,7 +322,10 @@
     <div class="card hidden" id="lessonWorkspace">
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:12px;">← Kembali ke Daftar Hari</button>
       <h2 id="wsTitle">Hari ke-1</h2>
-      <div id="wsMateri" style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid var(--border); white-space:pre-line;"></div>
+      
+      <!-- Materi Bacaan -->
+      <div id="wsMateri" style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid var(--border); white-space:pre-line; max-height:400px; overflow-y:auto; font-size: 0.95rem;"></div>
+      
       <div style="margin-top:14px;">
         <button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz</button>
       </div>
@@ -545,9 +552,7 @@
     document.getElementById('setJamLaporan').value = (appSettings.jam_laporan_admin || '21:00:00').slice(0, 5);
     document.getElementById('setAdminChatId').value = appSettings.admin_chat_id || '';
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
-    document.getElementById('setGeminiKey').value = appSettings.gemini_api_key || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
-    document.getElementById('setGayaBahasa').value = appSettings.gaya_bahasa || '';
 
     await refreshUsersTable();
     await refreshAdminCourses();
@@ -559,9 +564,7 @@
       jam_laporan_admin: document.getElementById('setJamLaporan').value + ':00',
       admin_chat_id: document.getElementById('setAdminChatId').value.trim(),
       telegram_bot_token: document.getElementById('setBotToken').value.trim(),
-      gemini_api_key: document.getElementById('setGeminiKey').value.trim(),
-      bot_username: document.getElementById('setBotUsername').value.trim().replace(/^@/, ''),
-      gaya_bahasa: document.getElementById('setGayaBahasa').value.trim()
+      bot_username: document.getElementById('setBotUsername').value.trim().replace(/^@/, '')
     };
     const { error } = await sb.from('app_settings').upsert(payload);
     if (error) return showToast('Gagal simpan pengaturan: ' + error.message);
@@ -676,14 +679,44 @@
     await refreshUsersTable();
   }
 
-  // --- FUNGSI PASTE JSON DARI AI ---
-  async function processPastedJSON() {
+  // --- FUNGSI UPLOAD MATERI & PASTE JSON SOAL ---
+  async function extractFileText(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.name.toLowerCase().endsWith('.txt')) {
+      document.getElementById('materiText').value = await file.text();
+      showToast('File TXT berhasil dimuat.');
+      return;
+    }
+    if (file.name.toLowerCase().endsWith('.pdf')) {
+      showToast('Membaca teks PDF...');
+      const arrayBuffer = await file.arrayBuffer();
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += `\n--- Halaman ${i} ---\n` + content.items.map(item => item.str).join(' ');
+        }
+        document.getElementById('materiText').value = fullText.trim();
+        showToast(`Berhasil membaca ${pdf.numPages} halaman PDF.`);
+      } catch (err) {
+        showToast('Gagal membaca PDF: ' + err.message, 5000);
+        console.error(err);
+      }
+    }
+  }
+
+  async function saveMateriDanSoal() {
     const jsonStr = document.getElementById('jsonInput').value.trim();
+    const materiText = document.getElementById('materiText').value.trim();
     const kelas = document.getElementById('jKelas').value.trim();
     const modeLock = document.getElementById('jModeLock').value === 'true';
     const kkm = parseInt(document.getElementById('jKkm').value) || 70;
 
-    if (!jsonStr || !kelas) return showToast('Judul Materi dan JSON wajib diisi!');
+    if (!jsonStr || !kelas) return showToast('Judul Materi dan JSON Soal wajib diisi!');
+    if (!materiText) return showToast('Upload file atau paste teks materi bahan bacaan dulu!');
 
     try {
       const parsed = JSON.parse(jsonStr);
@@ -697,24 +730,26 @@
       }).select().single();
       if (cErr) throw cErr;
 
-      // 2. Simpan Harian (Lessons)
+      // 2. Simpan Harian (Lessons) - Materi lengkap dimasukkan ke setiap hari
       const rowsToInsert = parsed.days.map((d, idx) => ({
         course_id: course.id,
         hari_ke: d.hari_ke || idx + 1,
         judul_hari: d.judul_hari || `Hari ke-${idx + 1}`,
-        ringkasan_materi: d.ringkasan_materi || '',
+        ringkasan_materi: d.ringkasan_materi || 'Lihat materi lengkap di atas.',
+        materi_lengkap: materiText,
         quiz_json: d.quiz || []
       }));
 
       const { error: lErr } = await sb.from('daily_lessons').insert(rowsToInsert);
       if (lErr) throw lErr;
 
-      showToast('Materi dari JSON berhasil disimpan!');
+      showToast('Materi & Soal berhasil disimpan!');
       document.getElementById('jsonInput').value = '';
+      document.getElementById('materiText').value = '';
       document.getElementById('jKelas').value = '';
       await refreshAdminCourses(course.id);
     } catch (err) {
-      showToast('Gagal memproses JSON: ' + err.message, 6000);
+      showToast('Gagal memproses: ' + err.message, 6000);
       console.error(err);
     }
   }
@@ -760,7 +795,7 @@
       div.innerHTML = `
         <label>Hari ke-${lesson.hari_ke} - Judul</label>
         <input id="editJudul_${lesson.id}" value="${lesson.judul_hari.replace(/"/g, '&quot;')}" />
-        <label>Ringkasan Materi</label>
+        <label>Ringkasan Materi (Tampil di Murid)</label>
         <textarea id="editMateri_${lesson.id}">${lesson.ringkasan_materi}</textarea>
         <div class="flex" style="margin-top:8px;">
           <button onclick="saveLessonEdit('${lesson.id}')">Simpan Perubahan Hari Ini</button>
@@ -937,7 +972,15 @@
 
     document.getElementById('lessonWorkspace').classList.remove('hidden');
     document.getElementById('wsTitle').textContent = `Hari ke-${activeLesson.hari_ke}: ${activeLesson.judul_hari}`;
-    document.getElementById('wsMateri').textContent = activeLesson.ringkasan_materi;
+    
+    // Gabungkan Materi Lengkap (dari PDF) dan Ringkasan
+    let fullText = "";
+    if (activeLesson.materi_lengkap) fullText += activeLesson.materi_lengkap + "\n\n";
+    if (activeLesson.ringkasan_materi && activeLesson.ringkasan_materi !== 'Lihat materi lengkap di atas.') {
+      fullText += "RINGKASAN:\n" + activeLesson.ringkasan_materi;
+    }
+    
+    document.getElementById('wsMateri').textContent = fullText.trim() || "Materi belum diisi.";
     document.getElementById('wsQuizArea').classList.add('hidden');
     document.getElementById('wsCompleteArea').classList.add('hidden');
     document.getElementById('wsQuizResult').innerHTML = '';
