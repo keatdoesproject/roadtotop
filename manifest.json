@@ -1,6 +1,6 @@
 {
-  "name": "LMS Mini Pintar",
-  "short_name": "LMS Mini",
+  "name": "Road to Top",
+  "short_name": "Road to Top",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f1f5f9",
