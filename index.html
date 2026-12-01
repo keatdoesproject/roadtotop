@@ -274,7 +274,7 @@
           <span class="badge amber" id="muridLastScoreBadge">Nilai Quiz Terakhir: -</span>
           <div style="margin-top:5px;"><button class="secondary" style="font-size:0.8rem; padding:5px 10px;" onclick="bukaModalJadwal()">⚙️ Atur Mode Belajar & Jadwal</button></div>
         </div>
-        <div class="flex"><button class="secondary" onclick="requestBrowserNotifPermission()">Aktifkan Notif HP/Browser</button></div>
+        <div class="flex"><button class="secondary" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">Aktifkan Notif HP/Browser</button></div>
       </div>
       
       <div style="margin-top:12px;">
@@ -356,35 +356,37 @@
       <p style="font-size:0.8rem; color:var(--muted); margin-top:5px; margin-left:24px;">Tentukan mapel apa yang ingin dipelajari setiap harinya.</p>
       
       <div id="inputJadwalHarian" class="hidden" style="margin-top:10px; font-size:0.9rem;">
-        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">Centang pelajaran yang ingin kamu pelajari di hari tersebut:</p>
+        <p style="font-size:0.8rem; color:#dc2626; font-weight:bold; margin-bottom:8px;">
+          *Tahan tombol CTRL (di Laptop) atau pencet lama (di HP) untuk memilih lebih dari 1 mapel.
+        </p>
         
-        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
-          <strong>Senin:</strong>
-          <div id="check_Senin" class="flex" style="margin-top:5px; gap:10px;"></div>
+        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+          <label style="margin:0 0 5px 0;">Senin:</label>
+          <select id="jadwal_Senin" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
-          <strong>Selasa:</strong>
-          <div id="check_Selasa" class="flex" style="margin-top:5px; gap:10px;"></div>
+        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+          <label style="margin:0 0 5px 0;">Selasa:</label>
+          <select id="jadwal_Selasa" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
-          <strong>Rabu:</strong>
-          <div id="check_Rabu" class="flex" style="margin-top:5px; gap:10px;"></div>
+        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+          <label style="margin:0 0 5px 0;">Rabu:</label>
+          <select id="jadwal_Rabu" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
-          <strong>Kamis:</strong>
-          <div id="check_Kamis" class="flex" style="margin-top:5px; gap:10px;"></div>
+        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+          <label style="margin:0 0 5px 0;">Kamis:</label>
+          <select id="jadwal_Kamis" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
-          <strong>Jumat:</strong>
-          <div id="check_Jumat" class="flex" style="margin-top:5px; gap:10px;"></div>
+        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+          <label style="margin:0 0 5px 0;">Jumat:</label>
+          <select id="jadwal_Jumat" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
-          <strong>Sabtu:</strong>
-          <div id="check_Sabtu" class="flex" style="margin-top:5px; gap:10px;"></div>
+        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+          <label style="margin:0 0 5px 0;">Sabtu:</label>
+          <select id="jadwal_Sabtu" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
-          <strong>Minggu:</strong>
-          <div id="check_Minggu" class="flex" style="margin-top:5px; gap:10px;"></div>
+        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+          <label style="margin:0 0 5px 0;">Minggu:</label>
+          <select id="jadwal_Minggu" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
       </div>
     </div>
@@ -1012,7 +1014,7 @@
     showToast('Pengingat disimpan!');
   }
 
-  async function requestBrowserNotifPermission() {
+  async function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8() {
     if (!('Notification' in window)) return showToast('Browser tidak mendukung notifikasi.');
     
     try {
@@ -1222,20 +1224,24 @@
     const mapelList = [...new Set(allCourses.map(c => c.mapel).filter(m => m))]; 
 
     hariList.forEach(hari => {
-      const container = document.getElementById(`check_${hari}`);
-      container.innerHTML = '';
+      const selectEl = document.getElementById(`jadwal_${hari}`);
+      selectEl.innerHTML = '';
+      
+      if (mapelList.length === 0) {
+        selectEl.innerHTML = '<option value="">(Belum ada mapel di sistem)</option>';
+        return;
+      }
+
       mapelList.forEach(mapel => {
-        let isChecked = false;
+        const opt = document.createElement('option');
+        opt.value = mapel;
+        opt.textContent = mapel;
+
         if (currentUser.jadwal_mandiri && currentUser.jadwal_mandiri[hari]) {
            const saved = currentUser.jadwal_mandiri[hari].split(',').map(s => s.trim());
-           isChecked = saved.includes(mapel);
+           if (saved.includes(mapel)) opt.selected = true;
         }
-        container.innerHTML += `
-          <label style="display:flex; align-items:center; gap:5px; font-weight:normal; margin:0; cursor:pointer;">
-            <input type="checkbox" class="jadwal-check-${hari}" value="${mapel}" ${isChecked ? 'checked' : ''} style="width:auto;" />
-            ${mapel}
-          </label>
-        `;
+        selectEl.appendChild(opt);
       });
     });
   }
@@ -1254,10 +1260,11 @@
     if (mode === 'A') {
       jadwal = {};
       const hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+      
       hariList.forEach(hari => {
-        const checkedBoxes = document.querySelectorAll(`.jadwal-check-${hari}:checked`);
-        const mapelTerpilih = Array.from(checkedBoxes).map(cb => cb.value).join(', ');
-        jadwal[hari] = mapelTerpilih;
+        const selectEl = document.getElementById(`jadwal_${hari}`);
+        const selectedOptions = Array.from(selectEl.selectedOptions).map(opt => opt.value);
+        jadwal[hari] = selectedOptions.join(', ');
       });
     }
 
