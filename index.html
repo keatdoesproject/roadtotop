@@ -15,8 +15,6 @@
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   </script>
-
-  <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js"></script>
 
@@ -122,7 +120,14 @@
         <div><label>Nama Murid</label><input id="mNama" placeholder="Budi Santoso" /></div>
         <div><label>Username Murid</label><input id="mUser" placeholder="budi7a" /></div>
         <div><label>Key Login Murid</label><input id="mKey" placeholder="KEY-BUDI-123" /></div>
-        <div><label>Kelas (Harus persis sama dengan nama kelas materi)</label><input id="mKelas" placeholder="Kelas 9" /></div>
+        <div>
+          <label>Kelas (Pilih)</label>
+          <select id="mKelas">
+            <option value="Kelas 7">Kelas 7</option>
+            <option value="Kelas 8">Kelas 8</option>
+            <option value="Kelas 9">Kelas 9</option>
+          </select>
+        </div>
       </div>
       <div class="row">
         <div><label>Nama Orang Tua</label><input id="mNamaOrtu" placeholder="Ibu Sari" /></div>
@@ -154,8 +159,28 @@
       <p style="color:var(--muted); font-size:0.9rem;">Upload file PDF/TXT sebagai bahan bacaan murid, lalu paste JSON soal dari AI.</p>
       
       <div class="row">
-        <div><label>Judul Modul (Bebas)</label><input id="jKelas" placeholder="Biologi - Sistem Pencernaan" /></div>
-        <div><label>Target Kelas (PENTING!)</label><input id="jTargetKelas" placeholder="Contoh: Kelas 9" /></div>
+        <div><label>Judul Modul</label><input id="jKelas" placeholder="Cth: Aljabar Dasar" /></div>
+        <div>
+          <label>Mata Pelajaran (Pilih)</label>
+          <select id="jMapel">
+            <option value="Matematika">Matematika</option>
+            <option value="IPA">IPA</option>
+            <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+            <option value="Bahasa Inggris">Bahasa Inggris</option>
+            <option value="Fisika">Fisika</option>
+            <option value="Biologi">Biologi</option>
+          </select>
+        </div>
+        <div>
+          <label>Target Kelas (Pilih)</label>
+          <select id="jTargetKelas">
+            <option value="Kelas 7">Kelas 7</option>
+            <option value="Kelas 8">Kelas 8</option>
+            <option value="Kelas 9">Kelas 9</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
         <div><label>Mode Urutan</label><select id="jModeLock"><option value="true">Mode Lock (Berurutan)</option><option value="false">Mode Bebas</option></select></div>
         <div><label>KKM</label><input id="jKkm" type="number" value="70" /></div>
       </div>
@@ -164,10 +189,9 @@
         <div style="grid-column: 1 / -1;">
           <label>1. Upload Bahan Bacaan (PDF / TXT)</label>
           <input id="materiFile" type="file" accept=".pdf,.txt" onchange="extractFileText(this)" />
-          <p style="font-size:0.8rem; color:var(--muted); margin-top:5px;">File PDF akan disimpan ke server dan bisa dibuka langsung oleh murid.</p>
         </div>
         <div style="grid-column: 1 / -1;">
-          <label>Atau Paste Teks Materi Manual (Bisa berisi link YouTube/Drive):</label>
+          <label>Atau Paste Teks Materi Manual:</label>
           <textarea id="materiText" style="min-height:150px;" placeholder="Tempel teks materi di sini..."></textarea>
         </div>
       </div>
@@ -206,10 +230,6 @@
         <div class="flex"><button class="secondary" onclick="requestBrowserNotifPermission()">Aktifkan Notif HP/Browser</button></div>
       </div>
       
-      <div id="targetInfoCard" class="hidden" style="margin-top:15px; padding:12px; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; color:#92400e;">
-        <!-- Target akan diisi JS -->
-      </div>
-
       <div style="margin-top:12px;">
         <div id="muridProgressLabel" style="font-weight:600; font-size:0.9rem;">Progress: 0 / 0 Hari</div>
         <div class="progress-wrap"><div class="progress-bar" id="muridProgressBar"></div></div>
@@ -236,19 +256,14 @@
     <div class="card hidden" id="lessonWorkspace">
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:12px;">← Kembali ke Daftar Hari</button>
       <h2 id="wsTitle">Hari ke-1</h2>
-      
-      <!-- Materi Bacaan & Tombol PDF -->
       <div id="wsMateri" style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid var(--border); white-space:pre-line; max-height:500px; overflow-y:auto; font-size: 0.95rem;"></div>
-      
       <div style="margin-top:14px;"><button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz</button></div>
-
       <div id="wsQuizArea" class="hidden" style="margin-top:20px; border-top:2px solid var(--border); padding-top:16px;">
         <h3>Quiz Harian</h3>
         <div id="wsQuizQuestions"></div>
         <button class="success" onclick="submitQuiz()">Kumpulkan Jawaban Quiz</button>
         <div id="wsQuizResult" style="margin-top:14px;"></div>
       </div>
-
       <div id="wsCompleteArea" class="hidden" style="margin-top:16px;">
         <button class="success" style="font-size:1rem; padding:12px 20px;" onclick="completeDayLesson()">Selesai Hari Ini</button>
       </div>
@@ -259,7 +274,7 @@
   <div id="ortuView" class="hidden">
     <div class="card">
       <h2>Pantauan Belajar Anak — Road to Top</h2>
-      <p style="color:var(--muted);">Mode pantau khusus Orang Tua (hanya melihat progress).</p>
+      <p style="color:var(--muted);">Mode pantau khusus Orang Tua.</p>
       <div id="ortuSummary"></div>
       <div id="ortuConnectBox" style="margin-top:12px;"></div>
     </div>
@@ -292,7 +307,6 @@
         <span>Mode A: Jadwal Mandiri</span>
       </label>
       <p style="font-size:0.8rem; color:var(--muted); margin-top:5px; margin-left:24px;">Tentukan mapel apa yang ingin dipelajari setiap harinya.</p>
-      <p style="font-size:0.8rem; color:#dc2626; margin-top:5px; margin-left:24px; font-weight:bold;">⚠️ Catatan: Jika kamu hanya memilih mapel tertentu, materi yang tertinggal akan menumpuk dan harus diselesaikan di hari jadwal mapel tersebut.</p>
       
       <div id="inputJadwalHarian" class="hidden" style="margin-top:10px; font-size:0.9rem;">
         <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">Centang pelajaran yang ingin kamu pelajari di hari tersebut:</p>
@@ -324,21 +338,6 @@
         <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
           <strong>Minggu:</strong>
           <div id="check_Minggu" class="flex" style="margin-top:5px; gap:10px;"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- INPUT TANGGAL TARGET -->
-    <div style="margin-top:15px; padding:10px; border:1px solid #cbd5e1; border-radius:8px; background:#eff6ff;">
-      <label style="font-weight:bold; color:#1e3a8a;">🎯 Target Belajar Kamu</label>
-      <div class="row" style="margin-top:5px;">
-        <div>
-          <label style="font-size:0.8rem;">Mulai Tanggal</label>
-          <input type="date" id="targetMulai" />
-        </div>
-        <div>
-          <label style="font-size:0.8rem;">Target Selesai Tanggal</label>
-          <input type="date" id="targetSelesai" />
         </div>
       </div>
     </div>
@@ -384,7 +383,6 @@
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
-  // --- LOGIKA INSTALL PWA ---
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -527,43 +525,11 @@
     else { btn.textContent = 'Laporan Otomatis: OFF'; btn.className = 'danger'; }
   }
 
-  // --- FUNGSI TUGAS ADMIN ---
-  async function createAssignment() {
-    const judul = document.getElementById('tJudul').value.trim();
-    const kelas = document.getElementById('tKelas').value.trim() || null;
-    const deadlineRaw = document.getElementById('tDeadline').value;
-    const deskripsi = document.getElementById('tDeskripsi').value.trim();
-    if (!judul) return showToast('Judul tugas wajib diisi.');
-    const { error } = await sb.from('assignments').insert({ judul, kelas, deadline: deadlineRaw ? new Date(deadlineRaw).toISOString() : null, deskripsi });
-    if (error) return showToast('Gagal: ' + error.message);
-    showToast('Tugas ditambahkan!');
-    document.getElementById('tJudul').value = ''; document.getElementById('tDeadline').value = ''; document.getElementById('tDeskripsi').value = '';
-    await refreshAdminAssignments();
-  }
-
-  async function refreshAdminAssignments() {
-    const { data } = await sb.from('assignments').select('*').order('created_at', { ascending: false });
-    const listEl = document.getElementById('adminAssignmentsList'); listEl.innerHTML = '';
-    (data || []).forEach(t => {
-      const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Tanpa deadline';
-      const div = document.createElement('div'); div.className = 'day-item';
-      div.innerHTML = `<div><strong>${t.judul}</strong> <span class="badge">${t.kelas || 'Semua Kelas'}</span><br><small>Deadline: <b>${dlText}</b></small><br><small style="color:var(--muted);">${t.deskripsi || ''}</small></div><button class="danger" onclick="deleteAssignment('${t.id}')">Hapus</button>`;
-      listEl.appendChild(div);
-    });
-  }
-
-  async function deleteAssignment(id) {
-    const { error } = await sb.from('assignments').delete().eq('id', id);
-    if (error) return showToast('Gagal hapus: ' + error.message);
-    showToast('Tugas dihapus.'); await refreshAdminAssignments();
-  }
-
-  // --- FUNGSI MURID ADMIN ---
   async function createStudentAccount() {
     const nama = document.getElementById('mNama').value.trim();
     const username = document.getElementById('mUser').value.trim();
     const login_key = document.getElementById('mKey').value.trim();
-    const kelas = document.getElementById('mKelas').value.trim();
+    const kelas = document.getElementById('mKelas').value;
     const nama_ortu = document.getElementById('mNamaOrtu').value.trim();
     const ortu_chat_id = document.getElementById('mOrtuChatId').value.trim() || null;
     const keyOrtu = document.getElementById('mKeyOrtu').value.trim();
@@ -630,8 +596,6 @@
     
     if (file.name.toLowerCase().endsWith('.pdf')) {
       showToast('Membaca file PDF & mengunggah ke server...');
-      
-      // 1. Upload PDF asli ke Supabase Storage
       const fileExt = file.name.split('.').pop();
       const fileName = `${Date.now()}.${fileExt}`;
       const { data, error } = await sb.storage.from('materi_pdf').upload(fileName, file);
@@ -641,12 +605,10 @@
         return;
       }
       
-      // 2. Dapatkan link publik PDF
       const { data: urlData } = sb.storage.from('materi_pdf').getPublicUrl(fileName);
       currentPdfUrl = urlData.publicUrl;
       showToast('PDF berhasil di-upload!');
 
-      // 3. Tetap ekstrak teks untuk AI (opsional, agar murid tetap punya teks)
       const arrayBuffer = await file.arrayBuffer();
       try {
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -667,18 +629,27 @@
     const jsonStr = document.getElementById('jsonInput').value.trim();
     const materiText = document.getElementById('materiText').value.trim();
     const jKelas = document.getElementById('jKelas').value.trim();
-    const targetKelas = document.getElementById('jTargetKelas').value.trim();
+    const jMapel = document.getElementById('jMapel').value;
+    const targetKelas = document.getElementById('jTargetKelas').value;
     const modeLock = document.getElementById('jModeLock').value === 'true';
     const kkm = parseInt(document.getElementById('jKkm').value) || 70;
 
-    if (!jsonStr || !jKelas || !targetKelas) return showToast('Judul, Target Kelas, dan JSON wajib diisi!');
+    if (!jsonStr || !jKelas) return showToast('Judul Modul dan JSON wajib diisi!');
     if (!materiText && !currentPdfUrl) return showToast('Upload file atau paste teks materi dulu!');
 
     try {
       const parsed = JSON.parse(jsonStr);
       if (!Array.isArray(parsed.days) || parsed.days.length === 0) throw new Error('Format JSON salah. Harus ada array "days".');
 
-      const { data: course, error: cErr } = await sb.from('courses').insert({ judul: jKelas, kelas: targetKelas, total_hari: parsed.days.length, mode_lock: modeLock, kkm, is_published: false }).select().single();
+      const { data: course, error: cErr } = await sb.from('courses').insert({ 
+        judul: jKelas, 
+        mapel: jMapel,
+        kelas: targetKelas, 
+        total_hari: parsed.days.length, 
+        mode_lock: modeLock, 
+        kkm, 
+        is_published: false 
+      }).select().single();
       if (cErr) throw cErr;
 
       const rowsToInsert = parsed.days.map((d, idx) => ({
@@ -693,7 +664,7 @@
       if (lErr) throw lErr;
 
       showToast('Materi & Soal disimpan!');
-      document.getElementById('jsonInput').value = ''; document.getElementById('materiText').value = ''; document.getElementById('jKelas').value = ''; document.getElementById('jTargetKelas').value = '';
+      document.getElementById('jsonInput').value = ''; document.getElementById('materiText').value = ''; document.getElementById('jKelas').value = '';
       currentPdfUrl = null;
       await refreshAdminCourses(course.id);
     } catch (err) { showToast('Gagal: ' + err.message, 6000); }
@@ -705,7 +676,7 @@
     const sel = document.getElementById('adminCourseSelect'); sel.innerHTML = '';
     allCourses.forEach(c => {
       const opt = document.createElement('option'); opt.value = c.id;
-      opt.textContent = `${c.judul} [${c.kelas}] - ${c.is_published ? 'Publish' : 'Draft'}`; sel.appendChild(opt);
+      opt.textContent = `[${c.mapel || 'Umum'}] ${c.judul} - ${c.kelas} (${c.is_published ? 'Publish' : 'Draft'})`; sel.appendChild(opt);
     });
     if (selectedId) sel.value = selectedId; await loadAdminLessons();
   }
@@ -716,7 +687,7 @@
     listEl.innerHTML = '';
     if (!courseId) { statusEl.innerHTML = '<span class="badge amber">Belum ada materi</span>'; return; }
     const course = allCourses.find(c => c.id === courseId);
-    statusEl.innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge">Target: ${course.kelas}</span> <span class="badge">KKM: ${course.kkm}</span>`;
+    statusEl.innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge">Mapel: ${course.mapel || '-'}</span> <span class="badge">Target: ${course.kelas}</span> <span class="badge">KKM: ${course.kkm}</span>`;
 
     const { data } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
     currentLessons = data || [];
@@ -807,42 +778,6 @@
     const scores = myProgress.map(p => p.skor_quiz).filter(s => s !== null && s !== undefined);
     document.getElementById('muridLastScoreBadge').textContent = `Nilai Quiz Terakhir: ${scores.length ? scores[scores.length - 1] : '-'}`;
 
-    // --- LOGIKA TARGET BELAJAR ---
-    const targetInfoCard = document.getElementById('targetInfoCard');
-    if (currentUser.target_selesai) {
-      const tglSelesai = new Date(currentUser.target_selesai);
-      const hariIni = new Date();
-      const sisaHari = Math.ceil((tglSelesai - hariIni) / (1000 * 60 * 60 * 24));
-      
-      const { data: allL } = await sb.from('daily_lessons').select('id, course_id');
-      const { data: progL } = await sb.from('student_progress').select('lesson_id').eq('user_id', currentUser.id).eq('lulus', true);
-      const lulusSet = new Set((progL || []).map(p => p.lesson_id));
-      
-      let totalMateri = 0;
-      for (const l of (allL || [])) {
-        const course = allCourses.find(c => c.id === l.course_id);
-        if (course && course.kelas === currentUser.kelas) totalMateri++;
-      }
-      const sisaMateri = totalMateri - lulusSet.size;
-
-      if (sisaHari < 0) {
-        targetInfoCard.innerHTML = `Target waktu habis! Kamu masih punya <b>${sisaMateri} materi</b> lagi. Yuk kejar!`;
-        targetInfoCard.style.background = '#fee2e2'; targetInfoCard.style.color = '#991b1b';
-        targetInfoCard.classList.remove('hidden');
-      } else if (sisaMateri > 0) {
-        const materiPerHari = Math.ceil(sisaMateri / (sisaHari || 1));
-        targetInfoCard.innerHTML = `🎯 Target: <b>${new Date(tglSelesai).toLocaleDateString('id-ID')}</b> (Sisa ${sisaHari} hari).<br>Kamu punya <b>${sisaMateri} materi</b> lagi. Selesaikan <b>${materiPerHari} materi/hari</b> agar tepat waktu!`;
-        targetInfoCard.style.background = '#fef3c7'; targetInfoCard.style.color = '#92400e';
-        targetInfoCard.classList.remove('hidden');
-      } else {
-        targetInfoCard.innerHTML = `🎉 Selamat! Kamu sudah menyelesaikan semua materi sebelum target tanggal ${new Date(tglSelesai).toLocaleDateString('id-ID')}!`;
-        targetInfoCard.style.background = '#dcfce7'; targetInfoCard.style.color = '#166534';
-        targetInfoCard.classList.remove('hidden');
-      }
-    } else {
-      targetInfoCard.classList.add('hidden');
-    }
-
     // --- LOGIKA MENENTUKAN MAPEL (MODE A & MODE B) ---
     let allLessonsRaw = [];
     for (const c of allCourses) {
@@ -859,11 +794,19 @@
 
       if (jadwalHariIni && jadwalHariIni.trim() !== '') {
         const mapelArray = jadwalHariIni.split(',').map(s => s.trim().toLowerCase());
-        lessonsToRender = unfinishedLessons.filter(l => 
-          mapelArray.some(m => l.judul_hari.toLowerCase().includes(m)) || 
-          !mapelArray.some(m => l.judul_hari.toLowerCase().includes(m))
-        );
-        const tertundaCount = unfinishedLessons.filter(l => !mapelArray.some(m => l.judul_hari.toLowerCase().includes(m))).length;
+        
+        // Filter berdasarkan MAPEL (bukan judul_hari lagi)
+        lessonsToRender = unfinishedLessons.filter(l => {
+          const courseInfo = allCourses.find(c => c.id === l.course_id);
+          const mapelKursus = (courseInfo?.mapel || '').toLowerCase();
+          return mapelArray.includes(mapelKursus) || !mapelArray.includes(mapelKursus); 
+        });
+        
+        const tertundaCount = unfinishedLessons.filter(l => {
+           const courseInfo = allCourses.find(c => c.id === l.course_id);
+           const mapelKursus = (courseInfo?.mapel || '').toLowerCase();
+           return !mapelArray.includes(mapelKursus);
+        }).length;
         if (tertundaCount > 0) showToast(`Kamu punya ${tertundaCount} materi tertunda. Ayo selesaikan hari ini!`, 5000);
       } else {
         if (unfinishedLessons.length > 0) {
@@ -887,7 +830,7 @@
 
     const activeCourses = allCourses.filter(c => lessonsToRender.some(l => l.course_id === c.id));
     const sel = document.getElementById('muridCourseSelect'); sel.innerHTML = '';
-    activeCourses.forEach(c => { const opt = document.createElement('option'); opt.value = c.id; opt.textContent = `${c.judul} (${c.kelas})`; sel.appendChild(opt); });
+    activeCourses.forEach(c => { const opt = document.createElement('option'); opt.value = c.id; opt.textContent = `[${c.mapel || 'Umum'}] ${c.judul}`; sel.appendChild(opt); });
 
     currentLessons = lessonsToRender;
     await renderMuridDays();
@@ -1130,7 +1073,7 @@
     });
   }
 
-  // --- FITUR JADWAL MANDIRI & TARGET ---
+  // --- FITUR JADWAL MANDIRI ---
   function bukaModalJadwal() {
     document.getElementById('modalJadwal').classList.remove('hidden');
     const mode = currentUser.mode_belajar || 'B';
@@ -1138,7 +1081,8 @@
     toggleJadwalInput();
 
     const hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-    const mapelList = [...new Set(allCourses.map(c => c.kelas))]; 
+    // Ambil daftar mapel unik dari courses
+    const mapelList = [...new Set(allCourses.map(c => c.mapel).filter(m => m))]; 
 
     hariList.forEach(hari => {
       const container = document.getElementById(`check_${hari}`);
@@ -1157,9 +1101,6 @@
         `;
       });
     });
-
-    document.getElementById('targetMulai').value = currentUser.target_mulai || '';
-    document.getElementById('targetSelesai').value = currentUser.target_selesai || '';
   }
 
   function toggleJadwalInput() {
@@ -1183,19 +1124,14 @@
       });
     }
 
-    const targetMulai = document.getElementById('targetMulai').value || null;
-    const targetSelesai = document.getElementById('targetSelesai').value || null;
-
     const { error } = await sb.from('users').update({ 
-      mode_belajar: mode, jadwal_mandiri: jadwal, target_mulai: targetMulai, target_selesai: targetSelesai
+      mode_belajar: mode, jadwal_mandiri: jadwal
     }).eq('id', currentUser.id);
     
     if (error) return showToast('Gagal simpan: ' + error.message);
 
     currentUser.mode_belajar = mode;
     currentUser.jadwal_mandiri = jadwal;
-    currentUser.target_mulai = targetMulai;
-    currentUser.target_selesai = targetSelesai;
     
     showToast('Jadwal Belajar disimpan!');
     document.getElementById('modalJadwal').classList.add('hidden');
