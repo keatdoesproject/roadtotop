@@ -141,7 +141,7 @@
       <div style="margin-top:12px;"><button class="success" onclick="createStudentAccount()">Simpan Akun Murid</button></div>
     </div>
 
-    <!-- Buat Tugas dengan Deadline -->
+    <!-- Tugas dengan Deadline -->
     <div class="card">
       <h3>Tambah Tugas (Bisa Dikerjakan Kapan Saja oleh Murid)</h3>
       <div class="row">
@@ -193,7 +193,7 @@
       </div>
       <div id="adminAssignmentsList" style="margin-top:14px;"></div>
     </div>
-    
+
     <!-- Daftar User -->
     <div class="card">
       <h3>Daftar Pengguna & Kontrol ON/OFF</h3>
@@ -430,6 +430,7 @@
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
+  // --- LOGIKA INSTALL PWA ---
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -451,57 +452,7 @@
     }
     deferredPrompt = null;
   }
-  // --- FUNGSI DROPDOWN MAPEL DINAMIS ---
-  function updateMapelDropdown() {
-    const kelas = document.getElementById('jTargetKelas').value;
-    const mapelSelect = document.getElementById('jMapel');
-    
-    // Data Mapel berdasarkan kelas
-    const mapelData = {
-      "Kelas 9": [
-        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
-        "Seni Budaya",
-        "Biologi",
-        "Bahasa Inggris",
-        "Matematika",
-        "Ilmu Pengetahuan Sosial",
-        "Bahasa Indonesia",
-        "Pendidikan Agama",
-        "Pendidikan Kewarganegaraan",
-        "Fisika",
-        "Teknologi Informasi dan Komunikasi",
-        "Bahasa Mandarin"
-      ],
-      "Kelas 5": [
-        "Bahasa Inggris",
-        "Pendidikan Agama",
-        "Pendidikan Lingkungan & Budaya",
-        "Pendidikan Pancasila",
-        "Bahasa Mandarin",
-        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
-        "Matematika",
-        "Seni Budaya dan Prakarya",
-        "Bahasa Indonesia",
-        "English Native",
-        "Teknologi Informasi dan Komunikasi",
-        "Ilmu Pengetahuan Sosial",
-        "Ilmu Pengetahuan Alam",
-        "Science"
-      ]
-    };
 
-    mapelSelect.innerHTML = '';
-    if (kelas && mapelData[kelas]) {
-      mapelData[kelas].forEach(mapel => {
-        const opt = document.createElement('option');
-        opt.value = mapel;
-        opt.textContent = mapel;
-        mapelSelect.appendChild(opt);
-      });
-    } else {
-      mapelSelect.innerHTML = '<option value="">-- Pilih Kelas Terlebih Dahulu --</option>';
-    }
-  }
   function initApp() {
     const url = 'https://vdnwluwnsfhrxzpnegqi.supabase.co';
     const key = 'sb_publishable_Stgr2az_CHfIdU8JKL6z0g_Ln1Lbv27'; 
@@ -622,6 +573,46 @@
     else { btn.textContent = 'Laporan Otomatis: OFF'; btn.className = 'danger'; }
   }
 
+  // --- FUNGSI TUGAS ADMIN ---
+  async function createAssignment() {
+    const judul = document.getElementById('tJudul').value.trim();
+    const kelas = document.getElementById('tKelas').value || null;
+    const mapel = document.getElementById('tMapel').value || null;
+    const deadlineRaw = document.getElementById('tDeadline').value;
+    const deskripsi = document.getElementById('tDeskripsi').value.trim();
+    
+    if (!judul) return showToast('Judul tugas wajib diisi.');
+    
+    const { error } = await sb.from('assignments').insert({ 
+      judul, kelas, mapel, deadline: deadlineRaw ? new Date(deadlineRaw).toISOString() : null, deskripsi 
+    });
+    
+    if (error) return showToast('Gagal: ' + error.message);
+    showToast('Tugas ditambahkan!');
+    document.getElementById('tJudul').value = ''; 
+    document.getElementById('tDeadline').value = ''; 
+    document.getElementById('tDeskripsi').value = '';
+    await refreshAdminAssignments();
+  }
+
+  async function refreshAdminAssignments() {
+    const { data } = await sb.from('assignments').select('*').order('created_at', { ascending: false });
+    const listEl = document.getElementById('adminAssignmentsList'); listEl.innerHTML = '';
+    (data || []).forEach(t => {
+      const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Tanpa deadline';
+      const div = document.createElement('div'); div.className = 'day-item';
+      div.innerHTML = `<div><strong>${t.judul}</strong> <span class="badge">${t.kelas || 'Semua Kelas'}</span> <span class="badge">${t.mapel || 'Umum'}</span><br><small>Deadline: <b>${dlText}</b></small><br><small style="color:var(--muted);">${t.deskripsi || ''}</small></div><button class="danger" onclick="deleteAssignment('${t.id}')">Hapus</button>`;
+      listEl.appendChild(div);
+    });
+  }
+
+  async function deleteAssignment(id) {
+    const { error } = await sb.from('assignments').delete().eq('id', id);
+    if (error) return showToast('Gagal hapus: ' + error.message);
+    showToast('Tugas dihapus.'); await refreshAdminAssignments();
+  }
+
+  // --- FUNGSI MURID ADMIN ---
   async function createStudentAccount() {
     const nama = document.getElementById('mNama').value.trim();
     const username = document.getElementById('mUser').value.trim();
@@ -681,6 +672,57 @@
     showToast('Data diperbarui!'); await refreshUsersTable();
   }
 
+  // --- FUNGSI MAPEL DINAMIS ---
+  function updateMapelDropdown() {
+    const kelas = document.getElementById('jTargetKelas').value;
+    const mapelSelect = document.getElementById('jMapel');
+    
+    const mapelData = {
+      "Kelas 9": [
+        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
+        "Seni Budaya",
+        "Biologi",
+        "Bahasa Inggris",
+        "Matematika",
+        "Ilmu Pengetahuan Sosial",
+        "Bahasa Indonesia",
+        "Pendidikan Agama",
+        "Pendidikan Kewarganegaraan",
+        "Fisika",
+        "Teknologi Informasi dan Komunikasi",
+        "Bahasa Mandarin"
+      ],
+      "Kelas 5": [
+        "Bahasa Inggris",
+        "Pendidikan Agama",
+        "Pendidikan Lingkungan & Budaya",
+        "Pendidikan Pancasila",
+        "Bahasa Mandarin",
+        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
+        "Matematika",
+        "Seni Budaya dan Prakarya",
+        "Bahasa Indonesia",
+        "English Native",
+        "Teknologi Informasi dan Komunikasi",
+        "Ilmu Pengetahuan Sosial",
+        "Ilmu Pengetahuan Alam",
+        "Science"
+      ]
+    };
+
+    mapelSelect.innerHTML = '';
+    if (kelas && mapelData[kelas]) {
+      mapelData[kelas].forEach(mapel => {
+        const opt = document.createElement('option');
+        opt.value = mapel;
+        opt.textContent = mapel;
+        mapelSelect.appendChild(opt);
+      });
+    } else {
+      mapelSelect.innerHTML = '<option value="">-- Pilih Kelas Terlebih Dahulu --</option>';
+    }
+  }
+
   // --- FUNGSI UPLOAD FILE & SIMPAN MATERI ---
   async function extractFileText(input) {
     const file = input.files[0]; if (!file) return;
@@ -731,7 +773,7 @@
     const modeLock = document.getElementById('jModeLock').value === 'true';
     const kkm = parseInt(document.getElementById('jKkm').value) || 70;
 
-    if (!jsonStr || !jKelas) return showToast('Judul Modul dan JSON wajib diisi!');
+    if (!jsonStr || !jKelas || !targetKelas) return showToast('Judul Modul, Target Kelas, dan JSON wajib diisi!');
     if (!materiText && !currentPdfUrl) return showToast('Upload file atau paste teks materi dulu!');
 
     try {
@@ -892,7 +934,6 @@
       if (jadwalHariIni && jadwalHariIni.trim() !== '') {
         const mapelArray = jadwalHariIni.split(',').map(s => s.trim().toLowerCase());
         
-        // Filter berdasarkan MAPEL (bukan judul_hari lagi)
         lessonsToRender = unfinishedLessons.filter(l => {
           const courseInfo = allCourses.find(c => c.id === l.course_id);
           const mapelKursus = (courseInfo?.mapel || '').toLowerCase();
@@ -945,7 +986,7 @@
       const done = (subs || []).some(s => s.assignment_id === t.id && s.selesai);
       const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Kapan saja (tanpa deadline)';
       const div = document.createElement('div'); div.className = 'day-item';
-      div.innerHTML = `<div><strong>${t.judul}</strong> <span class="badge ${done ? 'green' : 'amber'}">${done ? 'Sudah Dikerjakan' : 'Belum Dikerjakan'}</span><br><small>Deadline: <b>${dlText}</b></small><br><small>${t.deskripsi || ''}</small></div><button class="${done ? 'secondary' : 'success'}" onclick="toggleTaskDone('${t.id}', ${!done})">${done ? 'Batalkan Selesai' : 'Tandai Selesai'}</button>`;
+      div.innerHTML = `<div><strong>${t.judul}</strong> <span class="badge">${t.mapel || 'Umum'}</span> <span class="badge ${done ? 'green' : 'amber'}">${done ? 'Sudah Dikerjakan' : 'Belum Dikerjakan'}</span><br><small>Deadline: <b>${dlText}</b></small><br><small>${t.deskripsi || ''}</small></div><button class="${done ? 'secondary' : 'success'}" onclick="toggleTaskDone('${t.id}', ${!done})">${done ? 'Batalkan Selesai' : 'Tandai Selesai'}</button>`;
       container.appendChild(div);
     });
   }
@@ -1178,7 +1219,6 @@
     toggleJadwalInput();
 
     const hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-    // Ambil daftar mapel unik dari courses
     const mapelList = [...new Set(allCourses.map(c => c.mapel).filter(m => m))]; 
 
     hariList.forEach(hari => {
