@@ -201,9 +201,15 @@
           <span class="badge" id="muridKelasBadge">Kelas</span>
           <span class="badge green" id="muridStreakBadge">Streak: 0 hari</span>
           <span class="badge amber" id="muridLastScoreBadge">Nilai Quiz Terakhir: -</span>
+          <div style="margin-top:5px;"><button class="secondary" style="font-size:0.8rem; padding:5px 10px;" onclick="bukaModalJadwal()">⚙️ Atur Mode Belajar & Jadwal</button></div>
         </div>
         <div class="flex"><button class="secondary" onclick="requestBrowserNotifPermission()">Aktifkan Notif HP/Browser</button></div>
       </div>
+      
+      <div id="targetInfoCard" class="hidden" style="margin-top:15px; padding:12px; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; color:#92400e;">
+        <!-- Target akan diisi JS -->
+      </div>
+
       <div style="margin-top:12px;">
         <div id="muridProgressLabel" style="font-weight:600; font-size:0.9rem;">Progress: 0 / 0 Hari</div>
         <div class="progress-wrap"><div class="progress-bar" id="muridProgressBar"></div></div>
@@ -262,6 +268,84 @@
       <div style="overflow-x:auto;">
         <table><thead><tr><th>Materi / Hari</th><th>Status Paham</th><th>Nilai Quiz</th><th>Status Kelulusan</th></tr></thead><tbody id="ortuProgressBody"></tbody></table>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PENGATURAN JADWAL -->
+<div id="modalJadwal" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; display:flex; align-items:center; justify-content:center; padding:20px;">
+  <div class="card" style="max-width:600px; width:100%; max-height:90vh; overflow-y:auto;">
+    <h3>Pilih Mode Belajar</h3>
+    <p style="font-size:0.9rem; color:var(--muted);">Pilih cara belajar yang paling cocok untukmu.</p>
+    
+    <div style="margin-bottom:15px; padding:10px; border:1px solid #cbd5e1; border-radius:8px;">
+      <label style="font-weight:bold; display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="radio" name="modeBelajar" value="B" onchange="toggleJadwalInput()" style="width:auto;" />
+        <span>Mode B: Semua Mapel Tiap Hari</span>
+      </label>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:5px; margin-left:24px;">Belajar semua pelajaran sedikit-sedikit setiap hari.</p>
+    </div>
+
+    <div style="margin-bottom:15px; padding:10px; border:1px solid #cbd5e1; border-radius:8px;">
+      <label style="font-weight:bold; display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="radio" name="modeBelajar" value="A" onchange="toggleJadwalInput()" style="width:auto;" />
+        <span>Mode A: Jadwal Mandiri</span>
+      </label>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:5px; margin-left:24px;">Tentukan mapel apa yang ingin dipelajari setiap harinya.</p>
+      <p style="font-size:0.8rem; color:#dc2626; margin-top:5px; margin-left:24px; font-weight:bold;">⚠️ Catatan: Jika kamu hanya memilih mapel tertentu, materi yang tertinggal akan menumpuk dan harus diselesaikan di hari jadwal mapel tersebut.</p>
+      
+      <div id="inputJadwalHarian" class="hidden" style="margin-top:10px; font-size:0.9rem;">
+        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">Centang pelajaran yang ingin kamu pelajari di hari tersebut:</p>
+        
+        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
+          <strong>Senin:</strong>
+          <div id="check_Senin" class="flex" style="margin-top:5px; gap:10px;"></div>
+        </div>
+        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
+          <strong>Selasa:</strong>
+          <div id="check_Selasa" class="flex" style="margin-top:5px; gap:10px;"></div>
+        </div>
+        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
+          <strong>Rabu:</strong>
+          <div id="check_Rabu" class="flex" style="margin-top:5px; gap:10px;"></div>
+        </div>
+        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
+          <strong>Kamis:</strong>
+          <div id="check_Kamis" class="flex" style="margin-top:5px; gap:10px;"></div>
+        </div>
+        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
+          <strong>Jumat:</strong>
+          <div id="check_Jumat" class="flex" style="margin-top:5px; gap:10px;"></div>
+        </div>
+        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
+          <strong>Sabtu:</strong>
+          <div id="check_Sabtu" class="flex" style="margin-top:5px; gap:10px;"></div>
+        </div>
+        <div style="margin-bottom:8px; padding:8px; background:#f1f5f9; border-radius:6px;">
+          <strong>Minggu:</strong>
+          <div id="check_Minggu" class="flex" style="margin-top:5px; gap:10px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INPUT TANGGAL TARGET -->
+    <div style="margin-top:15px; padding:10px; border:1px solid #cbd5e1; border-radius:8px; background:#eff6ff;">
+      <label style="font-weight:bold; color:#1e3a8a;">🎯 Target Belajar Kamu</label>
+      <div class="row" style="margin-top:5px;">
+        <div>
+          <label style="font-size:0.8rem;">Mulai Tanggal</label>
+          <input type="date" id="targetMulai" />
+        </div>
+        <div>
+          <label style="font-size:0.8rem;">Target Selesai Tanggal</label>
+          <input type="date" id="targetSelesai" />
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:15px; display:flex; gap:10px;">
+      <button class="success" onclick="simpanJadwalMurid()" style="flex:1;">Simpan Jadwal</button>
+      <button class="secondary" onclick="document.getElementById('modalJadwal').classList.add('hidden')" style="flex:1;">Tutup</button>
     </div>
   </div>
 </div>
@@ -718,13 +802,94 @@
     const { data: courses } = await sb.from('courses').select('*').eq('is_published', true).eq('kelas', currentUser.kelas || '').order('created_at', { ascending: false });
     allCourses = courses || [];
 
-    const sel = document.getElementById('muridCourseSelect'); sel.innerHTML = '';
-    allCourses.forEach(c => { const opt = document.createElement('option'); opt.value = c.id; opt.textContent = `${c.judul} (${c.kelas})`; sel.appendChild(opt); });
-
     const { data: prog } = await sb.from('student_progress').select('*').eq('user_id', currentUser.id);
     myProgress = prog || [];
     const scores = myProgress.map(p => p.skor_quiz).filter(s => s !== null && s !== undefined);
     document.getElementById('muridLastScoreBadge').textContent = `Nilai Quiz Terakhir: ${scores.length ? scores[scores.length - 1] : '-'}`;
+
+    // --- LOGIKA TARGET BELAJAR ---
+    const targetInfoCard = document.getElementById('targetInfoCard');
+    if (currentUser.target_selesai) {
+      const tglSelesai = new Date(currentUser.target_selesai);
+      const hariIni = new Date();
+      const sisaHari = Math.ceil((tglSelesai - hariIni) / (1000 * 60 * 60 * 24));
+      
+      const { data: allL } = await sb.from('daily_lessons').select('id, course_id');
+      const { data: progL } = await sb.from('student_progress').select('lesson_id').eq('user_id', currentUser.id).eq('lulus', true);
+      const lulusSet = new Set((progL || []).map(p => p.lesson_id));
+      
+      let totalMateri = 0;
+      for (const l of (allL || [])) {
+        const course = allCourses.find(c => c.id === l.course_id);
+        if (course && course.kelas === currentUser.kelas) totalMateri++;
+      }
+      const sisaMateri = totalMateri - lulusSet.size;
+
+      if (sisaHari < 0) {
+        targetInfoCard.innerHTML = `Target waktu habis! Kamu masih punya <b>${sisaMateri} materi</b> lagi. Yuk kejar!`;
+        targetInfoCard.style.background = '#fee2e2'; targetInfoCard.style.color = '#991b1b';
+        targetInfoCard.classList.remove('hidden');
+      } else if (sisaMateri > 0) {
+        const materiPerHari = Math.ceil(sisaMateri / (sisaHari || 1));
+        targetInfoCard.innerHTML = `🎯 Target: <b>${new Date(tglSelesai).toLocaleDateString('id-ID')}</b> (Sisa ${sisaHari} hari).<br>Kamu punya <b>${sisaMateri} materi</b> lagi. Selesaikan <b>${materiPerHari} materi/hari</b> agar tepat waktu!`;
+        targetInfoCard.style.background = '#fef3c7'; targetInfoCard.style.color = '#92400e';
+        targetInfoCard.classList.remove('hidden');
+      } else {
+        targetInfoCard.innerHTML = `🎉 Selamat! Kamu sudah menyelesaikan semua materi sebelum target tanggal ${new Date(tglSelesai).toLocaleDateString('id-ID')}!`;
+        targetInfoCard.style.background = '#dcfce7'; targetInfoCard.style.color = '#166534';
+        targetInfoCard.classList.remove('hidden');
+      }
+    } else {
+      targetInfoCard.classList.add('hidden');
+    }
+
+    // --- LOGIKA MENENTUKAN MAPEL (MODE A & MODE B) ---
+    let allLessonsRaw = [];
+    for (const c of allCourses) {
+      const { data: lessons } = await sb.from('daily_lessons').select('*').eq('course_id', c.id).order('hari_ke');
+      if (lessons) allLessonsRaw = allLessonsRaw.concat(lessons);
+    }
+
+    let lessonsToRender = [];
+    const unfinishedLessons = allLessonsRaw.filter(l => !myProgress.some(p => p.lesson_id === l.id && p.lulus));
+
+    if (currentUser.mode_belajar === 'A' && currentUser.jadwal_mandiri) {
+      const hariIni = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][new Date().getDay()];
+      const jadwalHariIni = currentUser.jadwal_mandiri[hariIni];
+
+      if (jadwalHariIni && jadwalHariIni.trim() !== '') {
+        const mapelArray = jadwalHariIni.split(',').map(s => s.trim().toLowerCase());
+        lessonsToRender = unfinishedLessons.filter(l => 
+          mapelArray.some(m => l.judul_hari.toLowerCase().includes(m)) || 
+          !mapelArray.some(m => l.judul_hari.toLowerCase().includes(m))
+        );
+        const tertundaCount = unfinishedLessons.filter(l => !mapelArray.some(m => l.judul_hari.toLowerCase().includes(m))).length;
+        if (tertundaCount > 0) showToast(`Kamu punya ${tertundaCount} materi tertunda. Ayo selesaikan hari ini!`, 5000);
+      } else {
+        if (unfinishedLessons.length > 0) {
+          lessonsToRender = unfinishedLessons;
+          showToast(`Hari ini libur, tapi masih ada ${unfinishedLessons.length} materi tertunda.`, 5000);
+        } else {
+          document.getElementById('muridDaysContainer').innerHTML = `<div class="card" style="text-align:center; padding:30px; background:#dcfce7; color:#166534;"><h3>Hari Libur! 🎉</h3><p>Kamu tidak punya jadwal belajar hari ini, dan semua materi sudah selesai.</p></div>`;
+          document.getElementById('muridCourseSelect').innerHTML = '';
+          return;
+        }
+      }
+    } else {
+      lessonsToRender = unfinishedLessons;
+    }
+
+    if (lessonsToRender.length === 0) {
+      document.getElementById('muridDaysContainer').innerHTML = `<div class="card" style="text-align:center; padding:30px; background:#dcfce7; color:#166534;"><h3>Luar Biasa! 🎉</h3><p>Kamu sudah menyelesaikan semua materi yang tersedia.</p></div>`;
+      document.getElementById('muridCourseSelect').innerHTML = '';
+      return;
+    }
+
+    const activeCourses = allCourses.filter(c => lessonsToRender.some(l => l.course_id === c.id));
+    const sel = document.getElementById('muridCourseSelect'); sel.innerHTML = '';
+    activeCourses.forEach(c => { const opt = document.createElement('option'); opt.value = c.id; opt.textContent = `${c.judul} (${c.kelas})`; sel.appendChild(opt); });
+
+    currentLessons = lessonsToRender;
     await renderMuridDays();
   }
 
@@ -794,24 +959,23 @@
   }
 
   async function renderMuridDays() {
-    const courseId = document.getElementById('muridCourseSelect').value;
     const container = document.getElementById('muridDaysContainer'); container.innerHTML = '';
-    if (!courseId) { container.innerHTML = '<p style="color:var(--muted);">Belum ada materi untuk kelas Anda.</p>'; return; }
+    const selectedCourseId = document.getElementById('muridCourseSelect').value;
+    let lessonsToRender = currentLessons.filter(l => l.course_id === selectedCourseId);
 
-    const course = allCourses.find(c => c.id === courseId);
-    const { data: lessons } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
-    currentLessons = lessons || [];
+    if (lessonsToRender.length === 0) { container.innerHTML = '<p style="color:var(--muted);">Belum ada materi tertunda di modul ini.</p>'; return; }
 
-    const completedCount = currentLessons.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
-    const pct = currentLessons.length ? Math.round((completedCount / currentLessons.length) * 100) : 0;
-    document.getElementById('muridProgressLabel').textContent = `Progress: ${completedCount} / ${currentLessons.length} Hari (${pct}%)`;
+    const completedCount = lessonsToRender.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
+    const pct = lessonsToRender.length ? Math.round((completedCount / lessonsToRender.length) * 100) : 0;
+    document.getElementById('muridProgressLabel').textContent = `Progress: ${completedCount} / ${lessonsToRender.length} Materi (${pct}%)`;
     document.getElementById('muridProgressBar').style.width = pct + '%';
 
-    currentLessons.forEach((lesson, idx) => {
+    lessonsToRender.forEach((lesson, idx) => {
       const p = myProgress.find(item => item.lesson_id === lesson.id);
       const isDone = !!(p && p.lulus);
-      const prevDone = idx === 0 || myProgress.some(item => item.lesson_id === currentLessons[idx - 1].id && item.lulus);
-      const locked = course.mode_lock && !prevDone && !isDone;
+      const courseInfo = allCourses.find(c => c.id === lesson.course_id);
+      const prevDone = idx === 0 || myProgress.some(item => item.lesson_id === lessonsToRender[idx - 1].id && item.lulus);
+      const locked = (courseInfo && courseInfo.mode_lock) && !prevDone && !isDone;
 
       const row = document.createElement('div'); row.className = 'day-item';
       row.innerHTML = `<div><strong>Hari ke-${lesson.hari_ke}: ${lesson.judul_hari}</strong><br><small>Nilai Quiz: ${p && p.skor_quiz !== null ? p.skor_quiz : '-'}</small></div><div class="flex"><span class="badge ${isDone ? 'green' : (locked ? 'red' : 'amber')}">${isDone ? 'Selesai' : (locked ? 'Terkunci' : 'Belum Selesai')}</span><button ${locked ? 'disabled' : ''} onclick="openLesson('${lesson.id}')">${isDone ? 'Buka Lagi' : 'Mulai Belajar'}</button></div>`;
@@ -964,6 +1128,78 @@
       tr.innerHTML = `<td>Hari ke-${p.daily_lessons?.hari_ke || '-'} (${p.daily_lessons?.judul_hari || '-'})</td><td>${p.sudah_paham ? 'Sudah Paham' : 'Belum'}</td><td>${p.skor_quiz ?? '-'}</td><td><span class="badge ${p.lulus ? 'green' : 'amber'}">${p.lulus ? 'Lulus' : 'Proses'}</span></td>`;
       tbody.appendChild(tr);
     });
+  }
+
+  // --- FITUR JADWAL MANDIRI & TARGET ---
+  function bukaModalJadwal() {
+    document.getElementById('modalJadwal').classList.remove('hidden');
+    const mode = currentUser.mode_belajar || 'B';
+    document.querySelector(`input[name="modeBelajar"][value="${mode}"]`).checked = true;
+    toggleJadwalInput();
+
+    const hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    const mapelList = [...new Set(allCourses.map(c => c.kelas))]; 
+
+    hariList.forEach(hari => {
+      const container = document.getElementById(`check_${hari}`);
+      container.innerHTML = '';
+      mapelList.forEach(mapel => {
+        let isChecked = false;
+        if (currentUser.jadwal_mandiri && currentUser.jadwal_mandiri[hari]) {
+           const saved = currentUser.jadwal_mandiri[hari].split(',').map(s => s.trim());
+           isChecked = saved.includes(mapel);
+        }
+        container.innerHTML += `
+          <label style="display:flex; align-items:center; gap:5px; font-weight:normal; margin:0; cursor:pointer;">
+            <input type="checkbox" class="jadwal-check-${hari}" value="${mapel}" ${isChecked ? 'checked' : ''} style="width:auto;" />
+            ${mapel}
+          </label>
+        `;
+      });
+    });
+
+    document.getElementById('targetMulai').value = currentUser.target_mulai || '';
+    document.getElementById('targetSelesai').value = currentUser.target_selesai || '';
+  }
+
+  function toggleJadwalInput() {
+    const mode = document.querySelector('input[name="modeBelajar"]:checked').value;
+    const inputJadwal = document.getElementById('inputJadwalHarian');
+    if (mode === 'A') inputJadwal.classList.remove('hidden');
+    else inputJadwal.classList.add('hidden');
+  }
+
+  async function simpanJadwalMurid() {
+    const mode = document.querySelector('input[name="modeBelajar"]:checked').value;
+    let jadwal = null;
+
+    if (mode === 'A') {
+      jadwal = {};
+      const hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+      hariList.forEach(hari => {
+        const checkedBoxes = document.querySelectorAll(`.jadwal-check-${hari}:checked`);
+        const mapelTerpilih = Array.from(checkedBoxes).map(cb => cb.value).join(', ');
+        jadwal[hari] = mapelTerpilih;
+      });
+    }
+
+    const targetMulai = document.getElementById('targetMulai').value || null;
+    const targetSelesai = document.getElementById('targetSelesai').value || null;
+
+    const { error } = await sb.from('users').update({ 
+      mode_belajar: mode, jadwal_mandiri: jadwal, target_mulai: targetMulai, target_selesai: targetSelesai
+    }).eq('id', currentUser.id);
+    
+    if (error) return showToast('Gagal simpan: ' + error.message);
+
+    currentUser.mode_belajar = mode;
+    currentUser.jadwal_mandiri = jadwal;
+    currentUser.target_mulai = targetMulai;
+    currentUser.target_selesai = targetSelesai;
+    
+    showToast('Jadwal Belajar disimpan!');
+    document.getElementById('modalJadwal').classList.add('hidden');
+    await openMuridDashboard();
   }
 
   initApp();
