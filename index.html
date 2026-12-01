@@ -123,8 +123,7 @@
         <div>
           <label>Kelas (Pilih)</label>
           <select id="mKelas">
-            <option value="Kelas 7">Kelas 7</option>
-            <option value="Kelas 8">Kelas 8</option>
+            <option value="Kelas 5">Kelas 5</option>
             <option value="Kelas 9">Kelas 9</option>
           </select>
         </div>
@@ -142,6 +141,31 @@
       <div style="margin-top:12px;"><button class="success" onclick="createStudentAccount()">Simpan Akun Murid</button></div>
     </div>
 
+    <!-- Buat Tugas dengan Deadline -->
+    <div class="card">
+      <h3>Tambah Tugas (Bisa Dikerjakan Kapan Saja oleh Murid)</h3>
+      <div class="row">
+        <div>
+          <label>Judul Tugas</label>
+          <input id="tJudul" placeholder="Latihan Soal Bab 1" />
+        </div>
+        <div>
+          <label>Target Kelas (Kosongkan untuk Semua Kelas)</label>
+          <input id="tKelas" placeholder="Kelas 9" />
+        </div>
+        <div>
+          <label>Deadline (Tanggal & Jam)</label>
+          <input id="tDeadline" type="datetime-local" />
+        </div>
+      </div>
+      <label>Detail / Instruksi Tugas</label>
+      <textarea id="tDeskripsi" placeholder="Tuliskan langkah atau instruksi tugas yang harus dikerjakan murid..."></textarea>
+      <div style="margin-top:12px;">
+        <button class="success" onclick="createAssignment()">Tambah Tugas</button>
+      </div>
+      <div id="adminAssignmentsList" style="margin-top:14px;"></div>
+    </div>
+    
     <!-- Daftar User -->
     <div class="card">
       <h3>Daftar Pengguna & Kontrol ON/OFF</h3>
@@ -161,22 +185,17 @@
       <div class="row">
         <div><label>Judul Modul</label><input id="jKelas" placeholder="Cth: Aljabar Dasar" /></div>
         <div>
-          <label>Mata Pelajaran (Pilih)</label>
-          <select id="jMapel">
-            <option value="Matematika">Matematika</option>
-            <option value="IPA">IPA</option>
-            <option value="Bahasa Indonesia">Bahasa Indonesia</option>
-            <option value="Bahasa Inggris">Bahasa Inggris</option>
-            <option value="Fisika">Fisika</option>
-            <option value="Biologi">Biologi</option>
+          <label>Target Kelas (Pilih)</label>
+          <select id="jTargetKelas" onchange="updateMapelDropdown()">
+            <option value="">-- Pilih Kelas --</option>
+            <option value="Kelas 5">Kelas 5</option>
+            <option value="Kelas 9">Kelas 9</option>
           </select>
         </div>
         <div>
-          <label>Target Kelas (Pilih)</label>
-          <select id="jTargetKelas">
-            <option value="Kelas 7">Kelas 7</option>
-            <option value="Kelas 8">Kelas 8</option>
-            <option value="Kelas 9">Kelas 9</option>
+          <label>Mata Pelajaran (Pilih)</label>
+          <select id="jMapel">
+            <option value="">-- Pilih Kelas Terlebih Dahulu --</option>
           </select>
         </div>
       </div>
@@ -404,7 +423,57 @@
     }
     deferredPrompt = null;
   }
+  // --- FUNGSI DROPDOWN MAPEL DINAMIS ---
+  function updateMapelDropdown() {
+    const kelas = document.getElementById('jTargetKelas').value;
+    const mapelSelect = document.getElementById('jMapel');
+    
+    // Data Mapel berdasarkan kelas
+    const mapelData = {
+      "Kelas 9": [
+        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
+        "Seni Budaya",
+        "Biologi",
+        "Bahasa Inggris",
+        "Matematika",
+        "Ilmu Pengetahuan Sosial",
+        "Bahasa Indonesia",
+        "Pendidikan Agama",
+        "Pendidikan Kewarganegaraan",
+        "Fisika",
+        "Teknologi Informasi dan Komunikasi",
+        "Bahasa Mandarin"
+      ],
+      "Kelas 5": [
+        "Bahasa Inggris",
+        "Pendidikan Agama",
+        "Pendidikan Lingkungan & Budaya",
+        "Pendidikan Pancasila",
+        "Bahasa Mandarin",
+        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
+        "Matematika",
+        "Seni Budaya dan Prakarya",
+        "Bahasa Indonesia",
+        "English Native",
+        "Teknologi Informasi dan Komunikasi",
+        "Ilmu Pengetahuan Sosial",
+        "Ilmu Pengetahuan Alam",
+        "Science"
+      ]
+    };
 
+    mapelSelect.innerHTML = '';
+    if (kelas && mapelData[kelas]) {
+      mapelData[kelas].forEach(mapel => {
+        const opt = document.createElement('option');
+        opt.value = mapel;
+        opt.textContent = mapel;
+        mapelSelect.appendChild(opt);
+      });
+    } else {
+      mapelSelect.innerHTML = '<option value="">-- Pilih Kelas Terlebih Dahulu --</option>';
+    }
+  }
   function initApp() {
     const url = 'https://vdnwluwnsfhrxzpnegqi.supabase.co';
     const key = 'sb_publishable_Stgr2az_CHfIdU8JKL6z0g_Ln1Lbv27'; 
