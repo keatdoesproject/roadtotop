@@ -113,6 +113,22 @@
       <div style="margin-top:12px;"><button onclick="saveAppSettings()">Simpan Pengaturan</button></div>
     </div>
 
+    <!-- KELOLA KELAS -->
+    <div class="card">
+      <h3>Kelola Daftar Kelas</h3>
+      <p style="color:var(--muted); font-size:0.9rem;">Tambahkan kelas baru di sini, maka pilihan kelas di form murid & modul akan otomatis bertambah.</p>
+      <div class="row">
+        <div>
+          <label>Nama Kelas Baru</label>
+          <input id="newKelasInput" placeholder="Cth: Kelas 7 atau Kelas 10 IPA" />
+        </div>
+        <div style="display:flex; align-items:flex-end; gap:8px;">
+          <button class="success" onclick="tambahKelasBaru()">Tambah Kelas</button>
+        </div>
+      </div>
+      <div id="daftarKelasContainer" style="margin-top:14px;"></div>
+    </div>
+
     <!-- Buat Akun Murid & Ortu -->
     <div class="card">
       <h3>Tambah Akun Murid</h3>
@@ -123,8 +139,7 @@
         <div>
           <label>Kelas (Pilih)</label>
           <select id="mKelas">
-            <option value="Kelas 5">Kelas 5</option>
-            <option value="Kelas 9">Kelas 9</option>
+            <!-- Diisi Javascript -->
           </select>
         </div>
       </div>
@@ -153,8 +168,7 @@
           <label>Target Kelas (Pilih)</label>
           <select id="tKelas">
             <option value="">-- Semua Kelas --</option>
-            <option value="Kelas 5">Kelas 5</option>
-            <option value="Kelas 9">Kelas 9</option>
+            <!-- Diisi Javascript -->
           </select>
         </div>
         <div>
@@ -216,8 +230,7 @@
           <label>Target Kelas (Pilih)</label>
           <select id="jTargetKelas" onchange="updateMapelDropdown()">
             <option value="">-- Pilih Kelas --</option>
-            <option value="Kelas 5">Kelas 5</option>
-            <option value="Kelas 9">Kelas 9</option>
+            <!-- Diisi Javascript -->
           </select>
         </div>
         <div>
@@ -274,7 +287,7 @@
           <span class="badge amber" id="muridLastScoreBadge">Nilai Quiz Terakhir: -</span>
           <div style="margin-top:5px;"><button class="secondary" style="font-size:0.8rem; padding:5px 10px;" onclick="bukaModalJadwal()">⚙️ Atur Mode Belajar & Jadwal</button></div>
         </div>
-        <div class="flex"><button class="secondary" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">Aktifkan Notif HP/Browser</button></div>
+        <div class="flex"><button class="secondary" onclick="requestBrowserNotifPermission()">Aktifkan Notif HP/Browser</button></div>
       </div>
       
       <div style="margin-top:12px;">
@@ -405,6 +418,7 @@
   let currentUser = null;
   let appSettings = { nama_app: 'Road to Top', jam_laporan_admin: '21:00:00', admin_chat_id: '', telegram_bot_token: '', bot_username: '', last_report_sent_at: null, laporan_otomatis_aktif: true };
   let allUsers = []; let allCourses = []; let currentLessons = []; let myProgress = [];
+  let allClasses = []; // Menyimpan daftar kelas
   let activeLesson = null; let sudahPahamState = false; let lulusQuizState = false; let lastQuizScore = null;
   let deferredPrompt = null;
   let currentPdfUrl = null;
@@ -432,7 +446,6 @@
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
-  // --- LOGIKA INSTALL PWA ---
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -543,7 +556,11 @@
     document.getElementById('setAdminChatId').value = appSettings.admin_chat_id || '';
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
-    await refreshUsersTable(); await refreshAdminCourses(); await refreshAdminAssignments();
+    
+    await fetchClasses(); // Ambil data kelas
+    await refreshUsersTable(); 
+    await refreshAdminCourses(); 
+    await refreshAdminAssignments();
   }
 
   async function saveAppSettings() {
@@ -573,6 +590,79 @@
     const btn = document.getElementById('btnToggleAutoReport'); if (!btn) return;
     if (appSettings.laporan_otomatis_aktif !== false) { btn.textContent = 'Laporan Otomatis: ON'; btn.className = 'success'; }
     else { btn.textContent = 'Laporan Otomatis: OFF'; btn.className = 'danger'; }
+  }
+
+  // --- FUNGSI KELOLA KELAS ---
+  async function fetchClasses() {
+    const { data, error } = await sb.from('classes').select('*').order('nama_kelas', { ascending: true });
+    if (!error && data) {
+      allClasses = data;
+      populateClassDropdowns();
+      renderDaftarKelas();
+    }
+  }
+
+  function populateClassDropdowns() {
+    const mKelas = document.getElementById('mKelas');
+    const jTargetKelas = document.getElementById('jTargetKelas');
+    const tKelas = document.getElementById('tKelas');
+
+    // Simpan value yang sedang dipilih (jika ada)
+    const currM = mKelas.value;
+    const currJ = jTargetKelas.value;
+    const currT = tKelas.value;
+
+    mKelas.innerHTML = '';
+    jTargetKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+    tKelas.innerHTML = '<option value="">-- Semua Kelas --</option>';
+
+    allClasses.forEach(c => {
+      mKelas.innerHTML += `<option value="${c.nama_kelas}">${c.nama_kelas}</option>`;
+      jTargetKelas.innerHTML += `<option value="${c.nama_kelas}">${c.nama_kelas}</option>`;
+      tKelas.innerHTML += `<option value="${c.nama_kelas}">${c.nama_kelas}</option>`;
+    });
+
+    // Kembalikan value jika masih ada
+    if (currM) mKelas.value = currM;
+    if (currJ) jTargetKelas.value = currJ;
+    if (currT) tKelas.value = currT;
+  }
+
+  function renderDaftarKelas() {
+    const container = document.getElementById('daftarKelasContainer');
+    container.innerHTML = '';
+    if (allClasses.length === 0) {
+      container.innerHTML = '<p style="color:var(--muted); font-size:0.9rem;">Belum ada kelas.</p>';
+      return;
+    }
+    allClasses.forEach(c => {
+      container.innerHTML += `
+        <div class="day-item" style="padding:8px 12px; margin-bottom:6px;">
+          <strong>${c.nama_kelas}</strong>
+          <button class="danger" style="padding:4px 8px; font-size:0.8rem;" onclick="hapusKelas('${c.id}')">Hapus</button>
+        </div>
+      `;
+    });
+  }
+
+  async function tambahKelasBaru() {
+    const nama = document.getElementById('newKelasInput').value.trim();
+    if (!nama) return showToast('Nama kelas tidak boleh kosong!');
+    
+    const { error } = await sb.from('classes').insert({ nama_kelas: nama });
+    if (error) return showToast('Gagal tambah kelas: ' + error.message);
+    
+    showToast('Kelas baru ditambahkan!');
+    document.getElementById('newKelasInput').value = '';
+    await fetchClasses();
+  }
+
+  async function hapusKelas(id) {
+    if (!confirm('Yakin ingin menghapus kelas ini? Murid yang sudah terdaftar di kelas ini mungkin akan kehilangan akses materi.')) return;
+    const { error } = await sb.from('classes').delete().eq('id', id);
+    if (error) return showToast('Gagal hapus kelas: ' + error.message);
+    showToast('Kelas dihapus.');
+    await fetchClasses();
   }
 
   // --- FUNGSI TUGAS ADMIN ---
@@ -679,42 +769,28 @@
     const kelas = document.getElementById('jTargetKelas').value;
     const mapelSelect = document.getElementById('jMapel');
     
+    // List mapel bawaan
     const mapelData = {
       "Kelas 9": [
-        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
-        "Seni Budaya",
-        "Biologi",
-        "Bahasa Inggris",
-        "Matematika",
-        "Ilmu Pengetahuan Sosial",
-        "Bahasa Indonesia",
-        "Pendidikan Agama",
-        "Pendidikan Kewarganegaraan",
-        "Fisika",
-        "Teknologi Informasi dan Komunikasi",
-        "Bahasa Mandarin"
+        "Pendidikan Jasmani, Olahraga, dan Kesehatan", "Seni Budaya", "Biologi", "Bahasa Inggris", "Matematika", 
+        "Ilmu Pengetahuan Sosial", "Bahasa Indonesia", "Pendidikan Agama", "Pendidikan Kewarganegaraan", 
+        "Fisika", "Teknologi Informasi dan Komunikasi", "Bahasa Mandarin"
       ],
       "Kelas 5": [
-        "Bahasa Inggris",
-        "Pendidikan Agama",
-        "Pendidikan Lingkungan & Budaya",
-        "Pendidikan Pancasila",
-        "Bahasa Mandarin",
-        "Pendidikan Jasmani, Olahraga, dan Kesehatan",
-        "Matematika",
-        "Seni Budaya dan Prakarya",
-        "Bahasa Indonesia",
-        "English Native",
-        "Teknologi Informasi dan Komunikasi",
-        "Ilmu Pengetahuan Sosial",
-        "Ilmu Pengetahuan Alam",
-        "Science"
+        "Bahasa Inggris", "Pendidikan Agama", "Pendidikan Lingkungan & Budaya", "Pendidikan Pancasila", 
+        "Bahasa Mandarin", "Pendidikan Jasmani, Olahraga, dan Kesehatan", "Matematika", "Seni Budaya dan Prakarya", 
+        "Bahasa Indonesia", "English Native", "Teknologi Informasi dan Komunikasi", "Ilmu Pengetahuan Sosial", 
+        "Ilmu Pengetahuan Alam", "Science"
       ]
     };
+    
+    // Mapel default jika kelas baru belum ada list mapelnya
+    const defaultMapel = ["Matematika", "Bahasa Indonesia", "Bahasa Inggris", "IPA", "IPS", "Pendidikan Pancasila", "Seni Budaya"];
 
     mapelSelect.innerHTML = '';
-    if (kelas && mapelData[kelas]) {
-      mapelData[kelas].forEach(mapel => {
+    if (kelas) {
+      const mapelList = mapelData[kelas] || defaultMapel;
+      mapelList.forEach(mapel => {
         const opt = document.createElement('option');
         opt.value = mapel;
         opt.textContent = mapel;
@@ -1014,7 +1090,7 @@
     showToast('Pengingat disimpan!');
   }
 
-  async function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8() {
+  async function requestBrowserNotifPermission() {
     if (!('Notification' in window)) return showToast('Browser tidak mendukung notifikasi.');
     
     try {
