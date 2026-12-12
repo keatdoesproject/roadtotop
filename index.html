@@ -111,7 +111,7 @@
     <input id="loginUsername" placeholder="contoh: admin" />
     <label>Key Login</label>
     <input id="loginKey" type="password" placeholder="Masukkan Key Login" />
-    <div id="loginError" class="badge red hidden" style="margin-top:10px; padding:8px 12px; border-radius:8px; line-height: 1.4;"></div>
+    <div id="loginError" class="hidden" style="margin-top:10px;"></div>
     <div style="margin-top:14px;">
       <button style="width:100%;" onclick="handleLogin()">Masuk</button>
       <button id="btnInstallLogin" class="secondary" style="width:100%; margin-top:10px; display:none;" onclick="installPWA()">📲 Install Aplikasi ke HP</button>
@@ -267,6 +267,7 @@
       <div class="row">
         <div><label>Pilih Kelas / Modul</label><select id="adminCourseSelect" onchange="loadAdminLessons()"></select></div>
         <div style="display:flex; align-items:flex-end; gap:8px;">
+          <button class="warning" onclick="bukaEditModul()">Edit Modul</button>
           <button class="success" onclick="togglePublishCourse()">Publish / Unpublish</button>
           <button class="danger" onclick="deleteCourse()">Hapus Modul</button>
         </div>
@@ -364,6 +365,27 @@
     <div style="margin-top:15px; display:flex; gap:10px;">
       <button class="success" onclick="simpanEditUser()" style="flex:1;">Simpan</button>
       <button class="secondary" onclick="document.getElementById('modalEditUser').classList.add('hidden')" style="flex:1;">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDIT MODUL -->
+<div id="modalEditModul" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; display:flex; align-items:center; justify-content:center; padding:20px;">
+  <div class="card" style="max-width:500px; width:100%; max-height:90vh; overflow-y:auto;">
+    <h3>Edit Modul Belajar</h3>
+    <input type="hidden" id="editModulId" />
+    <label>Judul Modul</label><input type="text" id="editModulJudul" />
+    <div class="row">
+      <div><label>Mata Pelajaran</label><select id="editModulMapel"></select></div>
+      <div><label>Target Kelas</label><select id="editModulKelas" onchange="updateEditMapelDropdown()"></select></div>
+    </div>
+    <div class="row">
+      <div><label>Mode Urutan</label><select id="editModulLock"><option value="true">Mode Lock</option><option value="false">Mode Bebas</option></select></div>
+      <div><label>KKM</label><input type="number" id="editModulKkm" /></div>
+    </div>
+    <div style="margin-top:15px; display:flex; gap:10px;">
+      <button class="success" onclick="simpanEditModul()" style="flex:1;">Simpan Perubahan</button>
+      <button class="secondary" onclick="document.getElementById('modalEditModul').classList.add('hidden')" style="flex:1;">Batal</button>
     </div>
   </div>
 </div>
@@ -513,14 +535,45 @@
   async function handleLogin() {
     const username = document.getElementById('loginUsername').value.trim();
     const loginKey = document.getElementById('loginKey').value.trim();
-    const errEl = document.getElementById('loginError'); errEl.classList.add('hidden');
-    if (!username || !loginKey) { errEl.textContent = 'Isi Username dan Key Login.'; errEl.classList.remove('hidden'); return; }
+    const errEl = document.getElementById('loginError'); 
+    errEl.classList.add('hidden');
+    errEl.innerHTML = ''; // Bersihkan error lama
+
+    if (!username || !loginKey) { 
+      errEl.innerHTML = '<div class="badge red" style="display:block; padding:8px;">Isi Username dan Key Login.</div>'; 
+      errEl.classList.remove('hidden'); 
+      return; 
+    }
 
     try {
       const { data, error } = await sb.from('users').select('*').eq('username', username).eq('login_key', loginKey).maybeSingle();
-      if (error) { errEl.textContent = 'Error Sistem: ' + error.message; errEl.classList.remove('hidden'); return; }
-      if (!data) { errEl.textContent = 'Username atau Key Login salah!'; errEl.classList.remove('hidden'); return; }
-      if (data.is_active === false) { errEl.textContent = 'Akun dinonaktifkan sementara.'; errEl.classList.remove('hidden'); return; }
+      if (error) { 
+        errEl.innerHTML = `<div class="badge red" style="display:block; padding:8px;">Error Sistem: ${error.message}</div>`; 
+        errEl.classList.remove('hidden'); 
+        return; 
+      }
+      if (!data) { 
+        errEl.innerHTML = '<div class="badge red" style="display:block; padding:8px;">Username atau Key Login salah!</div>'; 
+        errEl.classList.remove('hidden'); 
+        return; 
+      }
+      
+      // --- LOGIKA PAKET HABIS ---
+      if (data.is_active === false) { 
+        const waLink = `https://wa.me/6281513686008?text=Halo%20Admin,%20saya%20ingin%20memperpanjang%20paket%20Road%20to%20Top%20untuk%20akun%20${username}`;
+        
+        errEl.innerHTML = `
+          <div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; text-align:center; border: 1px solid #f87171;">
+            <strong style="display:block; margin-bottom:5px; font-size:1rem;">Paket Belajar Habis!</strong>
+            <p style="font-size:0.85rem; margin-bottom:12px;">Masa aktif akun kamu telah berakhir. Silakan perpanjang paket belajarmu untuk melanjutkan.</p>
+            <a href="${waLink}" target="_blank" style="display:inline-block; background:#16a34a; color:white; text-decoration:none; padding:10px 16px; border-radius:6px; font-weight:bold; font-size:0.9rem;">
+              💬 Perpanjang via WhatsApp
+            </a>
+          </div>
+        `;
+        errEl.classList.remove('hidden'); 
+        return; 
+      }
 
       currentUser = data;
       document.getElementById('loginCard').classList.add('hidden');
@@ -528,7 +581,10 @@
       if (currentUser.role === 'admin') await openAdminDashboard();
       else if (currentUser.role === 'murid') await openMuridDashboard();
       else if (currentUser.role === 'ortu') await openOrtuDashboard();
-    } catch (err) { errEl.textContent = 'Koneksi terputus.'; errEl.classList.remove('hidden'); }
+    } catch (err) { 
+      errEl.innerHTML = '<div class="badge red" style="display:block; padding:8px;">Koneksi terputus.</div>'; 
+      errEl.classList.remove('hidden'); 
+    }
   }
 
   function logout() {
@@ -911,6 +967,78 @@
     const { error } = await sb.from('courses').delete().eq('id', courseId);
     if (error) return showToast('Gagal: ' + error.message);
     showToast('Modul dihapus.'); await refreshAdminCourses();
+  }
+
+  // --- FUNGSI EDIT MODUL ---
+  function bukaEditModul() {
+    const courseId = document.getElementById('adminCourseSelect').value;
+    const course = allCourses.find(c => c.id === courseId);
+    if (!course) return showToast('Pilih modul terlebih dahulu.');
+
+    // Isi form dengan data modul saat ini
+    document.getElementById('editModulId').value = course.id;
+    document.getElementById('editModulJudul').value = course.judul;
+    document.getElementById('editModulKkm').value = course.kkm;
+    document.getElementById('editModulLock').value = String(course.mode_lock);
+
+    // Isi dropdown Kelas
+    const selKelas = document.getElementById('editModulKelas');
+    selKelas.innerHTML = '';
+    allClasses.forEach(c => {
+      const isSelected = (c.nama_kelas === course.kelas) ? 'selected' : '';
+      selKelas.innerHTML += `<option value="${c.nama_kelas}" ${isSelected}>${c.nama_kelas}</option>`;
+    });
+
+    // Isi dropdown Mapel (berdasarkan kelas)
+    updateEditMapelDropdown(course.mapel);
+
+    // Tampilkan Modal
+    document.getElementById('modalEditModul').classList.remove('hidden');
+  }
+
+  function updateEditMapelDropdown(selectedMapel = null) {
+    const kelas = document.getElementById('editModulKelas').value;
+    const mapelSelect = document.getElementById('editModulMapel');
+    
+    const mapelData = {
+      "Kelas 9": ["Pendidikan Jasmani, Olahraga, dan Kesehatan", "Seni Budaya", "Biologi", "Bahasa Inggris", "Matematika", "Ilmu Pengetahuan Sosial", "Bahasa Indonesia", "Pendidikan Agama", "Pendidikan Kewarganegaraan", "Fisika", "Teknologi Informasi dan Komunikasi", "Bahasa Mandarin"],
+      "Kelas 5": ["Bahasa Inggris", "Pendidikan Agama", "Pendidikan Lingkungan & Budaya", "Pendidikan Pancasila", "Bahasa Mandarin", "Pendidikan Jasmani, Olahraga, dan Kesehatan", "Matematika", "Seni Budaya dan Prakarya", "Bahasa Indonesia", "English Native", "Teknologi Informasi dan Komunikasi", "Ilmu Pengetahuan Sosial", "Ilmu Pengetahuan Alam", "Science"]
+    };
+    const defaultMapel = ["Matematika", "Bahasa Indonesia", "Bahasa Inggris", "IPA", "IPS", "Pendidikan Pancasila", "Seni Budaya"];
+
+    mapelSelect.innerHTML = '';
+    if (kelas) {
+      const mapelList = mapelData[kelas] || defaultMapel;
+      mapelList.forEach(mapel => {
+        const isSelected = (mapel === selectedMapel) ? 'selected' : '';
+        mapelSelect.innerHTML += `<option value="${mapel}" ${isSelected}>${mapel}</option>`;
+      });
+    }
+  }
+
+  async function simpanEditModul() {
+    const id = document.getElementById('editModulId').value;
+    const judul = document.getElementById('editModulJudul').value.trim();
+    const mapel = document.getElementById('editModulMapel').value;
+    const kelas = document.getElementById('editModulKelas').value;
+    const modeLock = document.getElementById('editModulLock').value === 'true';
+    const kkm = parseInt(document.getElementById('editModulKkm').value) || 70;
+
+    if (!judul) return showToast('Judul modul wajib diisi!');
+
+    const { error } = await sb.from('courses').update({
+      judul: judul,
+      mapel: mapel,
+      kelas: kelas,
+      mode_lock: modeLock,
+      kkm: kkm
+    }).eq('id', id);
+
+    if (error) return showToast('Gagal update modul: ' + error.message);
+
+    showToast('Modul berhasil diperbarui!');
+    document.getElementById('modalEditModul').classList.add('hidden');
+    await refreshAdminCourses(id);
   }
 
   async function runTelegramCheckNow(notifyToast = true) {
