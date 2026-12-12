@@ -1,11 +1,18 @@
 const { OAuth2Client } = require('google-auth-library');
-const serviceAccount = JSON.parse(process.env.FCM_SERVICE_ACCOUNT);
 const SB_URL = process.env.SB_URL;
 const SB_KEY = process.env.SB_SERVICE_KEY;
-const PROJECT_ID = "road-to-top"; // Project ID Firebase Anda
+const PROJECT_ID = "road-to-top"; 
+
+if (!SB_URL || !SB_KEY) {
+  console.error("❌ ERROR: SB_URL atau SB_SERVICE_KEY belum diisi di GitHub Secrets!");
+  process.exit(1); 
+}
+
+const serviceAccount = JSON.parse(process.env.FCM_SERVICE_ACCOUNT);
 
 async function run() {
   console.log("Mulai mengecek murid...");
+  console.log("Mencoba koneksi ke:", SB_URL);
 
   // 1. Inisialisasi Google Auth
   const oAuth2Client = new OAuth2Client({
@@ -16,10 +23,36 @@ async function run() {
 
   // 2. Ambil data murid dari Supabase
   const res = await fetch(`${SB_URL}/rest/v1/users?role=eq.murid&is_active=eq.true&select=*`, {
-    headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+    headers: { 
+      'apikey': SB_KEY, 
+      'Authorization': `Bearer ${SB_KEY}` 
+    }
   });
-  const users = await res.json();
+
+  // --- PENGAMAN BARU: Cek Respon Supabase ---
+  const responseText = await res.text();
   
+  if (!res.ok) {
+      console.error("❌ Gagal mengambil data dari Supabase!");
+      console.error("Status Code:", res.status);
+      console.error("Pesan Error:", responseText);
+      return;
+  }
+
+  let users;
+  try {
+      users = JSON.parse(responseText);
+  } catch (e) {
+      console.error("❌ Format respon bukan JSON. Pastikan SB_URL benar (contoh: https://xxxx.supabase.co)");
+      return;
+  }
+
+  if (!Array.isArray(users)) {
+      console.error("❌ Data yang diterima bukan daftar (array). Respon dari Supabase:", users);
+      return;
+  }
+  // ------------------------------------------
+
   const now = new Date();
 
   for (const u of users) {
@@ -46,7 +79,7 @@ async function run() {
           },
           webpush: {
             fcmOptions: {
-              link: "https://keatdoesproject.github.io/roadtotop/" // GANTI DENGAN LINK GITHUB PAGES ANDA
+              link: "https://keatdoesproject.github.io/roadtotop/" 
             }
           }
         }
