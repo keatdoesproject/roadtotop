@@ -347,6 +347,46 @@
   </div>
 </div>
 
+  <!-- MODAL EDIT MURID -->
+<div id="modalEditUser" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; display:flex; align-items:center; justify-content:center; padding:20px;">
+  <div class="card" style="max-width:500px; width:100%; max-height:90vh; overflow-y:auto;">
+    <h3>Edit Data Murid</h3>
+    <input type="hidden" id="editUserId" />
+    
+    <label>Nama Murid</label>
+    <input type="text" id="editNama" />
+    
+    <div class="row">
+      <div>
+        <label>Username</label>
+        <input type="text" id="editUsername" />
+      </div>
+      <div>
+        <label>Key Login</label>
+        <input type="text" id="editKey" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Kelas (Pilih)</label>
+        <select id="editKelas">
+          <!-- Diisi otomatis oleh Javascript -->
+        </select>
+      </div>
+      <div>
+        <label>Jam Pengingat</label>
+        <input type="time" id="editJamIngat" />
+      </div>
+    </div>
+
+    <div style="margin-top:15px; display:flex; gap:10px;">
+      <button class="success" onclick="simpanEditUser()" style="flex:1;">Simpan Perubahan</button>
+      <button class="secondary" onclick="document.getElementById('modalEditUser').classList.add('hidden')" style="flex:1;">Batal</button>
+    </div>
+  </div>
+</div>
+  
 <!-- MODAL PENGATURAN JADWAL -->
 <div id="modalJadwal" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; display:flex; align-items:center; justify-content:center; padding:20px;">
   <div class="card" style="max-width:600px; width:100%; max-height:90vh; overflow-y:auto;">
