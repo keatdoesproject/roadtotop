@@ -180,10 +180,7 @@
         <div><label>Nama Murid</label><input id="mNama" placeholder="Budi Santoso" /></div>
         <div><label>Username Murid</label><input id="mUser" placeholder="budi7a" /></div>
         <div><label>Key Login Murid</label><input id="mKey" placeholder="KEY-BUDI-123" /></div>
-        <div>
-          <label>Kelas (Pilih)</label>
-          <select id="mKelas"></select>
-        </div>
+        <div><label>Kelas (Pilih)</label><select id="mKelas"></select></div>
       </div>
       <div class="row">
         <div><label>Nama Orang Tua</label><input id="mNamaOrtu" placeholder="Ibu Sari" /></div>
@@ -203,22 +200,15 @@
       <h3>Tambah Tugas</h3>
       <div class="row">
         <div><label>Judul Tugas</label><input id="tJudul" placeholder="Latihan Soal Bab 1" /></div>
-        <div>
-          <label>Target Kelas</label>
-          <select id="tKelas"><option value="">-- Semua Kelas --</option></select>
-        </div>
+        <div><label>Target Kelas</label><select id="tKelas"><option value="">-- Semua Kelas --</option></select></div>
         <div>
           <label>Mata Pelajaran</label>
           <select id="tMapel">
             <option value="">-- Semua Mapel --</option>
-            <option value="Bahasa Inggris">Bahasa Inggris</option>
-            <option value="Matematika">Matematika</option>
-            <option value="Bahasa Indonesia">Bahasa Indonesia</option>
-            <option value="Ilmu Pengetahuan Alam">Ilmu Pengetahuan Alam</option>
-            <option value="Ilmu Pengetahuan Sosial">Ilmu Pengetahuan Sosial</option>
-            <option value="Pendidikan Pancasila">Pendidikan Pancasila</option>
-            <option value="Seni Budaya">Seni Budaya</option>
-            <option value="Pendidikan Agama">Pendidikan Agama</option>
+            <option value="Bahasa Inggris">Bahasa Inggris</option><option value="Matematika">Matematika</option>
+            <option value="Bahasa Indonesia">Bahasa Indonesia</option><option value="Ilmu Pengetahuan Alam">Ilmu Pengetahuan Alam</option>
+            <option value="Ilmu Pengetahuan Sosial">Ilmu Pengetahuan Sosial</option><option value="Pendidikan Pancasila">Pendidikan Pancasila</option>
+            <option value="Seni Budaya">Seni Budaya</option><option value="Pendidikan Agama">Pendidikan Agama</option>
           </select>
         </div>
         <div><label>Deadline</label><input id="tDeadline" type="datetime-local" /></div>
@@ -245,14 +235,8 @@
       <h3>Buat Materi Baru</h3>
       <div class="row">
         <div><label>Judul Modul</label><input id="jKelas" placeholder="Cth: Aljabar Dasar" /></div>
-        <div>
-          <label>Target Kelas</label>
-          <select id="jTargetKelas" onchange="updateMapelDropdown()"><option value="">-- Pilih Kelas --</option></select>
-        </div>
-        <div>
-          <label>Mata Pelajaran</label>
-          <select id="jMapel"><option value="">-- Pilih Kelas Dulu --</option></select>
-        </div>
+        <div><label>Target Kelas</label><select id="jTargetKelas" onchange="updateMapelDropdown()"><option value="">-- Pilih Kelas --</option></select></div>
+        <div><label>Mata Pelajaran</label><select id="jMapel"><option value="">-- Pilih Kelas Dulu --</option></select></div>
       </div>
       <div class="row">
         <div><label>Mode Urutan</label><select id="jModeLock"><option value="true">Mode Lock (Berurutan)</option><option value="false">Mode Bebas</option></select></div>
@@ -305,13 +289,14 @@
         </div>
         <div class="flex"><button class="secondary" onclick="requestBrowserNotifPermission()">Aktifkan Notif HP/Browser</button></div>
       </div>
+      
       <div style="margin-top:12px;">
         <div id="muridProgressLabel" style="font-weight:600; font-size:0.9rem;">Progress: 0 / 0 Hari</div>
         <div class="progress-wrap"><div class="progress-bar" id="muridProgressBar"></div></div>
       </div>
       <div class="row" style="margin-top:10px;">
         <div><label>Jam Pengingat Belajar</label><input id="muridJamIngat" type="time" /></div>
-        <div><label>Status Notif</label><select id="muridNotifAktif"><option value="true">ON</option><option value="false">OFF</option></select></div>
+        <div><label>Status Notif Pengingat</label><select id="muridNotifAktif"><option value="true">ON (Aktif)</option><option value="false">OFF (Nonaktif)</option></select></div>
         <div style="display:flex; align-items:flex-end;"><button onclick="saveMuridReminderSetting()">Simpan Pengingat</button></div>
       </div>
     </div>
@@ -345,10 +330,11 @@
     </div>
   </div>
 
-  <!-- DASHBOARD ORANG TUA -->
+  <!-- DASHBOARD ORANG TUA (MODE PANTAU) -->
   <div id="ortuView" class="hidden">
     <div class="card">
       <h2>Pantauan Belajar Anak — Road to Top</h2>
+      <p class="text-muted">Mode pantau khusus Orang Tua.</p>
       <div id="ortuSummary"></div>
       <div id="ortuConnectBox" style="margin-top:12px;"></div>
     </div>
@@ -512,7 +498,9 @@
     const currentHm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     const todayDate = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
     const currentMinute = now.getMinutes();
-    if (currentHm >= reportHm && (currentMinute === 0 || currentMinute === 30)) {
+    
+    // Anti-spam: Hanya kirim antara jam laporan dan sebelum jam 23:00
+    if (currentHm >= reportHm && currentHm < '23:00' && (currentMinute === 0 || currentMinute === 30)) {
       const logKey = `${todayDate}_${currentHm}`; 
       if (appSettings.last_report_sent_at !== logKey) {
         await runTelegramCheckNow(false);
@@ -739,8 +727,6 @@
 
   async function deleteUser(userId, nama) {
     if (!confirm(`PERINGATAN: Yakin ingin menghapus akun ${nama} secara permanen?\n\nSemua data progres belajar dan tugasnya akan hilang.`)) return;
-    
-    // Hapus user
     const { error } = await sb.from('users').delete().eq('id', userId);
     if (error) {
        showToast('Gagal hapus: ' + error.message);
