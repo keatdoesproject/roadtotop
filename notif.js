@@ -1,10 +1,10 @@
-const { OAuth2Client } = require('google-auth-library');
+const { GoogleAuth } = require('google-auth-library');
 const SB_URL = process.env.SB_URL;
 const SB_KEY = process.env.SB_SERVICE_KEY;
 const PROJECT_ID = "road-to-top"; 
 
 if (!SB_URL || !SB_KEY) {
-  console.error("❌ ERROR: SB_URL atau SB_SERVICE_KEY belum diisi di GitHub Secrets!");
+  console.error("❌ ERROR: SB_URL atau SB_SERVICE_KEY belum diisi!");
   process.exit(1); 
 }
 
@@ -14,14 +14,7 @@ async function run() {
   console.log("Mulai mengecek murid...");
   console.log("Mencoba koneksi ke:", SB_URL);
 
-  // 1. Inisialisasi Google Auth
-  const oAuth2Client = new OAuth2Client({
-    clientEmail: serviceAccount.client_email,
-    privateKey: serviceAccount.private_key,
-    scopes: ['https://www.googleapis.com/auth/firebase.messaging'],
-  });
-
-  // 2. Ambil data murid dari Supabase
+  // 1. Ambil data murid dari Supabase
   const res = await fetch(`${SB_URL}/rest/v1/users?role=eq.murid&is_active=eq.true&select=*`, {
     headers: { 
       'apikey': SB_KEY, 
@@ -29,30 +22,26 @@ async function run() {
     }
   });
 
-  // --- PENGAMAN BARU: Cek Respon Supabase ---
   const responseText = await res.text();
-  
   if (!res.ok) {
       console.error("❌ Gagal mengambil data dari Supabase!");
-      console.error("Status Code:", res.status);
-      console.error("Pesan Error:", responseText);
+      console.error(responseText);
       return;
   }
 
-  let users;
-  try {
-      users = JSON.parse(responseText);
-  } catch (e) {
-      console.error("❌ Format respon bukan JSON. Pastikan SB_URL benar (contoh: https://xxxx.supabase.co)");
-      return;
-  }
-
+  const users = JSON.parse(responseText);
   if (!Array.isArray(users)) {
-      console.error("❌ Data yang diterima bukan daftar (array). Respon dari Supabase:", users);
+      console.error("❌ Data bukan array.");
       return;
   }
-  // ------------------------------------------
 
+  // 2. Siapkan Google Auth (Diperbaiki)
+  const auth = new GoogleAuth({
+    credentials: serviceAccount,
+    scopes: ['https://www.googleapis.com/auth/firebase.messaging']
+  });
+  
+  const client = await auth.getClient();
   const now = new Date();
 
   for (const u of users) {
@@ -79,13 +68,13 @@ async function run() {
           },
           webpush: {
             fcmOptions: {
-              link: "https://keatdoesproject.github.io/roadtotop/" 
+              link: "https://keatdoesproject.github.io/roadtotop/" // Pastikan link ini benar
             }
           }
         }
       };
 
-      const fcmRes = await oAuth2Client.request({
+      await client.request({
         url: `https://fcm.googleapis.com/v1/projects/${PROJECT_ID}/messages:send`,
         method: 'POST',
         data: payload
@@ -93,7 +82,7 @@ async function run() {
 
       console.log(`[SUKSES] Notif terkirim ke ${u.nama}`);
     } catch (error) {
-      console.error(`[GAGAL] Notif ke ${u.nama}:`, error.message);
+      console.error(`[GAGAL] Notif ke ${u.nama}:`, error.response ? error.response.data : error.message);
     }
   }
 }
