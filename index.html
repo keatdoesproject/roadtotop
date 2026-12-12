@@ -19,38 +19,70 @@
   <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js"></script>
 
   <style>
-    :root { --primary: #2563eb; --primary-dark: #1d4ed8; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --success: #16a34a; --danger: #dc2626; --warning: #d97706; --border: #e2e8f0; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    :root { 
+      --primary: #2563eb; --primary-dark: #1d4ed8; 
+      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; 
+      --muted: #64748b; --success: #16a34a; --danger: #dc2626; 
+      --warning: #d97706; --border: #e2e8f0;
+      --input-bg: #ffffff;
+      --item-bg: #f8fafc;
+      --text-on-primary: #ffffff;
+    }
+
+    body.dark-mode {
+      --bg: #0f172a; --card: #1e293b; --text: #f8fafc; 
+      --muted: #94a3b8; --border: #334155;
+      --input-bg: #0f172a;
+      --item-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; transition: background-color 0.2s, color 0.2s; }
     body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
     .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    
     .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .brand { font-weight: 800; font-size: 1.1rem; color: var(--primary); }
+    
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
     h1, h2, h3 { margin-top: 0; }
     label { display: block; font-size: 0.88rem; font-weight: 600; margin: 10px 0 4px; }
-    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #fff; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: var(--input-bg); color: var(--text); }
     textarea { min-height: 110px; }
-    button { background: var(--primary); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.92rem; }
+    
+    button { background: var(--primary); color: var(--text-on-primary); border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.92rem; }
     button:hover { background: var(--primary-dark); }
-    button.secondary { background: #e2e8f0; color: var(--text); }
-    button.secondary:hover { background: #cbd5e1; }
-    button.success { background: var(--success); }
-    button.danger { background: var(--danger); }
-    button.warning { background: var(--warning); }
+    button.secondary { background: var(--border); color: var(--text); }
+    button.secondary:hover { opacity: 0.8; }
+    button.success { background: var(--success); color: white; }
+    button.danger { background: var(--danger); color: white; }
+    button.warning { background: var(--warning); color: white; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
+    
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #dbeafe; color: var(--primary-dark); }
-    .badge.green { background: #dcfce7; color: #166534; } .badge.red { background: #fee2e2; color: #991b1b; } .badge.amber { background: #fef3c7; color: #92400e; }
-    .progress-wrap { background: #e2e8f0; border-radius: 999px; height: 12px; overflow: hidden; margin: 8px 0; }
+    
+    .badge.green { background: #dcfce7; color: #166534; } 
+    .badge.red { background: #fee2e2; color: #991b1b; } 
+    .badge.amber { background: #fef3c7; color: #92400e; }
+    
+    .progress-wrap { background: var(--border); border-radius: 999px; height: 12px; overflow: hidden; margin: 8px 0; }
     .progress-bar { background: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); color: var(--text); }
     .hidden { display: none !important; }
-    .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 10px; z-index: 99; max-width: 340px; font-size: 0.9rem; }
-    .quiz-option { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
-    .quiz-option:hover { background: #f8fafc; }
-    .day-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 10px; z-index: 9999; max-width: 340px; font-size: 0.9rem; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    
+    .quiz-option { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; background: var(--card); color: var(--text); }
+    .quiz-option:hover { background: var(--bg); }
+    .day-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--card); }
+    
+    .bg-item { background: var(--item-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border); }
+    .text-muted { color: var(--muted); }
+    
+    /* Dark Mode Toggle Button */
+    #btnDarkMode { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 8px; border-radius: 8px; cursor: pointer; font-size: 1.2rem; }
+    #btnDarkMode:hover { background: var(--bg); }
   </style>
 </head>
 <body>
@@ -58,6 +90,7 @@
 <div class="topbar">
   <div class="brand" id="appTitle">Road to Top</div>
   <div class="flex" id="topActions">
+    <button id="btnDarkMode" onclick="toggleDarkMode()">🌙</button>
     <button class="secondary" id="btnInstallPwa" style="display:none;" onclick="installPWA()">Install App</button>
     <button class="danger hidden" id="btnLogout" onclick="logout()">Keluar</button>
   </div>
@@ -93,7 +126,7 @@
         <div><h2>Dashboard Admin — Road to Top</h2><span class="badge green">Role: Admin</span></div>
         <div class="flex">
           <button id="btnToggleAutoReport" class="success" onclick="toggleAutoReport()">Laporan Otomatis: ON</button>
-          <button class="warning" onclick="runTelegramCheckNow(true)">Kirim Rekap Telegram Sekarang</button>
+          <button class="warning" onclick="runTelegramCheckNow(true)">Kirim Rekap Telegram</button>
         </div>
       </div>
     </div>
@@ -116,7 +149,7 @@
     <!-- KELOLA KELAS -->
     <div class="card">
       <h3>Kelola Daftar Kelas</h3>
-      <p style="color:var(--muted); font-size:0.9rem;">Tambahkan kelas baru di sini, maka pilihan kelas di form murid & modul akan otomatis bertambah.</p>
+      <p class="text-muted" style="font-size:0.9rem;">Tambahkan kelas baru, maka dropdown di form murid & modul akan otomatis bertambah.</p>
       <div class="row">
         <div>
           <label>Nama Kelas Baru</label>
@@ -222,7 +255,7 @@
     <!-- UPLOAD MATERI & PASTE JSON SOAL -->
     <div class="card">
       <h3>Buat Materi Baru (Bahan Bacaan + Soal)</h3>
-      <p style="color:var(--muted); font-size:0.9rem;">Upload file PDF/TXT sebagai bahan bacaan murid, lalu paste JSON soal dari AI.</p>
+      <p class="text-muted" style="font-size:0.9rem;">Upload file PDF/TXT sebagai bahan bacaan murid, lalu paste JSON soal dari AI.</p>
       
       <div class="row">
         <div><label>Judul Modul</label><input id="jKelas" placeholder="Cth: Aljabar Dasar" /></div>
@@ -245,7 +278,7 @@
         <div><label>KKM</label><input id="jKkm" type="number" value="70" /></div>
       </div>
 
-      <div class="row" style="margin-top:15px; padding:15px; background:#f8fafc; border-radius:8px;">
+      <div class="row bg-item" style="margin-top:15px;">
         <div style="grid-column: 1 / -1;">
           <label>1. Upload Bahan Bacaan (PDF / TXT)</label>
           <input id="materiFile" type="file" accept=".pdf,.txt" onchange="extractFileText(this)" />
@@ -256,7 +289,7 @@
         </div>
       </div>
 
-      <div style="margin-top:15px; padding:15px; background:#f8fafc; border-radius:8px;">
+      <div class="bg-item" style="margin-top:15px;">
         <label>2. Paste JSON Soal (Dari AI)</label>
         <textarea id="jsonInput" style="min-height:200px; font-family:monospace;" placeholder='{ "days": [ { "judul_hari": "Hari 1", "quiz": [...] } ] }'></textarea>
       </div>
@@ -316,7 +349,7 @@
     <div class="card hidden" id="lessonWorkspace">
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:12px;">← Kembali ke Daftar Hari</button>
       <h2 id="wsTitle">Hari ke-1</h2>
-      <div id="wsMateri" style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid var(--border); white-space:pre-line; max-height:500px; overflow-y:auto; font-size: 0.95rem;"></div>
+      <div id="wsMateri" class="bg-item" style="white-space:pre-line; max-height:500px; overflow-y:auto; font-size: 0.95rem;"></div>
       <div style="margin-top:14px;"><button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz</button></div>
       <div id="wsQuizArea" class="hidden" style="margin-top:20px; border-top:2px solid var(--border); padding-top:16px;">
         <h3>Quiz Harian</h3>
@@ -334,7 +367,7 @@
   <div id="ortuView" class="hidden">
     <div class="card">
       <h2>Pantauan Belajar Anak — Road to Top</h2>
-      <p style="color:var(--muted);">Mode pantau khusus Orang Tua.</p>
+      <p class="text-muted">Mode pantau khusus Orang Tua.</p>
       <div id="ortuSummary"></div>
       <div id="ortuConnectBox" style="margin-top:12px;"></div>
     </div>
@@ -347,7 +380,7 @@
   </div>
 </div>
 
-  <!-- MODAL EDIT MURID -->
+<!-- MODAL EDIT MURID -->
 <div id="modalEditUser" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; display:flex; align-items:center; justify-content:center; padding:20px;">
   <div class="card" style="max-width:500px; width:100%; max-height:90vh; overflow-y:auto;">
     <h3>Edit Data Murid</h3>
@@ -386,58 +419,58 @@
     </div>
   </div>
 </div>
-  
+
 <!-- MODAL PENGATURAN JADWAL -->
 <div id="modalJadwal" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; display:flex; align-items:center; justify-content:center; padding:20px;">
   <div class="card" style="max-width:600px; width:100%; max-height:90vh; overflow-y:auto;">
     <h3>Pilih Mode Belajar</h3>
-    <p style="font-size:0.9rem; color:var(--muted);">Pilih cara belajar yang paling cocok untukmu.</p>
+    <p class="text-muted" style="font-size:0.9rem;">Pilih cara belajar yang paling cocok untukmu.</p>
     
-    <div style="margin-bottom:15px; padding:10px; border:1px solid #cbd5e1; border-radius:8px;">
+    <div class="bg-item" style="margin-bottom:15px;">
       <label style="font-weight:bold; display:flex; align-items:center; gap:8px; cursor:pointer;">
         <input type="radio" name="modeBelajar" value="B" onchange="toggleJadwalInput()" style="width:auto;" />
         <span>Mode B: Semua Mapel Tiap Hari</span>
       </label>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:5px; margin-left:24px;">Belajar semua pelajaran sedikit-sedikit setiap hari.</p>
+      <p class="text-muted" style="font-size:0.8rem; margin-top:5px; margin-left:24px;">Belajar semua pelajaran sedikit-sedikit setiap hari.</p>
     </div>
 
-    <div style="margin-bottom:15px; padding:10px; border:1px solid #cbd5e1; border-radius:8px;">
+    <div class="bg-item" style="margin-bottom:15px;">
       <label style="font-weight:bold; display:flex; align-items:center; gap:8px; cursor:pointer;">
         <input type="radio" name="modeBelajar" value="A" onchange="toggleJadwalInput()" style="width:auto;" />
         <span>Mode A: Jadwal Mandiri</span>
       </label>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:5px; margin-left:24px;">Tentukan mapel apa yang ingin dipelajari setiap harinya.</p>
+      <p class="text-muted" style="font-size:0.8rem; margin-top:5px; margin-left:24px;">Tentukan mapel apa yang ingin dipelajari setiap harinya.</p>
       
       <div id="inputJadwalHarian" class="hidden" style="margin-top:10px; font-size:0.9rem;">
         <p style="font-size:0.8rem; color:#dc2626; font-weight:bold; margin-bottom:8px;">
           *Tahan tombol CTRL (di Laptop) atau pencet lama (di HP) untuk memilih lebih dari 1 mapel.
         </p>
         
-        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+        <div class="bg-item" style="margin-bottom:10px;">
           <label style="margin:0 0 5px 0;">Senin:</label>
           <select id="jadwal_Senin" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+        <div class="bg-item" style="margin-bottom:10px;">
           <label style="margin:0 0 5px 0;">Selasa:</label>
           <select id="jadwal_Selasa" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+        <div class="bg-item" style="margin-bottom:10px;">
           <label style="margin:0 0 5px 0;">Rabu:</label>
           <select id="jadwal_Rabu" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+        <div class="bg-item" style="margin-bottom:10px;">
           <label style="margin:0 0 5px 0;">Kamis:</label>
           <select id="jadwal_Kamis" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+        <div class="bg-item" style="margin-bottom:10px;">
           <label style="margin:0 0 5px 0;">Jumat:</label>
           <select id="jadwal_Jumat" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+        <div class="bg-item" style="margin-bottom:10px;">
           <label style="margin:0 0 5px 0;">Sabtu:</label>
           <select id="jadwal_Sabtu" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
-        <div style="margin-bottom:10px; padding:10px; background:#f1f5f9; border-radius:6px;">
+        <div class="bg-item" style="margin-bottom:10px;">
           <label style="margin:0 0 5px 0;">Minggu:</label>
           <select id="jadwal_Minggu" class="multi-mapel" multiple style="width:100%; height:80px;"></select>
         </div>
@@ -458,7 +491,7 @@
   let currentUser = null;
   let appSettings = { nama_app: 'Road to Top', jam_laporan_admin: '21:00:00', admin_chat_id: '', telegram_bot_token: '', bot_username: '', last_report_sent_at: null, laporan_otomatis_aktif: true };
   let allUsers = []; let allCourses = []; let currentLessons = []; let myProgress = [];
-  let allClasses = []; // Menyimpan daftar kelas
+  let allClasses = []; 
   let activeLesson = null; let sudahPahamState = false; let lulusQuizState = false; let lastQuizScore = null;
   let deferredPrompt = null;
   let currentPdfUrl = null;
@@ -477,6 +510,23 @@
 
   firebase.initializeApp(firebaseConfig);
   const messaging = firebase.messaging();
+
+  // --- DARK MODE TOGGLE ---
+  function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    localStorage.setItem('rtt_dark_mode', isDark ? 'true' : 'false');
+    document.getElementById('btnDarkMode').textContent = isDark ? '☀️' : '🌙';
+  }
+
+  // Cek tema saat aplikasi dimuat
+  if (localStorage.getItem('rtt_dark_mode') === 'true') {
+    document.body.classList.add('dark-mode');
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('btnDarkMode');
+      if(btn) btn.textContent = '☀️';
+    });
+  }
 
   function showToast(msg, duration = 3500) {
     const box = document.getElementById('toastBox');
@@ -597,7 +647,7 @@
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
     
-    await fetchClasses(); // Ambil data kelas
+    await fetchClasses();
     await refreshUsersTable(); 
     await refreshAdminCourses(); 
     await refreshAdminAssignments();
@@ -647,7 +697,6 @@
     const jTargetKelas = document.getElementById('jTargetKelas');
     const tKelas = document.getElementById('tKelas');
 
-    // Simpan value yang sedang dipilih (jika ada)
     const currM = mKelas.value;
     const currJ = jTargetKelas.value;
     const currT = tKelas.value;
@@ -662,7 +711,6 @@
       tKelas.innerHTML += `<option value="${c.nama_kelas}">${c.nama_kelas}</option>`;
     });
 
-    // Kembalikan value jika masih ada
     if (currM) mKelas.value = currM;
     if (currJ) jTargetKelas.value = currJ;
     if (currT) tKelas.value = currT;
@@ -672,7 +720,7 @@
     const container = document.getElementById('daftarKelasContainer');
     container.innerHTML = '';
     if (allClasses.length === 0) {
-      container.innerHTML = '<p style="color:var(--muted); font-size:0.9rem;">Belum ada kelas.</p>';
+      container.innerHTML = '<p class="text-muted" style="font-size:0.9rem;">Belum ada kelas.</p>';
       return;
     }
     allClasses.forEach(c => {
@@ -791,17 +839,47 @@
     await refreshUsersTable();
   }
 
-  async function editUser(userId) {
-    const user = allUsers.find(u => u.id === userId); if (!user) return;
-    const newNama = prompt("Nama Murid:", user.nama); if (newNama === null) return;
-    const newKelas = prompt("Kelas:", user.kelas || ""); if (newKelas === null) return;
-    const newUsername = prompt("Username:", user.username); if (newUsername === null) return;
-    const newLoginKey = prompt("Key Login:", user.login_key); if (newLoginKey === null) return;
-    const newJamIngat = prompt("Jam Pengingat (HH:MM):", (user.jam_pengingat || '19:00:00').slice(0,5)); if (newJamIngat === null) return;
-    if (!confirm(`Simpan perubahan untuk ${user.nama}?`)) return;
-    const { error } = await sb.from('users').update({ nama: newNama, kelas: newKelas, username: newUsername, login_key: newLoginKey, jam_pengingat: newJamIngat + ':00' }).eq('id', userId);
+  // --- FUNGSI EDIT USER MODAL ---
+  function editUser(userId) {
+    const user = allUsers.find(u => u.id === userId); 
+    if (!user) return;
+
+    document.getElementById('editUserId').value = user.id;
+    document.getElementById('editNama').value = user.nama;
+    document.getElementById('editUsername').value = user.username;
+    document.getElementById('editKey').value = user.login_key;
+    document.getElementById('editJamIngat').value = (user.jam_pengingat || '19:00:00').slice(0, 5);
+
+    const selKelas = document.getElementById('editKelas');
+    selKelas.innerHTML = '';
+    allClasses.forEach(c => {
+      const isSelected = (c.nama_kelas === user.kelas) ? 'selected' : '';
+      selKelas.innerHTML += `<option value="${c.nama_kelas}" ${isSelected}>${c.nama_kelas}</option>`;
+    });
+
+    document.getElementById('modalEditUser').classList.remove('hidden');
+  }
+
+  async function simpanEditUser() {
+    const userId = document.getElementById('editUserId').value;
+    const newNama = document.getElementById('editNama').value.trim();
+    const newUsername = document.getElementById('editUsername').value.trim();
+    const newLoginKey = document.getElementById('editKey').value.trim();
+    const newKelas = document.getElementById('editKelas').value;
+    const newJamIngat = document.getElementById('editJamIngat').value + ':00';
+
+    if (!newNama || !newUsername || !newLoginKey || !newKelas) {
+      return showToast('Semua kolom wajib diisi!');
+    }
+
+    const { error } = await sb.from('users').update({ 
+      nama: newNama, username: newUsername, login_key: newLoginKey, kelas: newKelas, jam_pengingat: newJamIngat 
+    }).eq('id', userId);
+
     if (error) return showToast('Gagal update: ' + error.message);
-    showToast('Data diperbarui!'); await refreshUsersTable();
+    showToast('Data murid diperbarui!'); 
+    document.getElementById('modalEditUser').classList.add('hidden');
+    await refreshUsersTable();
   }
 
   // --- FUNGSI MAPEL DINAMIS ---
@@ -809,7 +887,6 @@
     const kelas = document.getElementById('jTargetKelas').value;
     const mapelSelect = document.getElementById('jMapel');
     
-    // List mapel bawaan
     const mapelData = {
       "Kelas 9": [
         "Pendidikan Jasmani, Olahraga, dan Kesehatan", "Seni Budaya", "Biologi", "Bahasa Inggris", "Matematika", 
@@ -823,18 +900,13 @@
         "Ilmu Pengetahuan Alam", "Science"
       ]
     };
-    
-    // Mapel default jika kelas baru belum ada list mapelnya
     const defaultMapel = ["Matematika", "Bahasa Indonesia", "Bahasa Inggris", "IPA", "IPS", "Pendidikan Pancasila", "Seni Budaya"];
 
     mapelSelect.innerHTML = '';
     if (kelas) {
       const mapelList = mapelData[kelas] || defaultMapel;
       mapelList.forEach(mapel => {
-        const opt = document.createElement('option');
-        opt.value = mapel;
-        opt.textContent = mapel;
-        mapelSelect.appendChild(opt);
+        const opt = document.createElement('option'); opt.value = mapel; opt.textContent = mapel; mapelSelect.appendChild(opt);
       });
     } else {
       mapelSelect.innerHTML = '<option value="">-- Pilih Kelas Terlebih Dahulu --</option>';
@@ -847,8 +919,7 @@
     
     if (file.name.toLowerCase().endsWith('.txt')) { 
       document.getElementById('materiText').value = await file.text(); 
-      showToast('File TXT dimuat.'); 
-      return; 
+      showToast('File TXT dimuat.'); return; 
     }
     
     if (file.name.toLowerCase().endsWith('.pdf')) {
@@ -857,10 +928,7 @@
       const fileName = `${Date.now()}.${fileExt}`;
       const { data, error } = await sb.storage.from('materi_pdf').upload(fileName, file);
       
-      if (error) {
-        showToast('Gagal upload PDF: ' + error.message, 5000);
-        return;
-      }
+      if (error) { showToast('Gagal upload PDF: ' + error.message, 5000); return; }
       
       const { data: urlData } = sb.storage.from('materi_pdf').getPublicUrl(fileName);
       currentPdfUrl = urlData.publicUrl;
@@ -876,9 +944,7 @@
         }
         document.getElementById('materiText').value = fullText.trim();
         showToast(`PDF di-upload & teks dibaca (${pdf.numPages} halaman).`);
-      } catch (err) { 
-        showToast('PDF terupload, tapi gagal membaca teks: ' + err.message, 5000); 
-      }
+      } catch (err) { showToast('PDF terupload, tapi gagal membaca teks: ' + err.message, 5000); }
     }
   }
 
@@ -899,22 +965,13 @@
       if (!Array.isArray(parsed.days) || parsed.days.length === 0) throw new Error('Format JSON salah. Harus ada array "days".');
 
       const { data: course, error: cErr } = await sb.from('courses').insert({ 
-        judul: jKelas, 
-        mapel: jMapel,
-        kelas: targetKelas, 
-        total_hari: parsed.days.length, 
-        mode_lock: modeLock, 
-        kkm, 
-        is_published: false 
+        judul: jKelas, mapel: jMapel, kelas: targetKelas, total_hari: parsed.days.length, mode_lock: modeLock, kkm, is_published: false 
       }).select().single();
       if (cErr) throw cErr;
 
       const rowsToInsert = parsed.days.map((d, idx) => ({
         course_id: course.id, hari_ke: d.hari_ke || idx + 1, judul_hari: d.judul_hari || `Hari ke-${idx + 1}`,
-        ringkasan_materi: d.ringkasan_materi || '', 
-        materi_lengkap: materiText, 
-        pdf_url: currentPdfUrl,
-        quiz_json: d.quiz || []
+        ringkasan_materi: d.ringkasan_materi || '', materi_lengkap: materiText, pdf_url: currentPdfUrl, quiz_json: d.quiz || []
       }));
 
       const { error: lErr } = await sb.from('daily_lessons').insert(rowsToInsert);
@@ -922,8 +979,7 @@
 
       showToast('Materi & Soal disimpan!');
       document.getElementById('jsonInput').value = ''; document.getElementById('materiText').value = ''; document.getElementById('jKelas').value = '';
-      currentPdfUrl = null;
-      await refreshAdminCourses(course.id);
+      currentPdfUrl = null; await refreshAdminCourses(course.id);
     } catch (err) { showToast('Gagal: ' + err.message, 6000); }
   }
 
@@ -949,7 +1005,7 @@
     const { data } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
     currentLessons = data || [];
     currentLessons.forEach(lesson => {
-      const div = document.createElement('div'); div.className = 'card'; div.style.background = '#f8fafc';
+      const div = document.createElement('div'); div.className = 'card'; div.style.background = 'var(--item-bg)';
       div.innerHTML = `<label>Hari ke-${lesson.hari_ke} - Judul</label><input id="editJudul_${lesson.id}" value="${lesson.judul_hari.replace(/"/g, '&quot;')}" /><label>Ringkasan</label><textarea id="editMateri_${lesson.id}">${lesson.ringkasan_materi}</textarea><div class="flex" style="margin-top:8px;"><button onclick="saveLessonEdit('${lesson.id}')">Simpan</button><button class="danger" onclick="deleteLesson('${lesson.id}')">Hapus</button></div>`;
       listEl.appendChild(div);
     });
@@ -1035,7 +1091,6 @@
     const scores = myProgress.map(p => p.skor_quiz).filter(s => s !== null && s !== undefined);
     document.getElementById('muridLastScoreBadge').textContent = `Nilai Quiz Terakhir: ${scores.length ? scores[scores.length - 1] : '-'}`;
 
-    // --- LOGIKA MENENTUKAN MAPEL (MODE A & MODE B) ---
     let allLessonsRaw = [];
     for (const c of allCourses) {
       const { data: lessons } = await sb.from('daily_lessons').select('*').eq('course_id', c.id).order('hari_ke');
@@ -1051,13 +1106,11 @@
 
       if (jadwalHariIni && jadwalHariIni.trim() !== '') {
         const mapelArray = jadwalHariIni.split(',').map(s => s.trim().toLowerCase());
-        
         lessonsToRender = unfinishedLessons.filter(l => {
           const courseInfo = allCourses.find(c => c.id === l.course_id);
           const mapelKursus = (courseInfo?.mapel || '').toLowerCase();
           return mapelArray.includes(mapelKursus) || !mapelArray.includes(mapelKursus); 
         });
-        
         const tertundaCount = unfinishedLessons.filter(l => {
            const courseInfo = allCourses.find(c => c.id === l.course_id);
            const mapelKursus = (courseInfo?.mapel || '').toLowerCase();
@@ -1098,7 +1151,7 @@
     const { data: subs } = await sb.from('assignment_submissions').select('*').eq('user_id', currentUser.id);
 
     const filtered = (tasks || []).filter(t => !t.kelas || !currentUser.kelas || t.kelas.toLowerCase() === currentUser.kelas.toLowerCase());
-    if (filtered.length === 0) { container.innerHTML = '<p style="color:var(--muted);">Belum ada tugas saat ini.</p>'; return; }
+    if (filtered.length === 0) { container.innerHTML = '<p class="text-muted">Belum ada tugas saat ini.</p>'; return; }
 
     filtered.forEach(t => {
       const done = (subs || []).some(s => s.assignment_id === t.id && s.selesai);
@@ -1162,7 +1215,7 @@
     const selectedCourseId = document.getElementById('muridCourseSelect').value;
     let lessonsToRender = currentLessons.filter(l => l.course_id === selectedCourseId);
 
-    if (lessonsToRender.length === 0) { container.innerHTML = '<p style="color:var(--muted);">Belum ada materi tertunda di modul ini.</p>'; return; }
+    if (lessonsToRender.length === 0) { container.innerHTML = '<p class="text-muted">Belum ada materi tertunda di modul ini.</p>'; return; }
 
     const completedCount = lessonsToRender.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
     const pct = lessonsToRender.length ? Math.round((completedCount / lessonsToRender.length) * 100) : 0;
@@ -1196,7 +1249,7 @@
     
     const urlRegex = /(https?:\/\/[^\s]+)/g;
     formattedText = formattedText.replace(urlRegex, (url) => {
-      return `<a href="${url}" target="_blank" style="color: #2563eb; text-decoration: underline; word-break: break-all;">${url}</a>`;
+      return `<a href="${url}" target="_blank" style="color: var(--primary); text-decoration: underline; word-break: break-all;">${url}</a>`;
     });
 
     const ytRegex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/g;
@@ -1279,7 +1332,7 @@
       }
 
       if (isCorrect) benar++;
-      reviewHtml += `<div style="padding:8px; border-radius:8px; margin-bottom:8px; background:${isCorrect ? '#dcfce7' : '#fee2e2'};"><strong>Soal ${idx + 1}: ${isCorrect ? 'Benar' : 'Salah'}</strong> (Jawabanmu: ${jawabanMurid || '-'} | Kunci: ${q.jawaban})<br><small>Pembahasan: ${q.pembahasan || '-'}</small></div>`;
+      reviewHtml += `<div style="padding:8px; border-radius:8px; margin-bottom:8px; background:${isCorrect ? '#dcfce7' : '#fee2e2'}; color: #000;"><strong>Soal ${idx + 1}: ${isCorrect ? 'Benar' : 'Salah'}</strong> (Jawabanmu: ${jawabanMurid || '-'} | Kunci: ${q.jawaban})<br><small>Pembahasan: ${q.pembahasan || '-'}</small></div>`;
     });
 
     const skor = Math.round((benar / quizList.length) * 100);
