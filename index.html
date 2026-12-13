@@ -68,6 +68,7 @@
     .badge.green { background: #dcfce7; color: #166534; }
     .badge.red { background: #fee2e2; color: #991b1b; }
     .badge.amber { background: #fef3c7; color: #92400e; }
+    .badge.blue { background: #dbeafe; color: #1e40af; }
 
     .progress-wrap { background: var(--border); border-radius: 999px; height: 14px; overflow: hidden; margin: 10px 0; }
     .progress-bar { background: linear-gradient(90deg, #3b82f6, #2563eb); height: 100%; width: 0%; border-radius: 999px; }
@@ -222,6 +223,13 @@
       </div>
     </div>
 
+    <!-- PANEL ACC OFFLINE -->
+    <div class="card" style="border: 2px solid var(--warning);">
+      <h3 style="color: var(--warning);">⏳ Pengecekan Tugas Offline (Menunggu ACC)</h3>
+      <p class="text-muted" style="font-size:0.9rem;">Murid-murid ini mencetak kuis dan mengerjakannya di kertas. Mohon periksa lembar jawaban mereka, lalu klik "Luluskan".</p>
+      <div id="adminAccOfflineList" style="margin-top:14px;"></div>
+    </div>
+
     <div class="card">
       <h3>Pengaturan Global</h3>
       <div class="row">
@@ -232,13 +240,6 @@
       <div class="row">
         <div><label>Telegram Bot Token</label><input id="setBotToken" type="password" /></div>
         <div><label>Username Bot Telegram</label><input id="setBotUsername" /></div>
-      </div>
-      <div class="bg-item" style="margin-top:15px;">
-        <label>Tujuan Laporan</label>
-        <div class="flex">
-          <label><input type="checkbox" id="setLaporanAdmin" /> Admin</label>
-          <label><input type="checkbox" id="setLaporanOrtu" /> Ortu</label>
-        </div>
       </div>
       <div style="margin-top:16px;"><button onclick="saveAppSettings()">Simpan</button></div>
     </div>
@@ -370,7 +371,12 @@
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:16px;">← Kembali</button>
       <h2 id="wsTitle">Hari ke-1</h2>
       <div id="wsMateri" class="bg-item" style="white-space:pre-line; max-height:500px; overflow-y:auto;"></div>
-      <div style="margin-top:20px;"><button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz</button></div>
+      
+      <div class="flex" style="margin-top:20px;">
+        <button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz Online</button>
+        <button id="btnCetakOffline" class="warning" onclick="cetakKuisMurid()">🖨️ Cetak Kuis (Offline)</button>
+      </div>
+
       <div id="wsQuizArea" class="hidden" style="margin-top:24px; border-top:2px solid var(--border); padding-top:20px;">
         <h3>Quiz Harian</h3>
         <div id="wsQuizQuestions"></div>
@@ -802,13 +808,57 @@
     document.getElementById('setAdminChatId').value = appSettings.admin_chat_id || '';
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
-    document.getElementById('setLaporanAdmin').checked = appSettings.laporan_admin_aktif !== false;
-    document.getElementById('setLaporanOrtu').checked = appSettings.laporan_ortu_aktif !== false;
-
+    
     await fetchClasses();
     await refreshUsersTable();
     await refreshAdminCourses();
     await refreshAdminAssignments();
+    await loadTugasOffline(); // Memuat daftar ACC offline
+  }
+
+  async function loadTugasOffline() {
+    const container = document.getElementById('adminAccOfflineList');
+    container.innerHTML = 'Loading...';
+    
+    // Ambil progres yang status_offline = pending
+    const { data: prog } = await sb.from('student_progress')
+      .select('id, user_id, lesson_id, status_offline, users(nama, kelas), daily_lessons(judul_hari)')
+      .eq('status_offline', 'pending');
+      
+    if (!prog || prog.length === 0) {
+      container.innerHTML = '<p class="text-muted">Tidak ada tugas offline yang menunggu ACC.</p>';
+      return;
+    }
+
+    container.innerHTML = '';
+    prog.forEach(p => {
+      container.innerHTML += `
+        <div class="day-item" style="border-left: 4px solid var(--warning);">
+          <div>
+            <strong>${p.users?.nama} (${p.users?.kelas})</strong><br>
+            <small>${p.daily_lessons?.judul_hari || 'Bab Materi'}</small>
+          </div>
+          <div>
+            <button class="success" onclick="accOffline('${p.id}')">✅ ACC / Luluskan</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  async function accOffline(progressId) {
+    if(!confirm('Yakin murid ini sudah mengumpulkan dan jawabannya benar? Centang lulus?')) return;
+    
+    const { error } = await sb.from('student_progress').update({
+      lulus: true,
+      status_offline: 'approved',
+      skor_quiz: 100, // Anggap 100 atau nilai manual
+      completed_at: new Date().toISOString()
+    }).eq('id', progressId);
+
+    if (error) return showToast('Gagal ACC: ' + error.message);
+    showToast('Tugas berhasil di-ACC!');
+    await loadTugasOffline();
   }
 
   async function saveAppSettings() {
@@ -818,9 +868,7 @@
       jam_laporan_admin: document.getElementById('setJamLaporan').value + ':00',
       admin_chat_id: document.getElementById('setAdminChatId').value.trim(),
       telegram_bot_token: document.getElementById('setBotToken').value.trim(),
-      bot_username: document.getElementById('setBotUsername').value.trim().replace(/^@/, ''),
-      laporan_admin_aktif: document.getElementById('setLaporanAdmin').checked,
-      laporan_ortu_aktif: document.getElementById('setLaporanOrtu').checked
+      bot_username: document.getElementById('setBotUsername').value.trim().replace(/^@/, '')
     };
     const { error } = await sb.from('app_settings').upsert(payload);
     if (error) return showToast('Gagal simpan: ' + error.message);
@@ -1112,53 +1160,8 @@
           <textarea id="editMat_${l.id}">${l.ringkasan_materi}</textarea>
           <div class="flex" style="margin-top:5px;">
             <button onclick="saveLessonEdit('${l.id}')">Simpan</button>
-            <button class="secondary" onclick="cetakKuis('${l.id}')">🖨️ Cetak Kuis</button>
           </div>
         </div>`;
-    });
-  }
-
-  function cetakKuis(lessonId) {
-    const { data: lesson } = { data: currentLessons.find(l => l.id === lessonId) };
-    // Kita perlu fetch karena currentLessons mungkin kosong di admin
-    sb.from('daily_lessons').select('*').eq('id', lessonId).single().then(({data: l}) => {
-      if (!l || !l.quiz_json || l.quiz_json.length === 0) return showToast('Tidak ada soal quiz untuk dicetak.');
-      let htmlContent = `
-        <html>
-        <head>
-          <title>Quiz - ${l.judul_hari}</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #000; }
-            h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; }
-            .question { margin-bottom: 25px; page-break-inside: avoid; }
-            .options { margin-left: 20px; margin-top: 10px; }
-            .option { margin-bottom: 5px; }
-            .essay-line { border-bottom: 1px solid #000; width: 100%; height: 30px; margin-top: 10px; }
-          </style>
-        </head>
-        <body>
-          <h1>Quiz: ${l.judul_hari}</h1>
-          <p><strong>Nama:</strong> _______________________________ <strong>Kelas:</strong> ___________ <strong>Tanggal:</strong> ___________</p>
-          <hr>
-      `;
-      l.quiz_json.forEach((q, i) => {
-        htmlContent += `<div class="question"><strong>${i + 1}. ${q.pertanyaan}</strong>`;
-        if (q.tipe === 'isian' || !q.opsi || q.opsi.length === 0) {
-          htmlContent += `<div class="essay-line"></div>`;
-        } else {
-          htmlContent += `<div class="options">`;
-          q.opsi.forEach((opt) => { htmlContent += `<div class="option">${opt}</div>`; });
-          htmlContent += `</div>`;
-        }
-        htmlContent += `</div>`;
-      });
-      htmlContent += `</body></html>`;
-      const printWindow = window.open('', '_blank');
-      printWindow.document.write(htmlContent);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
     });
   }
 
@@ -1266,12 +1269,13 @@
     }
 
     const totalLessons = allLessonsRaw.length;
-    const completedLessonsCount = allLessonsRaw.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
+    // Hitung progress termasuk yang pending offline
+    const completedLessonsCount = allLessonsRaw.filter(l => myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))).length;
     const pct = totalLessons > 0 ? Math.round((completedLessonsCount / totalLessons) * 100) : 0;
     document.getElementById('muridProgressLabel').textContent = `Progress: ${completedLessonsCount} / ${totalLessons} (${pct}%)`;
     document.getElementById('muridProgressBar').style.width = `${pct}%`;
 
-    const unfinished = allLessonsRaw.filter(l => !myProgress.some(p => p.lesson_id === l.id && p.lulus));
+    const unfinished = allLessonsRaw.filter(l => !myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending')));
     let lessonsToRender = unfinished;
 
     if (currentUser.mode_belajar === 'A' && currentUser.jadwal_mandiri && typeof currentUser.jadwal_mandiri === 'object') {
@@ -1302,11 +1306,9 @@
         const lessonsInCourse = groupedByCourse[courseId].sort((a, b) => a.hari_ke - b.hari_ke);
         const courseInfo = allCourses.find(c => c.id === courseId);
         
-        // Hitung berapa hari mapel ini dijadwalkan dalam seminggu
         const mapelName = (courseInfo?.mapel || '').toLowerCase();
         const frequency = allScheduledDays.filter(m => m === mapelName).length || 1;
         
-        // Bagi jumlah materi belum selesai dengan frekuensi
         const chunkSize = Math.ceil(lessonsInCourse.length / frequency);
         const chunkToLearnToday = lessonsInCourse.slice(0, chunkSize);
         
@@ -1385,7 +1387,20 @@
     lessons.forEach(l => {
       const p = myProgress.find(x => x.lesson_id === l.id);
       const isDone = !!(p && p.lulus);
-      container.innerHTML += `<div class="day-item"><div><strong>${l.judul_hari}</strong><br><small>Nilai: ${p?.skor_quiz ?? '-'}</small></div><div class="flex"><span class="badge ${isDone ? 'green' : 'amber'}">${isDone ? 'Selesai' : 'Belum'}</span><button onclick="openLesson('${l.id}')">${isDone ? 'Buka' : 'Mulai'}</button></div></div>`;
+      const isPending = !!(p && p.status_offline === 'pending');
+      
+      let badge = `<span class="badge amber">Belum</span>`;
+      let btn = `<button onclick="openLesson('${l.id}')">Mulai</button>`;
+      
+      if (isDone) {
+        badge = `<span class="badge green">Selesai</span>`;
+        btn = `<button onclick="openLesson('${l.id}')">Buka</button>`;
+      } else if (isPending) {
+        badge = `<span class="badge blue">Menunggu ACC</span>`;
+        btn = `<button disabled style="opacity:0.5">Terkunci</button>`;
+      }
+
+      container.innerHTML += `<div class="day-item"><div><strong>${l.judul_hari}</strong><br><small>Nilai: ${p?.skor_quiz ?? '-'}</small></div><div class="flex">${badge}${btn}</div></div>`;
     });
   }
 
@@ -1419,7 +1434,80 @@
   function markSudahPaham() {
     sudahPahamState = true;
     document.getElementById('wsQuizArea').classList.remove('hidden');
+    document.getElementById('btnCetakOffline').classList.add('hidden'); // Sembunyikan tombol cetak jika sudah mulai quiz online
     renderQuizQuestions();
+  }
+
+  // MURID: Fungsi Cetak Kuis
+  function cetakKuisMurid() {
+    if (!activeLesson || !activeLesson.quiz_json || activeLesson.quiz_json.length === 0) {
+      return showToast('Tidak ada soal untuk dicetak.');
+    }
+    let htmlContent = `
+      <html>
+      <head>
+        <title>Quiz - ${activeLesson.judul_hari}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #000; }
+          h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; }
+          .question { margin-bottom: 25px; page-break-inside: avoid; }
+          .options { margin-left: 20px; margin-top: 10px; }
+          .option { margin-bottom: 5px; }
+          .essay-line { border-bottom: 1px solid #000; width: 100%; height: 30px; margin-top: 10px; }
+        </style>
+      </head>
+      <body>
+        <h1>Quiz: ${activeLesson.judul_hari}</h1>
+        <p><strong>Nama:</strong> _______________________________ <strong>Kelas:</strong> ___________ <strong>Tanggal:</strong> ___________</p>
+        <hr>
+    `;
+    activeLesson.quiz_json.forEach((q, i) => {
+      htmlContent += `<div class="question"><strong>${i + 1}. ${q.pertanyaan}</strong>`;
+      if (q.tipe === 'isian' || !q.opsi || q.opsi.length === 0) {
+        htmlContent += `<div class="essay-line"></div>`;
+      } else {
+        htmlContent += `<div class="options">`;
+        q.opsi.forEach((opt) => { htmlContent += `<div class="option">${opt}</div>`; });
+        htmlContent += `</div>`;
+      }
+      htmlContent += `</div>`;
+    });
+    htmlContent += `</body></html>`;
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+    printWindow.close();
+
+    // Setelah print, tawarkan tombol "Sudah Dikerjakan Offline"
+    setTimeout(() => {
+      document.getElementById('btnCetakOffline').outerHTML = `<button class="success" onclick="kumpulkanOffline()">📤 Kumpulkan Jawaban Offline (Tunggu ACC)</button>`;
+    }, 1000);
+  }
+
+  // MURID: Fungsi Kirim Tugas Offline
+  async function kumpulkanOffline() {
+    if (!confirm('Pastikan kamu sudah mengerjakan kuis di kertas dan mengumpulkannya ke Admin. Status tugas ini akan menjadi "Menunggu ACC Admin".')) return;
+    
+    const today = new Date().toISOString();
+    if (activeLesson.is_combined) {
+      // Simpan per ID
+      for (const lId of activeLesson.combined_lesson_ids) {
+        await sb.from('student_progress').upsert({
+          user_id: currentUser.id, lesson_id: lId, sudah_paham: true, lulus: false, status_offline: 'pending', completed_at: today
+        }, { onConflict: 'user_id,lesson_id' });
+      }
+    } else {
+      await sb.from('student_progress').upsert({
+        user_id: currentUser.id, lesson_id: activeLesson.id, sudah_paham: true, lulus: false, status_offline: 'pending', completed_at: today
+      }, { onConflict: 'user_id,lesson_id' });
+    }
+    
+    showToast('Tugas terkirim! Tunggu ACC dari Admin ya.');
+    closeLessonWorkspace();
+    await openMuridDashboard();
   }
 
   function renderQuizQuestions() {
@@ -1463,20 +1551,16 @@
       if (q.tipe === 'isian' || !q.opsi) {
         const inp = document.getElementById(`ans_${i}`);
         ans = inp ? inp.value.trim() : '';
-        
-        // --- PERBAIKAN: TOLERAN TERHADAP TANDA BACA & SPASI ---
         const cleanAns = ans.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
         const cleanKunci = String(q.jawaban || '').toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
         ok = cleanAns === cleanKunci;
-        // -------------------------------------------------------
-        
       } else {
         const c = document.querySelector(`input[name="q_${i}"]:checked`);
         ans = c ? c.value : '';
         ok = ans.toUpperCase() === String(q.jawaban || '').toUpperCase();
       }
       if (ok) benar++;
-      review += `<div style="padding:10px; background:${ok ? '#dcfce7' : '#fee2e2'}; color:#000; margin-bottom:8px; border-radius:8px;"><strong>${i+1}. ${ok ? 'Benar' : 'Salah'}</strong> (Kunci: ${q.jawaban})<br><small>${q.pembahasan || ''}</small></div>`;
+      review += `<div style="padding:10px; background:${ok ? '#dcfce7' : '#fee2e2'}; color:#000; margin-bottom:8px; border-radius:8px;"><strong>${i+1}. ${ok ? 'Benar' : 'Salah'}</strong> (Kunci: ${q.jawaban})<br><small>${q.pembahasan || ''}</small></small></div>`;
     });
 
     const skor = Math.round((benar / list.length) * 100);
@@ -1492,27 +1576,15 @@
     if (!activeLesson || !lulusQuizState) return;
     
     if (activeLesson.is_combined) {
-      // Jika paket gabungan, tandai semua ID di dalamnya sebagai lulus
       const promises = activeLesson.combined_lesson_ids.map(lessonId => {
         return sb.from('student_progress').upsert({
-          user_id: currentUser.id,
-          lesson_id: lessonId,
-          sudah_paham: sudahPahamState,
-          skor_quiz: lastQuizScore,
-          lulus: true,
-          completed_at: new Date().toISOString()
+          user_id: currentUser.id, lesson_id: lessonId, sudah_paham: sudahPahamState, skor_quiz: lastQuizScore, lulus: true, status_offline: 'none', completed_at: new Date().toISOString()
         }, { onConflict: 'user_id,lesson_id' });
       });
       await Promise.all(promises);
     } else {
-      // Jika materi biasa
       await sb.from('student_progress').upsert({
-        user_id: currentUser.id,
-        lesson_id: activeLesson.id,
-        sudah_paham: sudahPahamState,
-        skor_quiz: lastQuizScore,
-        lulus: true,
-        completed_at: new Date().toISOString()
+        user_id: currentUser.id, lesson_id: activeLesson.id, sudah_paham: sudahPahamState, skor_quiz: lastQuizScore, lulus: true, status_offline: 'none', completed_at: new Date().toISOString()
       }, { onConflict: 'user_id,lesson_id' });
     }
 
@@ -1560,7 +1632,11 @@
     const tbody = document.getElementById('ortuProgressBody');
     tbody.innerHTML = '';
     (prog || []).forEach(p => {
-      tbody.innerHTML += `<tr><td>Bab ${p.daily_lessons?.hari_ke} - ${p.daily_lessons?.judul_hari || ''}</td><td>${p.skor_quiz}</td><td><span class="badge ${p.lulus ? 'green' : 'amber'}">${p.lulus ? 'Lulus' : 'Proses'}</span></td></tr>`;
+      let stat = '<span class="badge amber">Proses</span>';
+      if (p.lulus) stat = '<span class="badge green">Lulus</span>';
+      else if (p.status_offline === 'pending') stat = '<span class="badge blue">Menunggu ACC</span>';
+      
+      tbody.innerHTML += `<tr><td>Bab ${p.daily_lessons?.hari_ke} - ${p.daily_lessons?.judul_hari || ''}</td><td>${p.skor_quiz}</td><td>${stat}</td></tr>`;
     });
   }
 
