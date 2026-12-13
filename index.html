@@ -555,6 +555,7 @@
       <div id="adminAccOfflineList" style="margin-top:14px;"></div>
     </div>
 
+    <!-- PENGATURAN GLOBAL -->
     <div class="card">
       <h3>Pengaturan Global</h3>
       <div class="row">
@@ -566,6 +567,20 @@
         <div><label>Telegram Bot Token</label><input id="setBotToken" type="password" /></div>
         <div><label>Username Bot Telegram</label><input id="setBotUsername" /></div>
       </div>
+      
+      <!-- CHECKBOX LAPORAN (FIX BUG 1) -->
+      <div class="bg-item" style="margin-top:15px;">
+        <label style="font-weight:bold; margin-top:0;">Tujuan Laporan Otomatis</label>
+        <div class="flex" style="margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:5px; font-weight:normal; margin:0; cursor:pointer;">
+            <input type="checkbox" id="setLaporanAdmin" style="width:auto;" /> Kirim Laporan ke Admin
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; font-weight:normal; margin:0; cursor:pointer;">
+            <input type="checkbox" id="setLaporanOrtu" style="width:auto;" /> Kirim Laporan ke Ortu
+          </label>
+        </div>
+      </div>
+
       <div style="margin-top:16px;"><button onclick="saveAppSettings()">Simpan</button></div>
     </div>
 
@@ -686,7 +701,6 @@
       <div id="muridDaysContainer" style="margin-top:16px;"></div>
     </div>
 
-    <!-- WORKSPACE BELAJAR -->
     <div class="card hidden" id="lessonWorkspace">
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:16px;">← Kembali</button>
       <h2 id="wsTitle">Hari ke-1</h2>
@@ -710,7 +724,6 @@
       </div>
     </div>
 
-    <!-- SOAL PENGAYAAN -->
     <div class="card hidden" id="remedialWorkspace" style="border: 2px solid var(--success);">
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:16px;">← Kembali</button>
       <h2 style="color: var(--success);">🌟 Soal Pengayaan (Ulangan Akhir)</h2>
@@ -1156,6 +1169,8 @@
     document.getElementById('setAdminChatId').value = appSettings.admin_chat_id || '';
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
+    
+    // FIX: Set Checkbox State
     document.getElementById('setLaporanAdmin').checked = appSettings.laporan_admin_aktif !== false;
     document.getElementById('setLaporanOrtu').checked = appSettings.laporan_ortu_aktif !== false;
     
@@ -1208,6 +1223,7 @@
       admin_chat_id: document.getElementById('setAdminChatId').value.trim(), 
       telegram_bot_token: document.getElementById('setBotToken').value.trim(), 
       bot_username: document.getElementById('setBotUsername').value.trim().replace(/^@/, ''), 
+      // FIX: Read Checkbox State
       laporan_admin_aktif: document.getElementById('setLaporanAdmin').checked, 
       laporan_ortu_aktif: document.getElementById('setLaporanOrtu').checked 
     };
@@ -2018,7 +2034,7 @@
     }
   }
 
-  function submitRemedial() {
+  async function submitRemedial() {
     const list = activeLesson.quiz_json || [];
     let benar = 0;
     let review = '';
@@ -2041,8 +2057,31 @@
     });
     
     const skor = Math.round((benar / list.length) * 100);
-    document.getElementById('remedialResult').innerHTML = `<h3>Skor Pengayaan: ${skor}</h3>${review}`;
-    showToast('Pengayaan selesai!');
+    const kkm = allCourses.find(c => c.id === activeLesson.course_id)?.kkm || 70;
+    const lulus = skor >= kkm;
+
+    document.getElementById('remedialResult').innerHTML = `<h3>Skor Pengayaan: ${skor} (KKM: ${kkm})</h3>${review}`;
+    
+    if (lulus) {
+      // SIMPAN HASIL PENGAYAAN (FIX BUG 2)
+      const { error } = await sb.from('student_progress').upsert({
+        user_id: currentUser.id,
+        lesson_id: null, 
+        sudah_paham: true,
+        skor_quiz: skor,
+        lulus: true,
+        completed_at: new Date().toISOString()
+      }, { onConflict: 'user_id,lesson_id' });
+      
+      if (error) {
+        console.error("Gagal simpan pengayaan:", error);
+        showToast('Gagal menyimpan hasil. Coba lagi.');
+      } else {
+        showToast('Hebat! Kamu lulus soal pengayaan.');
+      }
+    } else {
+      showToast(`Skor ${skor} belum mencapai KKM (${kkm}). Coba lagi ya.`);
+    }
   }
 
   async function completeDayLesson() {
