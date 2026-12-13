@@ -472,7 +472,6 @@
         <div class="wizard-dot" id="dot3">3</div>
       </div>
 
-      <!-- STEP 1 -->
       <div class="wizard-step active" id="step1">
         <h2 style="text-align:center;">Pilih Mode Belajarmu</h2>
         <div class="card-choice" id="choiceModeB" onclick="selectMode('B')">
@@ -488,7 +487,6 @@
         </div>
       </div>
 
-      <!-- STEP 2 -->
       <div class="wizard-step" id="step2">
         <h2 style="text-align:center;">Atur Jadwal & Hari Libur</h2>
         <div class="bg-item" style="margin-bottom:20px;">
@@ -522,7 +520,6 @@
         </div>
       </div>
 
-      <!-- STEP 3 -->
       <div class="wizard-step" id="step3">
         <h2 style="text-align:center;">Persiapan Terakhir</h2>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
@@ -553,13 +550,11 @@
       </div>
     </div>
 
-    <!-- ACC OFFLINE -->
     <div class="card" style="border: 2px solid var(--warning);">
       <h3 style="color: var(--warning);">⏳ Pengecekan Tugas Offline (Menunggu ACC)</h3>
       <div id="adminAccOfflineList" style="margin-top:14px;"></div>
     </div>
 
-    <!-- PENGATURAN -->
     <div class="card">
       <h3>Pengaturan Global</h3>
       <div class="row">
@@ -574,7 +569,6 @@
       <div style="margin-top:16px;"><button onclick="saveAppSettings()">Simpan</button></div>
     </div>
 
-    <!-- KELAS & MURID -->
     <div class="card">
       <h3>Kelola Kelas</h3>
       <div class="row">
@@ -619,7 +613,6 @@
       <table><tbody id="usersTableBody"></tbody></table>
     </div>
 
-    <!-- MODUL & MATERI -->
     <div class="card">
       <h3>Buat Materi Baru</h3>
       <div class="row">
@@ -702,6 +695,7 @@
       <div class="flex" style="margin-top:20px;">
         <button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz Online</button>
         <button id="btnCetakOffline" class="warning" onclick="cetakKuisMurid()">🖨️ Cetak Kuis (Offline)</button>
+        <button id="btnKumpulkanOffline" class="success hidden" onclick="kumpulkanOffline()">📤 Kumpulkan Jawaban Offline (Tunggu ACC)</button>
       </div>
 
       <div id="wsQuizArea" class="hidden" style="margin-top:24px; border-top:2px solid var(--border); padding-top:20px;">
@@ -718,6 +712,7 @@
 
     <!-- SOAL PENGAYAAN -->
     <div class="card hidden" id="remedialWorkspace" style="border: 2px solid var(--success);">
+      <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:16px;">← Kembali</button>
       <h2 style="color: var(--success);">🌟 Soal Pengayaan (Ulangan Akhir)</h2>
       <p>Kamu sudah menyelesaikan semua bab di modul ini lebih awal! Kerjakan soal campuran ini untuk menguji pemahamanmu secara keseluruhan.</p>
       <div id="remedialQuizQuestions" style="margin-top:16px;"></div>
@@ -846,6 +841,11 @@
   
   firebase.initializeApp(firebaseConfig);
   const messaging = firebase.messaging();
+
+  function getLocalDateString() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
 
   function toggleDarkMode() { 
     document.body.classList.toggle('dark-mode'); 
@@ -1002,7 +1002,7 @@
     const now = new Date();
     const reportHm = (appSettings.jam_laporan_admin || '21:00:00').slice(0, 5);
     const currentHm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    const todayDate = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const todayDate = getLocalDateString();
     
     if (currentHm >= reportHm && currentHm < '23:00' && (now.getMinutes() === 0 || now.getMinutes() === 30)) {
       const logKey = `${todayDate}_${currentHm}`;
@@ -1493,7 +1493,13 @@
     
     if (!jsonStr || !jKelas || !targetKelas) return showToast('Lengkapi judul modul, kelas, dan JSON soal.');
     
-    const parsed = JSON.parse(jsonStr);
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (e) {
+      return showToast('Format JSON salah. Periksa kembali koma dan tanda kutip.');
+    }
+    
     const { data: course } = await sb.from('courses').insert({ 
       judul: jKelas, 
       mapel: jMapel, 
@@ -1826,13 +1832,41 @@
   async function openLesson(id) {
     activeLesson = currentLessons.find(l => l.id === id); 
     if (!activeLesson) return showToast('Materi tidak ditemukan.');
+    
     sudahPahamState = false; 
     lulusQuizState = false;
-    
     await sb.from('users').update({ last_active: new Date().toISOString() }).eq('id', currentUser.id);
+    
+    if (activeLesson.is_remedial) {
+      document.getElementById('lessonWorkspace').classList.add('hidden');
+      document.getElementById('remedialWorkspace').classList.remove('hidden');
+      document.getElementById('remedialResult').innerHTML = '';
+      document.getElementById('remedialQuizQuestions').innerHTML = '';
+      
+      const list = activeLesson.quiz_json || [];
+      list.forEach((q, i) => {
+        let opts = '';
+        if (q.tipe === 'isian' || !q.opsi) {
+          opts = `<input type="text" id="rem_ans_${i}" placeholder="Jawaban..." style="margin-top:8px;">`;
+        } else {
+          q.opsi.forEach((o, j) => {
+            opts += `<label class="quiz-option"><input type="radio" name="rem_q_${i}" value="${['A','B','C','D'][j]}"> ${o}</label>`;
+          });
+        }
+        document.getElementById('remedialQuizQuestions').innerHTML += `<div class="bg-item" style="margin-bottom:15px;"><strong>${i+1}. ${q.pertanyaan}</strong>${opts}</div>`;
+      });
+      document.getElementById('remedialWorkspace').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    document.getElementById('remedialWorkspace').classList.add('hidden');
     document.getElementById('lessonWorkspace').classList.remove('hidden');
     document.getElementById('wsTitle').textContent = activeLesson.judul_hari;
-    
+    document.getElementById('btnKumpulkanOffline').classList.add('hidden');
+    document.getElementById('btnCetakOffline').classList.remove('hidden');
+    document.getElementById('btnCetakOffline').disabled = false;
+    document.getElementById('btnCetakOffline').textContent = '🖨️ Cetak Kuis (Offline)';
+
     const text = `${activeLesson.materi_lengkap || ''}\n\nRINGKASAN:\n${activeLesson.ringkasan_materi || ''}`.trim();
     let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\n/g, '<br>');
     
@@ -1849,6 +1883,7 @@
 
   function closeLessonWorkspace() { 
     document.getElementById('lessonWorkspace').classList.add('hidden'); 
+    document.getElementById('remedialWorkspace').classList.add('hidden'); 
     activeLesson = null; 
   }
 
@@ -1856,6 +1891,7 @@
     sudahPahamState = true;
     document.getElementById('wsQuizArea').classList.remove('hidden');
     document.getElementById('btnCetakOffline').classList.add('hidden');
+    document.getElementById('btnKumpulkanOffline').classList.add('hidden');
     renderQuizQuestions();
   }
 
@@ -1878,15 +1914,18 @@
     
     htmlContent += `</body></html>`;
     const printWindow = window.open('', '_blank'); 
+    if (!printWindow) {
+      return showToast('Popup diblokir browser. Mohon izinkan popup untuk mencetak.');
+    }
     printWindow.document.write(htmlContent); 
     printWindow.document.close(); 
     printWindow.focus(); 
     printWindow.print(); 
     printWindow.close();
     
-    setTimeout(() => { 
-      document.getElementById('btnCetakOffline').outerHTML = `<button class="success" onclick="kumpulkanOffline()">📤 Kumpulkan Jawaban Offline (Tunggu ACC)</button>`; 
-    }, 1000);
+    document.getElementById('btnKumpulkanOffline').classList.remove('hidden');
+    document.getElementById('btnCetakOffline').disabled = true;
+    document.getElementById('btnCetakOffline').textContent = '✅ Kuis Telah Dicetak';
   }
 
   async function kumpulkanOffline() {
@@ -1979,6 +2018,33 @@
     }
   }
 
+  function submitRemedial() {
+    const list = activeLesson.quiz_json || [];
+    let benar = 0;
+    let review = '';
+    
+    list.forEach((q, i) => {
+      let ans = ''; 
+      let ok = false;
+      if (q.tipe === 'isian' || !q.opsi) {
+        ans = document.getElementById(`rem_ans_${i}`).value.trim();
+        const cleanAns = ans.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
+        const cleanKunci = String(q.jawaban || '').toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
+        ok = cleanAns === cleanKunci;
+      } else {
+        const c = document.querySelector(`input[name="rem_q_${i}"]:checked`); 
+        ans = c ? c.value : ''; 
+        ok = ans.toUpperCase() === String(q.jawaban || '').toUpperCase();
+      }
+      if (ok) benar++;
+      review += `<div style="padding:10px; background:${ok ? '#dcfce7' : '#fee2e2'}; color:#000; margin-bottom:8px; border-radius:8px;"><strong>${i+1}. ${ok ? 'Benar' : 'Salah'}</strong> (Kunci: ${q.jawaban})<br><small>${q.pembahasan || ''}</small></div>`;
+    });
+    
+    const skor = Math.round((benar / list.length) * 100);
+    document.getElementById('remedialResult').innerHTML = `<h3>Skor Pengayaan: ${skor}</h3>${review}`;
+    showToast('Pengayaan selesai!');
+  }
+
   async function completeDayLesson() {
     if (!activeLesson || !lulusQuizState) return;
     
@@ -1991,7 +2057,7 @@
       await sb.from('student_progress').upsert({ user_id: currentUser.id, lesson_id: activeLesson.id, sudah_paham: sudahPahamState, skor_quiz: lastQuizScore, lulus: true, status_offline: 'none', completed_at: new Date().toISOString() }, { onConflict: 'user_id,lesson_id' });
     }
     
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getLocalDateString();
     const nextStreak = currentUser.last_completed_date === today ? (currentUser.streak || 1) : ((currentUser.streak || 0) + 1);
     
     await sb.from('users').update({ streak: nextStreak, last_completed_date: today }).eq('id', currentUser.id);
