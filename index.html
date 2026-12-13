@@ -146,18 +146,14 @@
 
       <div class="wizard-step active" id="step1">
         <h2 style="text-align:center;">Pilih Mode Belajarmu</h2>
-        <p class="text-muted" style="text-align:center; margin-bottom:20px;">Tentukan ritme belajar yang paling cocok untukmu.</p>
-
         <div class="card-choice" id="choiceModeB" onclick="selectMode('B')">
           <h3>📚 Mode B: Semua Mapel</h3>
-          <p class="text-muted" style="font-size:0.9rem;">Belajar semua pelajaran yang tersedia setiap hari.</p>
+          <p class="text-muted" style="font-size:0.9rem;">Belajar semua pelajaran setiap hari (sedikit-sedikit).</p>
         </div>
-
         <div class="card-choice" id="choiceModeA" onclick="selectMode('A')">
           <h3>🗓️ Mode A: Jadwal Mandiri</h3>
           <p class="text-muted" style="font-size:0.9rem;">Pilih mapel spesifik untuk hari-hari tertentu.</p>
         </div>
-
         <div style="margin-top:20px; text-align:right;">
           <button onclick="nextStep(2)">Lanjut →</button>
         </div>
@@ -165,8 +161,6 @@
 
       <div class="wizard-step" id="step2">
         <h2 style="text-align:center;">Atur Jadwal & Hari Libur</h2>
-        <p class="text-muted" style="text-align:center; margin-bottom:20px;">Pilih hari libur, dan atur mapel jika kamu di Mode A.</p>
-
         <div class="bg-item" style="margin-bottom:20px;">
           <label style="font-weight:bold; font-size:1rem; margin-top:0;">Pilih Hari Libur (Bebas Tugas & Notif)</label>
           <div class="flex" style="margin-top:10px;">
@@ -179,7 +173,6 @@
             <label><input type="checkbox" class="libur-check" value="Minggu"> Minggu</label>
           </div>
         </div>
-
         <div id="setupModeA" class="hidden">
           <label style="font-weight:bold; font-size:1rem;">Pilih Mapel Tiap Hari (Mode A)</label>
           <p style="font-size:0.8rem; color:#dc2626; margin-bottom:10px;">*Tahan CTRL / pencet lama untuk pilih banyak mapel.</p>
@@ -193,7 +186,6 @@
             <div><label>Minggu</label><select id="on_Minggu" multiple style="height:80px;"></select></div>
           </div>
         </div>
-
         <div style="margin-top:30px; display:flex; justify-content:space-between;">
           <button class="secondary" onclick="nextStep(1)">← Kembali</button>
           <button onclick="nextStep(3)">Lanjut →</button>
@@ -202,20 +194,14 @@
 
       <div class="wizard-step" id="step3">
         <h2 style="text-align:center;">Persiapan Terakhir</h2>
-        <p class="text-muted" style="text-align:center; margin-bottom:20px;">Aktifkan notifikasi agar kamu tidak ketinggalan info belajar.</p>
-
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">🔔 Notifikasi Belajar</h3>
-          <p style="font-size:0.9rem; margin-bottom:15px;">Kami akan mengingatkanmu jika kamu belum belajar di jam yang ditentukan.</p>
           <button class="success" id="btnOnboardNotif" onclick="requestBrowserNotifPermission()">Aktifkan Notifikasi</button>
         </div>
-
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">📱 Install Aplikasi</h3>
-          <p style="font-size:0.9rem; margin-bottom:15px;">Buka Road to Top lebih cepat langsung dari layar HP-mu.</p>
           <button class="secondary" id="btnOnboardInstall" onclick="installPWA()">Install ke HP</button>
         </div>
-
         <div style="margin-top:30px; display:flex; justify-content:space-between;">
           <button class="secondary" onclick="nextStep(2)">← Kembali</button>
           <button class="success" onclick="selesaikanOnboarding()">Selesai & Mulai Belajar 🚀</button>
@@ -1083,7 +1069,7 @@
     const rows = parsed.days.map((d, i) => ({
       course_id: course.id,
       hari_ke: d.hari_ke || i + 1,
-      judul_hari: d.judul_hari || `Hari ${i + 1}`,
+      judul_hari: d.judul_hari || `Bab ${i + 1}`,
       ringkasan_materi: d.ringkasan_materi || '',
       materi_lengkap: materiText,
       pdf_url: currentPdfUrl,
@@ -1117,9 +1103,62 @@
     const course = allCourses.find(c => c.id === courseId);
     if (!course) return;
     document.getElementById('adminCourseStatus').innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span>`;
+    
     const { data } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
     (data || []).forEach(l => {
-      listEl.innerHTML += `<div class="bg-item" style="margin-bottom:10px;"><label>Hari ${l.hari_ke} - ${l.judul_hari}</label><textarea id="editMat_${l.id}">${l.ringkasan_materi}</textarea><button onclick="saveLessonEdit('${l.id}')" style="margin-top:5px;">Simpan</button></div>`;
+      listEl.innerHTML += `
+        <div class="bg-item" style="margin-bottom:10px;">
+          <label>Bab ${l.hari_ke} - ${l.judul_hari}</label>
+          <textarea id="editMat_${l.id}">${l.ringkasan_materi}</textarea>
+          <div class="flex" style="margin-top:5px;">
+            <button onclick="saveLessonEdit('${l.id}')">Simpan</button>
+            <button class="secondary" onclick="cetakKuis('${l.id}')">🖨️ Cetak Kuis</button>
+          </div>
+        </div>`;
+    });
+  }
+
+  function cetakKuis(lessonId) {
+    const { data: lesson } = { data: currentLessons.find(l => l.id === lessonId) };
+    // Kita perlu fetch karena currentLessons mungkin kosong di admin
+    sb.from('daily_lessons').select('*').eq('id', lessonId).single().then(({data: l}) => {
+      if (!l || !l.quiz_json || l.quiz_json.length === 0) return showToast('Tidak ada soal quiz untuk dicetak.');
+      let htmlContent = `
+        <html>
+        <head>
+          <title>Quiz - ${l.judul_hari}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #000; }
+            h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; }
+            .question { margin-bottom: 25px; page-break-inside: avoid; }
+            .options { margin-left: 20px; margin-top: 10px; }
+            .option { margin-bottom: 5px; }
+            .essay-line { border-bottom: 1px solid #000; width: 100%; height: 30px; margin-top: 10px; }
+          </style>
+        </head>
+        <body>
+          <h1>Quiz: ${l.judul_hari}</h1>
+          <p><strong>Nama:</strong> _______________________________ <strong>Kelas:</strong> ___________ <strong>Tanggal:</strong> ___________</p>
+          <hr>
+      `;
+      l.quiz_json.forEach((q, i) => {
+        htmlContent += `<div class="question"><strong>${i + 1}. ${q.pertanyaan}</strong>`;
+        if (q.tipe === 'isian' || !q.opsi || q.opsi.length === 0) {
+          htmlContent += `<div class="essay-line"></div>`;
+        } else {
+          htmlContent += `<div class="options">`;
+          q.opsi.forEach((opt) => { htmlContent += `<div class="option">${opt}</div>`; });
+          htmlContent += `</div>`;
+        }
+        htmlContent += `</div>`;
+      });
+      htmlContent += `</body></html>`;
+      const printWindow = window.open('', '_blank');
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
     });
   }
 
@@ -1248,6 +1287,55 @@
       }
     }
 
+    // --- LOGIKA GABUNG MATERI (DYNAMIC CHUNKING) UNTUK MODE A ---
+    if (currentUser.mode_belajar === 'A' && lessonsToRender.length > 0) {
+      const groupedByCourse = {};
+      lessonsToRender.forEach(l => {
+        if (!groupedByCourse[l.course_id]) groupedByCourse[l.course_id] = [];
+        groupedByCourse[l.course_id].push(l);
+      });
+
+      const combinedLessons = [];
+      const allScheduledDays = Object.values(currentUser.jadwal_mandiri).flatMap(v => v.split(',').map(s => s.trim().toLowerCase()));
+
+      for (const courseId in groupedByCourse) {
+        const lessonsInCourse = groupedByCourse[courseId].sort((a, b) => a.hari_ke - b.hari_ke);
+        const courseInfo = allCourses.find(c => c.id === courseId);
+        
+        // Hitung berapa hari mapel ini dijadwalkan dalam seminggu
+        const mapelName = (courseInfo?.mapel || '').toLowerCase();
+        const frequency = allScheduledDays.filter(m => m === mapelName).length || 1;
+        
+        // Bagi jumlah materi belum selesai dengan frekuensi
+        const chunkSize = Math.ceil(lessonsInCourse.length / frequency);
+        const chunkToLearnToday = lessonsInCourse.slice(0, chunkSize);
+        
+        let combinedMateri = "";
+        let combinedQuiz = [];
+        let combinedIds = [];
+
+        chunkToLearnToday.forEach(l => {
+          combinedMateri += `<h3>${l.judul_hari}</h3>` + (l.materi_lengkap || '') + "<br><br>" + (l.ringkasan_materi || '') + "<hr>";
+          if (l.quiz_json) combinedQuiz = combinedQuiz.concat(l.quiz_json);
+          combinedIds.push(l.id);
+        });
+
+        combinedLessons.push({
+          id: `combined_${courseId}`,
+          course_id: courseId,
+          hari_ke: chunkToLearnToday[0].hari_ke,
+          judul_hari: `[PAKET GABUNGAN] ${courseInfo?.mapel || 'Mapel'} (${chunkToLearnToday.length} Bab)`,
+          materi_lengkap: combinedMateri,
+          ringkasan_materi: "Semua materi tergabung di atas.",
+          quiz_json: combinedQuiz,
+          is_combined: true,
+          combined_lesson_ids: combinedIds
+        });
+      }
+      lessonsToRender = combinedLessons;
+    }
+    // -----------------------------------------------------------
+
     if (lessonsToRender.length === 0) {
       document.getElementById('muridDaysContainer').innerHTML = `<div class="card" style="text-align:center; padding:40px; background:#dcfce7; color:#166534;"><h3>Selesai! 🎉</h3><p>Tidak ada materi tertunda untuk jadwal hari ini.</p></div>`;
       document.getElementById('muridCourseSelect').innerHTML = '';
@@ -1297,18 +1385,18 @@
     lessons.forEach(l => {
       const p = myProgress.find(x => x.lesson_id === l.id);
       const isDone = !!(p && p.lulus);
-      container.innerHTML += `<div class="day-item"><div><strong>Hari ${l.hari_ke}: ${l.judul_hari}</strong><br><small>Nilai: ${p?.skor_quiz ?? '-'}</small></div><div class="flex"><span class="badge ${isDone ? 'green' : 'amber'}">${isDone ? 'Selesai' : 'Belum'}</span><button onclick="openLesson('${l.id}')">${isDone ? 'Buka' : 'Mulai'}</button></div></div>`;
+      container.innerHTML += `<div class="day-item"><div><strong>${l.judul_hari}</strong><br><small>Nilai: ${p?.skor_quiz ?? '-'}</small></div><div class="flex"><span class="badge ${isDone ? 'green' : 'amber'}">${isDone ? 'Selesai' : 'Belum'}</span><button onclick="openLesson('${l.id}')">${isDone ? 'Buka' : 'Mulai'}</button></div></div>`;
     });
   }
 
   async function openLesson(id) {
     activeLesson = currentLessons.find(l => l.id === id);
-    if (!activeLesson) return;
+    if (!activeLesson) return showToast('Materi tidak ditemukan.');
     sudahPahamState = false;
     lulusQuizState = false;
     await sb.from('users').update({ last_active: new Date().toISOString() }).eq('id', currentUser.id);
     document.getElementById('lessonWorkspace').classList.remove('hidden');
-    document.getElementById('wsTitle').textContent = `Hari ${activeLesson.hari_ke}: ${activeLesson.judul_hari}`;
+    document.getElementById('wsTitle').textContent = activeLesson.judul_hari;
 
     const text = `${activeLesson.materi_lengkap || ''}\n\nRINGKASAN:\n${activeLesson.ringkasan_materi || ''}`.trim();
     let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\n/g, '<br>');
@@ -1402,14 +1490,31 @@
 
   async function completeDayLesson() {
     if (!activeLesson || !lulusQuizState) return;
-    await sb.from('student_progress').upsert({
-      user_id: currentUser.id,
-      lesson_id: activeLesson.id,
-      sudah_paham: sudahPahamState,
-      skor_quiz: lastQuizScore,
-      lulus: true,
-      completed_at: new Date().toISOString()
-    }, { onConflict: 'user_id,lesson_id' });
+    
+    if (activeLesson.is_combined) {
+      // Jika paket gabungan, tandai semua ID di dalamnya sebagai lulus
+      const promises = activeLesson.combined_lesson_ids.map(lessonId => {
+        return sb.from('student_progress').upsert({
+          user_id: currentUser.id,
+          lesson_id: lessonId,
+          sudah_paham: sudahPahamState,
+          skor_quiz: lastQuizScore,
+          lulus: true,
+          completed_at: new Date().toISOString()
+        }, { onConflict: 'user_id,lesson_id' });
+      });
+      await Promise.all(promises);
+    } else {
+      // Jika materi biasa
+      await sb.from('student_progress').upsert({
+        user_id: currentUser.id,
+        lesson_id: activeLesson.id,
+        sudah_paham: sudahPahamState,
+        skor_quiz: lastQuizScore,
+        lulus: true,
+        completed_at: new Date().toISOString()
+      }, { onConflict: 'user_id,lesson_id' });
+    }
 
     const today = new Date().toISOString().slice(0, 10);
     const nextStreak = currentUser.last_completed_date === today ? (currentUser.streak || 1) : ((currentUser.streak || 0) + 1);
@@ -1455,7 +1560,7 @@
     const tbody = document.getElementById('ortuProgressBody');
     tbody.innerHTML = '';
     (prog || []).forEach(p => {
-      tbody.innerHTML += `<tr><td>Hari ${p.daily_lessons?.hari_ke} - ${p.daily_lessons?.judul_hari || ''}</td><td>${p.skor_quiz}</td><td><span class="badge ${p.lulus ? 'green' : 'amber'}">${p.lulus ? 'Lulus' : 'Proses'}</span></td></tr>`;
+      tbody.innerHTML += `<tr><td>Bab ${p.daily_lessons?.hari_ke} - ${p.daily_lessons?.judul_hari || ''}</td><td>${p.skor_quiz}</td><td><span class="badge ${p.lulus ? 'green' : 'amber'}">${p.lulus ? 'Lulus' : 'Proses'}</span></td></tr>`;
     });
   }
 
