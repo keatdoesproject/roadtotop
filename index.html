@@ -136,7 +136,7 @@
     </div>
   </div>
 
-  <!-- ================= WIZARD ONBOARDING ================= -->
+  <!-- WIZARD ONBOARDING -->
   <div id="wizardOnboarding" class="hidden">
     <div class="wizard-box">
       <div class="wizard-progress">
@@ -197,7 +197,7 @@
         <h2 style="text-align:center;">Persiapan Terakhir</h2>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">🔔 Notifikasi Belajar</h3>
-          <button class="success" id="btnOnboardNotif" onclick="requestBrowserNotifPermission()">Aktifkan Notifikasi</button>
+          <button class="success" id="btnOnboardNotif" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">Aktifkan Notifikasi</button>
         </div>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">📱 Install Aplikasi</h3>
@@ -223,10 +223,9 @@
       </div>
     </div>
 
-    <!-- PANEL ACC OFFLINE -->
-    <div class="card" style="border: 2px solid var(--warning);">
-      <h3 style="color: var(--warning);">⏳ Pengecekan Tugas Offline (Menunggu ACC)</h3>
-      <p class="text-muted" style="font-size:0.9rem;">Murid-murid ini mencetak kuis dan mengerjakannya di kertas. Mohon periksa lembar jawaban mereka, lalu klik "Luluskan".</p>
+    <div class="card" style="border: 2px solid var(--warning);" id="panelAccOffline">
+      <h3 style="color: var(--warning);">⏳ Pengecekan Tugas Offline</h3>
+      <p class="text-muted" style="font-size:0.9rem;">Murid-murid ini mencetak kuis dan mengerjakannya di kertas. Panel ini akan otomatis update.</p>
       <div id="adminAccOfflineList" style="margin-top:14px;"></div>
     </div>
 
@@ -331,7 +330,7 @@
           <span class="badge amber" id="muridLastScoreBadge">Nilai: -</span>
           <div style="margin-top:10px;" class="flex">
             <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="bukaModalJadwal()">⚙️ Atur Jadwal</button>
-            <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="requestBrowserNotifPermission()">🔔 Notif HP</button>
+            <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">🔔 Notif HP</button>
           </div>
         </div>
       </div>
@@ -415,14 +414,22 @@
   </div>
 </div>
 
-<div id="modalEditModul" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px;">
+<div id="modalAccOffline" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items: center; justify-content: center; padding:20px;">
   <div class="card" style="max-width:500px; width:100%;">
-    <h3>Edit Modul</h3>
-    <input type="hidden" id="editModulId" />
-    <label>Judul</label><input type="text" id="editModulJudul" />
-    <div class="row"><div><label>Mapel</label><select id="editModulMapel"></select></div><div><label>Kelas</label><select id="editModulKelas" onchange="updateEditMapelDropdown()"></select></div></div>
-    <div class="row"><div><label>Mode</label><select id="editModulLock"><option value="true">Lock</option><option value="false">Bebas</option></select></div><div><label>KKM</label><input type="number" id="editModulKkm" /></div></div>
-    <div style="margin-top:16px; display:flex; gap:10px;"><button class="success" onclick="simpanEditModul()">Simpan</button><button class="secondary" onclick="document.getElementById('modalEditModul').classList.add('hidden')">Batal</button></div>
+    <h3>Input Nilai Offline</h3>
+    <input type="hidden" id="accProgId" />
+    <div class="bg-item" style="margin-bottom:15px;">
+      <p><strong>Murid:</strong> <span id="accMuridNama"></span></p>
+      <p><strong>Materi:</strong> <span id="accMateriNama"></span></p>
+    </div>
+    <label>Nilai (0-100)</label>
+    <input type="number" id="accSkor" min="0" max="100" value="100" />
+    <label>Catatan (Jumlah Benar/Salah)</label>
+    <input type="text" id="accCatatan" placeholder="Cth: 8 Benar, 2 Salah" />
+    <div style="margin-top:16px; display:flex; gap:10px;">
+      <button class="success" onclick="simpanAccOffline()" style="flex:1;">✅ ACC & Simpan Nilai</button>
+      <button class="secondary" onclick="document.getElementById('modalAccOffline').classList.add('hidden')" style="flex:1;">Batal</button>
+    </div>
   </div>
 </div>
 
@@ -506,6 +513,9 @@
   const VAPID_KEY = "BOHPqAg-onX-H4eJxd2Ucg5tMjWiFR0srJGVg8iYU9V0105uVk75C7YlzerMzfcbsAFEjYlnRlMZSAZ3yjg3flw";
   firebase.initializeApp(firebaseConfig);
   const messaging = firebase.messaging();
+
+  // === AUTO REFRESH INTERVAL ===
+  let refreshInterval = null;
 
   function toggleDarkMode() {
     document.body.classList.toggle('dark-mode');
@@ -709,6 +719,13 @@
       document.getElementById('btnLogout').classList.remove('hidden');
       document.getElementById('btnLogout').style.display = 'inline-flex';
 
+      // AUTO REFRESH LOGIN
+      if (refreshInterval) clearInterval(refreshInterval);
+      refreshInterval = setInterval(() => {
+        if (currentUser?.role === 'admin') loadTugasOffline();
+        if (currentUser?.role === 'murid') openMuridDashboard();
+      }, 10000); // Cek tiap 10 detik
+
       if (currentUser.role === 'admin') await openAdminDashboard();
       else if (currentUser.role === 'murid') await openMuridDashboard();
       else if (currentUser.role === 'ortu') await openOrtuDashboard();
@@ -720,6 +737,7 @@
 
   function logout() {
     currentUser = null;
+    if (refreshInterval) clearInterval(refreshInterval);
     document.getElementById('adminView').classList.add('hidden');
     document.getElementById('muridView').classList.add('hidden');
     document.getElementById('ortuView').classList.add('hidden');
@@ -739,13 +757,10 @@
 
   function nextStep(step) {
     if (step === 2 && !onboardMode) return showToast('Pilih mode belajar terlebih dahulu!');
-
     document.querySelectorAll('.wizard-step').forEach(el => el.classList.remove('active'));
     document.getElementById(`step${step}`).classList.add('active');
-
     document.querySelectorAll('.wizard-dot').forEach(el => el.classList.remove('active'));
     document.getElementById(`dot${step}`).classList.add('active');
-
     if (step === 2) {
       if (onboardMode === 'A') {
         document.getElementById('setupModeA').classList.remove('hidden');
@@ -770,7 +785,6 @@
   async function selesaikanOnboarding() {
     const liburChecks = document.querySelectorAll('.libur-check:checked');
     const liburArr = Array.from(liburChecks).map(cb => cb.value);
-
     const jadwal = {};
     if (onboardMode === 'A') {
       HARI_LIST.forEach(hari => {
@@ -779,7 +793,6 @@
         jadwal[hari] = selected.join(', ');
       });
     }
-
     const { error } = await sb.from('users').update({
       mode_belajar: onboardMode,
       jadwal_mandiri: jadwal,
@@ -788,7 +801,6 @@
     }).eq('id', currentUser.id);
 
     if (error) return showToast('Gagal menyimpan setup: ' + error.message);
-
     currentUser.mode_belajar = onboardMode;
     currentUser.jadwal_mandiri = jadwal;
     currentUser.jadwal_libur = liburArr;
@@ -813,14 +825,13 @@
     await refreshUsersTable();
     await refreshAdminCourses();
     await refreshAdminAssignments();
-    await loadTugasOffline(); // Memuat daftar ACC offline
+    await loadTugasOffline(); 
   }
 
   async function loadTugasOffline() {
     const container = document.getElementById('adminAccOfflineList');
-    container.innerHTML = 'Loading...';
+    container.innerHTML = '<span class="text-muted pulse-anim">Memuat data...</span>';
     
-    // Ambil progres yang status_offline = pending
     const { data: prog } = await sb.from('student_progress')
       .select('id, user_id, lesson_id, status_offline, users(nama, kelas), daily_lessons(judul_hari)')
       .eq('status_offline', 'pending');
@@ -839,25 +850,38 @@
             <small>${p.daily_lessons?.judul_hari || 'Bab Materi'}</small>
           </div>
           <div>
-            <button class="success" onclick="accOffline('${p.id}')">✅ ACC / Luluskan</button>
+            <button class="success" onclick="bukaModalAcc('${p.id}', '${p.users?.nama}', '${p.daily_lessons?.judul_hari}')">✅ ACC / Luluskan</button>
           </div>
         </div>
       `;
     });
   }
 
-  async function accOffline(progressId) {
-    if(!confirm('Yakin murid ini sudah mengumpulkan dan jawabannya benar? Centang lulus?')) return;
+  function bukaModalAcc(progId, nama, materi) {
+    document.getElementById('accProgId').value = progId;
+    document.getElementById('accMuridNama').textContent = nama;
+    document.getElementById('accMateriNama').textContent = materi;
+    document.getElementById('accSkor').value = 100; 
+    document.getElementById('accCatatan').value = '';
+    document.getElementById('modalAccOffline').classList.remove('hidden');
+  }
+
+  async function simpanAccOffline() {
+    const progId = document.getElementById('accProgId').value;
+    const skor = parseInt(document.getElementById('accSkor').value) || 100;
+    const catatan = document.getElementById('accCatatan').value.trim();
     
     const { error } = await sb.from('student_progress').update({
       lulus: true,
+      skor_quiz: skor,
+      catatan_offline: catatan,
       status_offline: 'approved',
-      skor_quiz: 100, // Anggap 100 atau nilai manual
       completed_at: new Date().toISOString()
-    }).eq('id', progressId);
+    }).eq('id', progId);
 
     if (error) return showToast('Gagal ACC: ' + error.message);
     showToast('Tugas berhasil di-ACC!');
+    document.getElementById('modalAccOffline').classList.add('hidden');
     await loadTugasOffline();
   }
 
@@ -1269,7 +1293,6 @@
     }
 
     const totalLessons = allLessonsRaw.length;
-    // Hitung progress termasuk yang pending offline
     const completedLessonsCount = allLessonsRaw.filter(l => myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))).length;
     const pct = totalLessons > 0 ? Math.round((completedLessonsCount / totalLessons) * 100) : 0;
     document.getElementById('muridProgressLabel').textContent = `Progress: ${completedLessonsCount} / ${totalLessons} (${pct}%)`;
@@ -1383,11 +1406,24 @@
     const container = document.getElementById('muridDaysContainer');
     container.innerHTML = '';
     const selectedCourseId = document.getElementById('muridCourseSelect').value;
+    const course = allCourses.find(c => c.id === selectedCourseId);
+    const isLocked = course?.mode_lock;
+    
     const lessons = currentLessons.filter(l => l.course_id === selectedCourseId);
-    lessons.forEach(l => {
+    lessons.forEach((l, idx) => {
       const p = myProgress.find(x => x.lesson_id === l.id);
       const isDone = !!(p && p.lulus);
       const isPending = !!(p && p.status_offline === 'pending');
+      
+      // LOGIKA KUNCI MODE B: Cek apakah bab sebelumnya sudah lulus
+      let prevDone = true;
+      if (isLocked && idx > 0) {
+        const prevLesson = lessons[idx - 1];
+        const prevProg = myProgress.find(x => x.lesson_id === prevLesson.id);
+        prevDone = !!(prevProg && (prevProg.lulus || prevProg.status_offline === 'pending'));
+      }
+
+      const locked = isLocked && !isDone && !prevDone && !isPending;
       
       let badge = `<span class="badge amber">Belum</span>`;
       let btn = `<button onclick="openLesson('${l.id}')">Mulai</button>`;
@@ -1397,6 +1433,9 @@
         btn = `<button onclick="openLesson('${l.id}')">Buka</button>`;
       } else if (isPending) {
         badge = `<span class="badge blue">Menunggu ACC</span>`;
+        btn = `<button disabled style="opacity:0.5">Terkunci</button>`;
+      } else if (locked) {
+        badge = `<span class="badge red">Terkunci</span>`;
         btn = `<button disabled style="opacity:0.5">Terkunci</button>`;
       }
 
@@ -1423,6 +1462,7 @@
     document.getElementById('wsQuizArea').classList.add('hidden');
     document.getElementById('wsCompleteArea').classList.add('hidden');
     document.getElementById('wsQuizResult').innerHTML = '';
+    document.getElementById('btnCetakOffline').outerHTML = `<button id="btnCetakOffline" class="warning" onclick="cetakKuisMurid()">🖨️ Cetak Kuis (Offline)</button>`;
     document.getElementById('lessonWorkspace').scrollIntoView({ behavior: 'smooth' });
   }
 
@@ -1434,11 +1474,11 @@
   function markSudahPaham() {
     sudahPahamState = true;
     document.getElementById('wsQuizArea').classList.remove('hidden');
-    document.getElementById('btnCetakOffline').classList.add('hidden'); // Sembunyikan tombol cetak jika sudah mulai quiz online
+    document.getElementById('btnCetakOffline').classList.add('hidden');
     renderQuizQuestions();
   }
 
-  // MURID: Fungsi Cetak Kuis
+  // MURID: Cetak Kuis
   function cetakKuisMurid() {
     if (!activeLesson || !activeLesson.quiz_json || activeLesson.quiz_json.length === 0) {
       return showToast('Tidak ada soal untuk dicetak.');
@@ -1481,19 +1521,16 @@
     printWindow.print();
     printWindow.close();
 
-    // Setelah print, tawarkan tombol "Sudah Dikerjakan Offline"
     setTimeout(() => {
-      document.getElementById('btnCetakOffline').outerHTML = `<button class="success" onclick="kumpulkanOffline()">📤 Kumpulkan Jawaban Offline (Tunggu ACC)</button>`;
+      document.getElementById('btnCetakOffline').outerHTML = `<button id="btnCetakOffline" class="success" onclick="kumpulkanOffline()">📤 Kumpulkan Jawaban Offline</button>`;
     }, 1000);
   }
 
-  // MURID: Fungsi Kirim Tugas Offline
   async function kumpulkanOffline() {
-    if (!confirm('Pastikan kamu sudah mengerjakan kuis di kertas dan mengumpulkannya ke Admin. Status tugas ini akan menjadi "Menunggu ACC Admin".')) return;
+    if (!confirm('Pastikan kamu sudah mengerjakan kuis di kertas dan mengumpulkannya ke Admin. Status akan menjadi "Menunggu ACC Admin".')) return;
     
     const today = new Date().toISOString();
     if (activeLesson.is_combined) {
-      // Simpan per ID
       for (const lId of activeLesson.combined_lesson_ids) {
         await sb.from('student_progress').upsert({
           user_id: currentUser.id, lesson_id: lId, sudah_paham: true, lulus: false, status_offline: 'pending', completed_at: today
@@ -1560,7 +1597,7 @@
         ok = ans.toUpperCase() === String(q.jawaban || '').toUpperCase();
       }
       if (ok) benar++;
-      review += `<div style="padding:10px; background:${ok ? '#dcfce7' : '#fee2e2'}; color:#000; margin-bottom:8px; border-radius:8px;"><strong>${i+1}. ${ok ? 'Benar' : 'Salah'}</strong> (Kunci: ${q.jawaban})<br><small>${q.pembahasan || ''}</small></small></div>`;
+      review += `<div style="padding:10px; background:${ok ? '#dcfce7' : '#fee2e2'}; color:#000; margin-bottom:8px; border-radius:8px;"><strong>${i+1}. ${ok ? 'Benar' : 'Salah'}</strong> (Kunci: ${q.jawaban})<br><small>${q.pembahasan || ''}</small></div>`;
     });
 
     const skor = Math.round((benar / list.length) * 100);
@@ -1599,7 +1636,7 @@
     await openMuridDashboard();
   }
 
-  async function requestBrowserNotifPermission() {
+  async function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8() {
     if (!('Notification' in window)) return showToast('Browser tidak mendukung.');
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') return showToast('Izin ditolak.');
