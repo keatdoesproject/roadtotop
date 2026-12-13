@@ -18,11 +18,11 @@ const messaging = firebase.messaging();
 // Menangani notifikasi saat aplikasi dalam posisi background/tertutup
 messaging.onBackgroundMessage((payload) => {
   console.log('[firebase-messaging-sw.js] Menerima pesan background ', payload);
-  const notificationTitle = payload.notification.title;
+  const notificationTitle = payload.notification?.title || payload.data?.title || 'Road to Top';
   const notificationOptions = {
-    body: payload.notification.body,
+    body: payload.notification?.body || payload.data?.body || 'Ada pembaruan belajar untukmu.',
     icon: './icon-192.png',
-    data: { url: payload.data.url || './index.html' }
+    data: { url: payload.data?.url || './index.html' }
   };
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
@@ -30,5 +30,18 @@ messaging.onBackgroundMessage((payload) => {
 // Membuka link saat notifikasi diklik
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
-  event.waitUntil(clients.openWindow(event.notification.data.url));
+  const targetUrl = event.notification?.data?.url || './index.html';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          client.focus();
+          return client.navigate ? client.navigate(targetUrl) : Promise.resolve();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl);
+      }
+    })
+  );
 });
