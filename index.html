@@ -568,7 +568,6 @@
         <div><label>Username Bot Telegram</label><input id="setBotUsername" /></div>
       </div>
       
-      <!-- CHECKBOX LAPORAN (FIX BUG 1) -->
       <div class="bg-item" style="margin-top:15px;">
         <label style="font-weight:bold; margin-top:0;">Tujuan Laporan Otomatis</label>
         <div class="flex" style="margin-top:10px;">
@@ -585,10 +584,10 @@
     </div>
 
     <div class="card">
-      <h3>Kelola Kelas</h3>
+      <h3>Kelola Kelas & Mapel</h3>
       <div class="row">
         <div><input id="newKelasInput" placeholder="Nama Kelas Baru" /></div>
-        <div><button class="success" onclick="tambahKelasBaru()">Tambah</button></div>
+        <div><button class="success" onclick="tambahKelasBaru()">Tambah Kelas</button></div>
       </div>
       <div id="daftarKelasContainer" style="margin-top:14px;"></div>
     </div>
@@ -614,8 +613,8 @@
       <h3>Tugas</h3>
       <div class="row">
         <div><input id="tJudul" placeholder="Judul" /></div>
-        <div><select id="tKelas"></select></div>
-        <div><select id="tMapel"><option value="">Mapel</option><option value="Matematika">Matematika</option></select></div>
+        <div><select id="tKelas" onchange="updateTugasMapel()"></select></div>
+        <div><select id="tMapel"><option value="">-- Pilih Kelas Dulu --</option></select></div>
         <div><input id="tDeadline" type="datetime-local" /></div>
       </div>
       <textarea id="tDeskripsi" placeholder="Instruksi..."></textarea>
@@ -771,6 +770,21 @@
   </div>
 </div>
 
+<!-- MODAL KELOLA MAPEL -->
+<div id="modalMapel" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px;">
+  <div class="card" style="max-width:500px; width:100%; max-height:90vh; overflow-y:auto;">
+    <h3>Kelola Mapel - <span id="mapelClassName"></span></h3>
+    <div id="mapelListContainer" style="margin-bottom:15px;"></div>
+    <div class="row">
+      <div><input id="newMapelInput" placeholder="Nama Mapel Baru (Cth: Matematika)" /></div>
+      <div><button class="success" onclick="tambahMapelBaru()">Tambah Mapel</button></div>
+    </div>
+    <div style="margin-top:16px; text-align:right;">
+      <button class="secondary" onclick="document.getElementById('modalMapel').classList.add('hidden')">Tutup</button>
+    </div>
+  </div>
+</div>
+
 <div id="modalJadwal" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px;">
   <div class="card" style="max-width:600px; width:100%; max-height:90vh; overflow-y:auto;">
     <h3>Atur Jadwal Belajar</h3>
@@ -829,6 +843,7 @@
   let myProgress = []; 
   let allClasses = [];
   let activeLesson = null; 
+  let activeClassId = null;
   let sudahPahamState = false; 
   let lulusQuizState = false; 
   let lastQuizScore = null;
@@ -1119,13 +1134,19 @@
   }
 
   function populateOnboardMapel() {
-    const mapelList = [...new Set(allCourses.map(c => c.mapel).filter(Boolean))];
+    const cls = allClasses.find(c => c.nama_kelas === currentUser.kelas);
+    const mapelList = (cls && cls.mapel_list) ? cls.mapel_list : [];
+    
     HARI_LIST.forEach(hari => { 
       const sel = document.getElementById(`on_${hari}`); 
       sel.innerHTML = ''; 
-      mapelList.forEach(mapel => { 
-        sel.innerHTML += `<option value="${mapel}">${mapel}</option>`; 
-      }); 
+      if (mapelList.length === 0) {
+         sel.innerHTML = '<option value="">Belum ada mapel</option>';
+      } else {
+        mapelList.forEach(mapel => { 
+          sel.innerHTML += `<option value="${mapel}">${mapel}</option>`; 
+        }); 
+      }
     });
   }
 
@@ -1170,7 +1191,6 @@
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
     
-    // FIX: Set Checkbox State
     document.getElementById('setLaporanAdmin').checked = appSettings.laporan_admin_aktif !== false;
     document.getElementById('setLaporanOrtu').checked = appSettings.laporan_ortu_aktif !== false;
     
@@ -1179,6 +1199,71 @@
     await refreshAdminCourses();
     await refreshAdminAssignments();
     await loadTugasOffline();
+  }
+
+  // ================= KELOLA MAPEL =================
+  function bukaKelolaMapel(id) {
+    activeClassId = id;
+    const c = allClasses.find(x => x.id === id);
+    if (!c) return;
+    document.getElementById('mapelClassName').textContent = c.nama_kelas;
+    document.getElementById('modalMapel').classList.remove('hidden');
+    renderMapelList(c);
+  }
+
+  function renderMapelList(c) {
+    const container = document.getElementById('mapelListContainer');
+    container.innerHTML = '';
+    const list = c.mapel_list || [];
+    
+    if (list.length === 0) {
+      container.innerHTML = '<p class="text-muted" style="font-size:0.9rem;">Belum ada mapel di kelas ini. Silakan tambah di bawah.</p>';
+      return;
+    }
+    
+    list.forEach((m, idx) => {
+      container.innerHTML += `
+        <div class="flex" style="justify-content:space-between; margin-bottom:8px; background:var(--item-bg); padding:10px; border-radius:8px; border:1px solid var(--border);">
+          <span>${m}</span>
+          <button class="danger" style="padding:4px 8px; font-size:0.8rem;" onclick="hapusMapel(${idx})">Hapus</button>
+        </div>`;
+    });
+  }
+
+  async function tambahMapelBaru() {
+    const c = allClasses.find(x => x.id === activeClassId);
+    if (!c) return;
+    const newMapel = document.getElementById('newMapelInput').value.trim();
+    if (!newMapel) return;
+    
+    let list = c.mapel_list || [];
+    if (list.includes(newMapel)) return showToast('Mapel sudah ada.');
+    
+    list.push(newMapel);
+    
+    const { error } = await sb.from('classes').update({ mapel_list: list }).eq('id', activeClassId);
+    if (error) return showToast('Gagal tambah mapel: ' + error.message);
+    
+    c.mapel_list = list;
+    document.getElementById('newMapelInput').value = '';
+    renderMapelList(c);
+    renderDaftarKelas();
+    showToast('Mapel ditambahkan!');
+  }
+
+  async function hapusMapel(idx) {
+    const c = allClasses.find(x => x.id === activeClassId);
+    if (!c) return;
+    let list = c.mapel_list || [];
+    list.splice(idx, 1);
+    
+    const { error } = await sb.from('classes').update({ mapel_list: list }).eq('id', activeClassId);
+    if (error) return showToast('Gagal hapus mapel: ' + error.message);
+    
+    c.mapel_list = list;
+    renderMapelList(c);
+    renderDaftarKelas();
+    showToast('Mapel dihapus!');
   }
 
   async function loadTugasOffline() {
@@ -1223,7 +1308,6 @@
       admin_chat_id: document.getElementById('setAdminChatId').value.trim(), 
       telegram_bot_token: document.getElementById('setBotToken').value.trim(), 
       bot_username: document.getElementById('setBotUsername').value.trim().replace(/^@/, ''), 
-      // FIX: Read Checkbox State
       laporan_admin_aktif: document.getElementById('setLaporanAdmin').checked, 
       laporan_ortu_aktif: document.getElementById('setLaporanOrtu').checked 
     };
@@ -1281,15 +1365,27 @@
   function renderDaftarKelas() {
     const container = document.getElementById('daftarKelasContainer'); 
     container.innerHTML = '';
+    
     allClasses.forEach(c => { 
-      container.innerHTML += `<div class="day-item" style="padding:8px 12px;"><strong>${c.nama_kelas}</strong><button class="danger" style="padding:4px 8px; font-size:0.8rem;" onclick="hapusKelas('${c.id}')">Hapus</button></div>`; 
+      const mapelCount = (c.mapel_list && Array.isArray(c.mapel_list)) ? c.mapel_list.length : 0;
+      container.innerHTML += `
+        <div class="day-item" style="padding:8px 12px;">
+          <div>
+            <strong>${c.nama_kelas}</strong>
+            <br><small class="text-muted">${mapelCount} Mapel</small>
+          </div>
+          <div class="flex">
+            <button class="secondary" onclick="bukaKelolaMapel('${c.id}')">Kelola Mapel</button>
+            <button class="danger" onclick="hapusKelas('${c.id}')">Hapus</button>
+          </div>
+        </div>`; 
     });
   }
 
   async function tambahKelasBaru() { 
     const nama = document.getElementById('newKelasInput').value.trim(); 
     if (!nama) return; 
-    await sb.from('classes').insert({ nama_kelas: nama }); 
+    await sb.from('classes').insert({ nama_kelas: nama, mapel_list: [] }); 
     document.getElementById('newKelasInput').value = ''; 
     await fetchClasses(); 
   }
@@ -1298,6 +1394,20 @@
     if (!confirm('Hapus kelas?')) return; 
     await sb.from('classes').delete().eq('id', id); 
     await fetchClasses(); 
+  }
+
+  function updateTugasMapel() {
+    const kelasName = document.getElementById('tKelas').value;
+    const tMapel = document.getElementById('tMapel');
+    tMapel.innerHTML = '<option value="">-- Semua Mapel --</option>';
+    if (kelasName) {
+      const cls = allClasses.find(c => c.nama_kelas === kelasName);
+      if (cls && cls.mapel_list && cls.mapel_list.length > 0) {
+        cls.mapel_list.forEach(m => {
+          tMapel.innerHTML += `<option value="${m}">${m}</option>`;
+        });
+      }
+    }
   }
 
   async function createAssignment() {
@@ -1454,19 +1564,21 @@
   }
 
   function updateMapelDropdown() {
-    const kelas = document.getElementById('jTargetKelas').value; 
+    const kelasName = document.getElementById('jTargetKelas').value;
     const mapelSelect = document.getElementById('jMapel');
-    const mapelData = { 
-      "Kelas 9": ["Pendidikan Jasmani", "Seni Budaya", "Biologi", "Bahasa Inggris", "Matematika", "IPS", "Bahasa Indonesia", "Agama", "PKn", "Fisika", "TIK", "Mandarin"], 
-      "Kelas 5": ["Bahasa Inggris", "Agama", "PLB", "Pancasila", "Mandarin", "PJOK", "Matematika", "SBdP", "Bahasa Indonesia", "English Native", "TIK", "IPS", "IPA", "Science"] 
-    };
-    mapelSelect.innerHTML = ''; 
-    if (kelas) { 
-      (mapelData[kelas] || ["Matematika", "IPA", "Bahasa Inggris"]).forEach(m => { 
-        mapelSelect.innerHTML += `<option value="${m}">${m}</option>`; 
-      }); 
-    } else { 
-      mapelSelect.innerHTML = '<option value="">-- Pilih Kelas --</option>'; 
+    mapelSelect.innerHTML = '';
+    
+    if (kelasName) {
+      const cls = allClasses.find(c => c.nama_kelas === kelasName);
+      if (cls && cls.mapel_list && cls.mapel_list.length > 0) {
+        cls.mapel_list.forEach(m => {
+          mapelSelect.innerHTML += `<option value="${m}">${m}</option>`;
+        });
+      } else {
+        mapelSelect.innerHTML = '<option value="">Belum ada mapel di kelas ini</option>';
+      }
+    } else {
+      mapelSelect.innerHTML = '<option value="">-- Pilih Kelas --</option>';
     }
   }
 
@@ -1615,16 +1727,20 @@
   }
 
   function updateEditMapelDropdown(selected = null) {
-    const kelas = document.getElementById('editModulKelas').value; 
+    const kelasName = document.getElementById('editModulKelas').value;
     const sel = document.getElementById('editModulMapel');
-    const mapelData = { 
-      "Kelas 9": ["Pendidikan Jasmani", "Seni Budaya", "Biologi", "Bahasa Inggris", "Matematika", "IPS", "Bahasa Indonesia", "Agama", "PKn", "Fisika", "TIK", "Mandarin"], 
-      "Kelas 5": ["Bahasa Inggris", "Agama", "PLB", "Pancasila", "Mandarin", "PJOK", "Matematika", "SBdP", "Bahasa Indonesia", "English Native", "TIK", "IPS", "IPA", "Science"] 
-    };
-    sel.innerHTML = ''; 
-    (mapelData[kelas] || ["Matematika", "IPA", "Bahasa Inggris"]).forEach(m => { 
-      sel.innerHTML += `<option value="${m}" ${m === selected ? 'selected' : ''}>${m}</option>`; 
-    });
+    sel.innerHTML = '';
+    
+    if (kelasName) {
+      const cls = allClasses.find(c => c.nama_kelas === kelasName);
+      if (cls && cls.mapel_list && cls.mapel_list.length > 0) {
+        cls.mapel_list.forEach(m => {
+          sel.innerHTML += `<option value="${m}" ${m === selected ? 'selected' : ''}>${m}</option>`;
+        });
+      } else {
+        sel.innerHTML = '<option value="">Belum ada mapel di kelas ini</option>';
+      }
+    }
   }
 
   async function simpanEditModul() {
@@ -1642,9 +1758,11 @@
 
   // ================= MURID =================
   async function openMuridDashboard() {
+    // FETCH CLASSES DI AWAL AGAR MODAL JADWAL TIDAK KOSONG
+    await fetchClasses();
+    
     if (!currentUser.is_onboarded) {
       document.getElementById('wizardOnboarding').classList.remove('hidden');
-      await fetchClasses();
       const { data: c } = await sb.from('courses').select('*').eq('is_published', true).eq('kelas', currentUser.kelas);
       allCourses = c || []; 
       return;
@@ -2063,7 +2181,6 @@
     document.getElementById('remedialResult').innerHTML = `<h3>Skor Pengayaan: ${skor} (KKM: ${kkm})</h3>${review}`;
     
     if (lulus) {
-      // SIMPAN HASIL PENGAYAAN (FIX BUG 2)
       const { error } = await sb.from('student_progress').upsert({
         user_id: currentUser.id,
         lesson_id: null, 
@@ -2172,14 +2289,19 @@
       cb.checked = Array.isArray(currentUser.jadwal_libur) && currentUser.jadwal_libur.includes(cb.value); 
     });
     
-    const mapelList = [...new Set(allCourses.map(c => c.mapel).filter(Boolean))];
+    const cls = allClasses.find(c => c.nama_kelas === currentUser.kelas);
+    const mapelList = (cls && cls.mapel_list) ? cls.mapel_list : [];
     
     HARI_LIST.forEach(hari => {
       const sel = document.getElementById(`jadwal_${hari}`); 
       sel.innerHTML = '';
-      mapelList.forEach(m => { 
-        sel.innerHTML += `<option value="${m}">${m}</option>`; 
-      });
+      if (mapelList.length === 0) {
+         sel.innerHTML = '<option value="">Belum ada mapel</option>';
+      } else {
+        mapelList.forEach(m => { 
+          sel.innerHTML += `<option value="${m}">${m}</option>`; 
+        });
+      }
       
       if (currentUser.jadwal_mandiri && currentUser.jadwal_mandiri[hari]) {
         const saved = currentUser.jadwal_mandiri[hari].split(',').map(s => s.trim());
