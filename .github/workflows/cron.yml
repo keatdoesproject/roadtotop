@@ -1,8 +1,9 @@
 name: Auto FCM Notifications
+
 on:
   schedule:
-    - cron: '*/30 * * * *'
-  workflow_dispatch:
+    - cron: '*/30 * * * *' # Berjalan otomatis setiap 30 menit
+  workflow_dispatch: # Memungkinkan Anda menjalankan manual dari tab Actions
 
 jobs:
   ping:
@@ -17,10 +18,12 @@ jobs:
           node-version: '20'
 
       - name: Install Dependencies
-        run: npm install google-auth-library
+        # Wajib menginstal kedua library ini agar robot bisa jalan
+        run: npm install google-auth-library @supabase/supabase-js
 
       - name: Run FCM Script
         env:
+          # Memasukkan kunci rahasia dari GitHub Secrets
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           SB_URL: ${{ secrets.SB_URL }}
           SB_SERVICE_KEY: ${{ secrets.SB_SERVICE_KEY }}
