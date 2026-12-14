@@ -284,7 +284,7 @@
       animation: slideInRight 0.3s ease-out;
     }
 
-    /* OPSI QUIZ & TUGAS (FIX TAMPILAN) */
+    /* OPSI QUIZ & TUGAS */
     .quiz-option {
       display: flex;
       align-items: center;
@@ -658,7 +658,7 @@
       <div class="bg-item" style="margin-top:15px;">
         <input id="materiFile" type="file" accept=".pdf,.txt" onchange="extractFileText(this)" />
         <textarea id="materiText" style="margin-top:10px;"></textarea>
-        <textarea id="jsonInput" style="margin-top:10px; font-family:monospace;" placeholder="Paste JSON Soal"></textarea>
+        <textarea id="jsonInput" style="margin-top:10px; font-family:monospace;" placeholder="Paste JSON Soal (days & soal_pengayaan)"></textarea>
       </div>
       <button class="success" style="margin-top:10px;" onclick="saveMateriDanSoal()">Simpan Modul</button>
     </div>
@@ -711,7 +711,7 @@
     </div>
 
     <div class="card">
-      <h3>📚 Materi Belajar</h3>
+      <h3>📚 Materi Belajar & Paket Pengayaan</h3>
       <select id="muridCourseSelect" onchange="renderMuridDays()"></select>
       <div id="muridDaysContainer" style="margin-top:16px;"></div>
     </div>
@@ -741,8 +741,8 @@
 
     <div class="card hidden" id="remedialWorkspace" style="border: 2px solid var(--success);">
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:16px;">← Kembali</button>
-      <h2 style="color: var(--success);">🌟 Soal Pengayaan (Ulangan Akhir)</h2>
-      <p>Kamu sudah menyelesaikan semua bab di modul ini lebih awal! Kerjakan soal campuran ini untuk menguji pemahamanmu secara keseluruhan.</p>
+      <h2 id="remedialTitle" style="color: var(--success);">🌟 Paket Soal Pengayaan</h2>
+      <p id="remedialDesc">Kerjakan paket soal pengayaan ini untuk menguji pemahamanmu secara keseluruhan.</p>
       <div id="remedialQuizQuestions" style="margin-top:16px;"></div>
       <button class="success" onclick="submitRemedial()">Kumpulkan Jawaban Pengayaan</button>
       <div id="remedialResult" style="margin-top:16px;"></div>
@@ -870,6 +870,7 @@
 
   const HARI_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
   const HARI_INDO = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const MAX_REMEDIAL_PACKAGES = 10;
 
   const firebaseConfig = {
     apiKey: "AIzaSyCcs_qS9dT1hUvRU_PH4FRRTVSMMvxDG50",
@@ -889,6 +890,68 @@
   function getLocalDateString() {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function getRemedialStorageKey(courseId) {
+    return `rtt_remedial_pkg_${currentUser?.id || 'guest'}_${courseId || 'default'}`;
+  }
+
+  function loadRemedialPackageProgress(courseId) {
+    try {
+      const raw = localStorage.getItem(getRemedialStorageKey(courseId));
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveRemedialPackageProgress(courseId, pkgIndex, skor, lulus) {
+    const state = loadRemedialPackageProgress(courseId);
+    state[pkgIndex] = {
+      skor,
+      lulus,
+      updated_at: new Date().toISOString()
+    };
+    localStorage.setItem(getRemedialStorageKey(courseId), JSON.stringify(state));
+  }
+
+  function buildRemedialPackages(course, allLessonsCount, completedLessonsCount) {
+    const rawQuiz = Array.isArray(course?.remedial_quiz) ? course.remedial_quiz : [];
+    if (rawQuiz.length === 0) return [];
+
+    // Paket pengayaan tersedia jika modul sudah selesai semua bab atau mode bebas/pengayaan aktif
+    const allCourseLessonsDone = allLessonsCount > 0 && completedLessonsCount >= allLessonsCount;
+    if (!allCourseLessonsDone) return [];
+
+    const pkgState = loadRemedialPackageProgress(course.id);
+    const totalPackages = Math.min(MAX_REMEDIAL_PACKAGES, rawQuiz.length);
+    const chunkSize = Math.ceil(rawQuiz.length / totalPackages);
+    const packages = [];
+
+    for (let i = 0; i < totalPackages; i++) {
+      const start = i * chunkSize;
+      const end = start + chunkSize;
+      const slice = rawQuiz.slice(start, end);
+      if (slice.length === 0) continue;
+
+      const saved = pkgState[i];
+      packages.push({
+        id: `remedial_${course.id}_pkg_${i + 1}`,
+        course_id: course.id,
+        hari_ke: 100 + i + 1,
+        judul_hari: `🌟 Paket Pengayaan ${i + 1} (${slice.length} Soal)`,
+        materi_lengkap: `Paket latihan pengayaan ke-${i + 1} dari ${totalPackages} untuk modul ${course.judul}.`,
+        ringkasan_materi: `Total ${slice.length} soal campuran pada paket ini.`,
+        quiz_json: slice,
+        is_remedial: true,
+        remedial_index: i,
+        remedial_total_packages: totalPackages,
+        remedial_saved_score: saved?.skor ?? null,
+        remedial_is_passed: Boolean(saved?.lulus)
+      });
+    }
+
+    return packages;
   }
 
   function toggleDarkMode() {
@@ -1040,7 +1103,9 @@
         return `- ${s.nama} (${s.kelas || '-'}) | Streak: ${s.streak || 0} | Materi lulus: ${doneCount}`;
       });
 
-      const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}\n${lines.length ? lines.join('\n') : 'Belum ada data murid.'}`;
+      const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}
+${lines.length ? lines.join('
+') : 'Belum ada data murid.'}`;
 
       if (appSettings.laporan_admin_aktif !== false && appSettings.admin_chat_id) {
         await sendTelegramMessage(appSettings.admin_chat_id, summaryText);
@@ -1050,7 +1115,9 @@
         for (const s of students) {
           if (s.ortu_chat_id) {
             const doneCount = (progress || []).filter(p => p.user_id === s.id && p.lulus).length;
-            await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})\nStreak: ${s.streak || 0} hari\nTotal materi lulus: ${doneCount}`);
+            await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})
+Streak: ${s.streak || 0} hari
+Total materi lulus: ${doneCount}`);
           }
         }
       }
@@ -1726,7 +1793,7 @@
       kkm,
       is_published: false,
       start_date: startDate,
-      remedial_quiz: parsed.soal_pengayaan || []
+      remedial_quiz: Array.isArray(parsed.soal_pengayaan) ? parsed.soal_pengayaan : []
     }).select().single();
 
     if (cErr) return showToast('Gagal simpan modul: ' + cErr.message);
@@ -1775,7 +1842,8 @@
     const course = allCourses.find(c => c.id === courseId);
     if (!course) return;
 
-    document.getElementById('adminCourseStatus').innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge blue">Mulai: ${course.start_date || '-'}</span>`;
+    const pengayaanCount = Array.isArray(course.remedial_quiz) ? course.remedial_quiz.length : 0;
+    document.getElementById('adminCourseStatus').innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge blue">Mulai: ${course.start_date || '-'}</span> <span class="badge">${pengayaanCount} Soal Pengayaan</span>`;
 
     const { data, error } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
     if (error) return showToast('Gagal memuat bab: ' + error.message);
@@ -1967,44 +2035,37 @@
       lessonsToRender = combinedLessons;
     }
 
-    // LOGIKA SOAL PENGAYAAN (JIKA SELESAI DULUAN)
-    if (lessonsToRender.length === 0 && unfinished.length === 0 && allLessonsRaw.length > 0) {
-      let remedialQuiz = [];
-      let remedialCourseId = null;
-      for (const c of allCourses) {
-        if (c.remedial_quiz && c.remedial_quiz.length > 0) {
-          remedialQuiz = c.remedial_quiz;
-          remedialCourseId = c.id;
-          break;
-        }
-      }
-      if (remedialQuiz.length > 0 && !myProgress.some(p => p.skor_quiz === 100 && p.lesson_id === null)) {
-        lessonsToRender = [{
-          id: 'remedial',
-          course_id: remedialCourseId,
-          judul_hari: `🌟 SOAL PENGAYAAN (Ulangan Akhir)`,
-          materi_lengkap: "Kamu sudah menyelesaikan semua materi! Silakan kerjakan soal pengayaan ini untuk menguji pemahamanmu secara keseluruhan.",
-          quiz_json: remedialQuiz,
-          is_remedial: true
-        }];
-      }
+    // LOGIKA HINGGA 10 PAKET SOAL PENGAYAAN PER MODUL YANG SUDAH TUNTAS
+    let remedialPackagesAll = [];
+    for (const c of allCourses) {
+      const courseLessons = allLessonsRaw.filter(l => l.course_id === c.id);
+      const courseDoneCount = courseLessons.filter(l => myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))).length;
+      const pkgs = buildRemedialPackages(c, courseLessons.length, courseDoneCount);
+      remedialPackagesAll = remedialPackagesAll.concat(pkgs);
     }
 
-    if (lessonsToRender.length === 0) {
+    const combinedItems = lessonsToRender.concat(remedialPackagesAll);
+
+    if (combinedItems.length === 0) {
       document.getElementById('muridDaysContainer').innerHTML = `<div class="card" style="text-align:center; padding:40px; background:#dcfce7; color:#166534;"><h3>Selesai! 🎉</h3><p>Semua materi sudah tuntas.</p></div>`;
       document.getElementById('muridCourseSelect').innerHTML = '';
       return;
     }
 
-    const activeCourses = allCourses.filter(c => lessonsToRender.some(l => l.course_id === c.id));
+    const activeCourses = allCourses.filter(c => combinedItems.some(l => l.course_id === c.id));
     const sel = document.getElementById('muridCourseSelect');
+    const prevSelected = sel.value;
     sel.innerHTML = '';
 
     activeCourses.forEach(c => {
       sel.innerHTML += `<option value="${c.id}">[${c.mapel || 'Umum'}] ${c.judul}</option>`;
     });
 
-    currentLessons = lessonsToRender;
+    if (prevSelected && activeCourses.some(c => c.id === prevSelected)) {
+      sel.value = prevSelected;
+    }
+
+    currentLessons = combinedItems;
     await renderMuridDays();
   }
 
@@ -2067,6 +2128,16 @@
     const lessons = currentLessons.filter(l => l.course_id === selectedCourseId);
 
     lessons.forEach(l => {
+      if (l.is_remedial) {
+        const isPassed = Boolean(l.remedial_is_passed);
+        const badge = isPassed
+          ? `<span class="badge green">Lulus</span>`
+          : `<span class="badge blue">Paket ${l.remedial_index + 1}/${l.remedial_total_packages}</span>`;
+        const scoreText = l.remedial_saved_score !== null && l.remedial_saved_score !== undefined ? l.remedial_saved_score : '-';
+        container.innerHTML += `<div class="day-item"><div><strong>${l.judul_hari}</strong><br><small>Nilai Paket: ${scoreText}</small></div><div class="flex">${badge}<button class="success" onclick="openLesson('${l.id}')">${isPassed ? 'Ulangi' : 'Kerjakan'}</button></div></div>`;
+        return;
+      }
+
       const p = myProgress.find(x => x.lesson_id === l.id);
       const isDone = !!(p && p.lulus);
       const isPending = !!(p && p.status_offline === 'pending');
@@ -2097,6 +2168,8 @@
     if (activeLesson.is_remedial) {
       document.getElementById('lessonWorkspace').classList.add('hidden');
       document.getElementById('remedialWorkspace').classList.remove('hidden');
+      document.getElementById('remedialTitle').textContent = activeLesson.judul_hari;
+      document.getElementById('remedialDesc').textContent = activeLesson.materi_lengkap || 'Kerjakan paket soal pengayaan ini.';
       document.getElementById('remedialResult').innerHTML = '';
       document.getElementById('remedialQuizQuestions').innerHTML = '';
 
@@ -2124,8 +2197,12 @@
     document.getElementById('btnCetakOffline').disabled = false;
     document.getElementById('btnCetakOffline').textContent = '🖨️ Cetak Kuis (Offline)';
 
-    const text = `${activeLesson.materi_lengkap || ''}\n\nRINGKASAN:\n${activeLesson.ringkasan_materi || ''}`.trim();
-    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\n/g, '<br>');
+    const text = `${activeLesson.materi_lengkap || ''}
+
+RINGKASAN:
+${activeLesson.ringkasan_materi || ''}`.trim();
+    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/
+/g, '<br>');
 
     if (activeLesson.pdf_url) {
       html = `<div style="margin-bottom:15px; text-align:center;"><a href="${activeLesson.pdf_url}" target="_blank" class="btn success">Buka PDF</a></div>` + html;
@@ -2278,7 +2355,10 @@
   }
 
   async function submitRemedial() {
+    if (!activeLesson || !activeLesson.is_remedial) return;
     const list = activeLesson.quiz_json || [];
+    if (list.length === 0) return;
+
     let benar = 0;
     let review = '';
 
@@ -2286,7 +2366,8 @@
       let ans = '';
       let ok = false;
       if (q.tipe === 'isian' || !q.opsi) {
-        ans = document.getElementById(`rem_ans_${i}`).value.trim();
+        const inp = document.getElementById(`rem_ans_${i}`);
+        ans = inp ? inp.value.trim() : '';
         const cleanAns = ans.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
         const cleanKunci = String(q.jawaban || '').toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
         ok = cleanAns === cleanKunci;
@@ -2303,24 +2384,14 @@
     const kkm = allCourses.find(c => c.id === activeLesson.course_id)?.kkm || 70;
     const lulus = skor >= kkm;
 
-    document.getElementById('remedialResult').innerHTML = `<h3>Skor Pengayaan: ${skor} (KKM: ${kkm})</h3>${review}`;
+    document.getElementById('remedialResult').innerHTML = `<h3>Skor ${activeLesson.judul_hari}: ${skor} (KKM: ${kkm})</h3>${review}`;
+    saveRemedialPackageProgress(activeLesson.course_id, activeLesson.remedial_index, skor, lulus);
 
     if (lulus) {
-      const { error } = await sb.from('student_progress').upsert({
-        user_id: currentUser.id,
-        lesson_id: null,
-        sudah_paham: true,
-        skor_quiz: skor,
-        lulus: true,
-        completed_at: new Date().toISOString()
-      }, { onConflict: 'user_id,lesson_id' });
-
-      if (error) {
-        console.error("Gagal simpan pengayaan:", error);
-        showToast('Gagal menyimpan hasil. Coba lagi.');
-      } else {
-        showToast('Hebat! Kamu lulus soal pengayaan.');
-      }
+      activeLesson.remedial_saved_score = skor;
+      activeLesson.remedial_is_passed = true;
+      showToast(`Hebat! Kamu lulus ${activeLesson.judul_hari}.`);
+      await renderMuridDays();
     } else {
       showToast(`Skor ${skor} belum mencapai KKM (${kkm}). Coba lagi ya.`);
     }
