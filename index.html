@@ -1105,9 +1105,7 @@
         return `- ${s.nama} (${s.kelas || '-'}) | Streak: ${s.streak || 0} | Materi lulus: ${doneCount}`;
       });
 
-      const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}
-${lines.length ? lines.join('
-') : 'Belum ada data murid.'}`;
+      const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}\n${lines.length ? lines.join('\n') : 'Belum ada data murid.'}`;
 
       if (appSettings.laporan_admin_aktif !== false && appSettings.admin_chat_id) {
         await sendTelegramMessage(appSettings.admin_chat_id, summaryText);
