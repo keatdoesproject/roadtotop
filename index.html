@@ -540,7 +540,7 @@
         <h2 style="text-align:center;">Persiapan Terakhir</h2>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">🔔 Notifikasi Belajar</h3>
-          <button class="success" id="btnOnboardNotif" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">Aktifkan Notifikasi</button>
+          <button class="success" id="btnOnboardNotif" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()">Aktifkan Notifikasi</button>
         </div>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">📱 Install Aplikasi</h3>
@@ -688,7 +688,7 @@
           <span class="badge amber" id="muridLastScoreBadge">Nilai: -</span>
           <div style="margin-top:10px;" class="flex">
             <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="bukaModalJadwal()">⚙️ Atur Jadwal</button>
-            <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">🔔 Notif HP</button>
+            <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()">🔔 Notif HP</button>
           </div>
         </div>
       </div>
@@ -885,8 +885,15 @@
 
   const VAPID_KEY = "BOHPqAg-onX-H4eJxd2Ucg5tMjWiFR0srJGVg8iYU9V0105uVk75C7YlzerMzfcbsAFEjYlnRlMZSAZ3yjg3flw";
 
-  firebase.initializeApp(firebaseConfig);
-  const messaging = firebase.messaging();
+  let messaging = null;
+  try {
+    if (window.firebase && firebase.apps && firebase.apps.length === 0) firebase.initializeApp(firebaseConfig);
+    if (window.firebase && firebase.messaging && firebase.messaging.isSupported) {
+      messaging = firebase.messaging();
+    }
+  } catch (err) {
+    console.warn('Firebase Messaging tidak tersedia:', err);
+  }
 
   function getLocalDateString() {
     const d = new Date();
@@ -1107,28 +1114,33 @@
 
       const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}\n${lines.length ? lines.join('\n') : 'Belum ada data murid.'}`;
 
+      let attempted = 0;
+      let delivered = 0;
       if (appSettings.laporan_admin_aktif !== false && appSettings.admin_chat_id) {
-        await sendTelegramMessage(appSettings.admin_chat_id, summaryText);
+        attempted++;
+        if (await sendTelegramMessage(appSettings.admin_chat_id, summaryText)) delivered++;
       }
 
       if (appSettings.laporan_ortu_aktif !== false) {
         for (const s of students) {
           if (s.ortu_chat_id) {
             const doneCount = (progress || []).filter(p => p.user_id === s.id && p.lulus).length;
-            await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})
+            attempted++;
+            if (await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})
 Streak: ${s.streak || 0} hari
-Total materi lulus: ${doneCount}`);
+Total materi lulus: ${doneCount}`)) delivered++;
           }
         }
       }
-      if (manual) showToast('Laporan Telegram terkirim!');
+      if (manual) showToast(attempted && delivered === attempted ? 'Laporan Telegram terkirim!' : `Laporan terkirim ${delivered}/${attempted}. Periksa Chat ID dan izin bot.`);
+      return attempted > 0 && delivered === attempted;
     } catch (err) {
       if (manual) showToast('Gagal kirim laporan: ' + err.message);
     }
   }
 
   async function checkScheduledNotifications() {
-    if (!sb || appSettings.laporan_otomatis_aktif === false || !appSettings.telegram_bot_token) return;
+    if (!sb || currentUser?.role !== 'admin' || appSettings.laporan_otomatis_aktif === false || !appSettings.telegram_bot_token) return;
     const now = new Date();
     const reportHm = (appSettings.jam_laporan_admin || '21:00:00').slice(0, 5);
     const currentHm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
@@ -1137,9 +1149,11 @@ Total materi lulus: ${doneCount}`);
     if (currentHm >= reportHm && currentHm < '23:00' && (now.getMinutes() === 0 || now.getMinutes() === 30)) {
       const logKey = `${todayDate}_${currentHm}`;
       if (appSettings.last_report_sent_at !== logKey) {
-        await runTelegramCheckNow(false);
-        await sb.from('app_settings').update({ last_report_sent_at: logKey }).eq('id', 1);
-        appSettings.last_report_sent_at = logKey;
+        const sent = await runTelegramCheckNow(false);
+        if (sent) {
+          const { error } = await sb.from('app_settings').update({ last_report_sent_at: logKey }).eq('id', 1);
+          if (!error) appSettings.last_report_sent_at = logKey;
+        }
       }
     }
   }
@@ -2064,25 +2078,25 @@ Total materi lulus: ${doneCount}`);
     }
 
     const totalLessons = allLessonsRaw.length;
-    const completedLessonsCount = allLessonsRaw.filter(l => myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))).length;
+    const completedLessonsCount = allLessonsRaw.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
     const pct = totalLessons > 0 ? Math.round((completedLessonsCount / totalLessons) * 100) : 0;
 
     document.getElementById('muridProgressLabel').textContent = `Progress: ${completedLessonsCount} / ${totalLessons} (${pct}%)`;
     document.getElementById('muridProgressBar').style.width = `${pct}%`;
 
-    const unfinished = allLessonsRaw.filter(l => !myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending')));
+    const unfinished = allLessonsRaw.filter(l => !myProgress.some(p => p.lesson_id === l.id && p.lulus));
     let lessonsToRender = unfinished;
 
     if (currentUser.mode_belajar === 'A' && currentUser.jadwal_mandiri && typeof currentUser.jadwal_mandiri === 'object') {
       const jadwalHariIni = currentUser.jadwal_mandiri[hariIni];
       if (typeof jadwalHariIni === 'string' && jadwalHariIni.trim() !== '') {
         const mapelArr = jadwalHariIni.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-        if (mapelArr.length > 0) {
-          lessonsToRender = unfinished.filter(l => {
-            const cInfo = allCourses.find(x => x.id === l.course_id);
-            return mapelArr.includes((cInfo?.mapel || '').toLowerCase());
-          });
-        }
+        lessonsToRender = mapelArr.length > 0
+          ? unfinished.filter(l => {
+              const cInfo = allCourses.find(x => x.id === l.course_id);
+              return mapelArr.includes((cInfo?.mapel || '').toLowerCase());
+            })
+          : [];
       }
     }
 
@@ -2161,7 +2175,7 @@ Total materi lulus: ${doneCount}`);
     let remedialPackagesAll = [];
     for (const c of allCourses) {
       const courseLessons = allLessonsRaw.filter(l => l.course_id === c.id);
-      const courseDoneCount = courseLessons.filter(l => myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))).length;
+      const courseDoneCount = courseLessons.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
       const pkgs = buildRemedialPackages(c, courseLessons.length, courseDoneCount);
       remedialPackagesAll = remedialPackagesAll.concat(pkgs);
     }
@@ -2285,6 +2299,7 @@ Total materi lulus: ${doneCount}`);
 
     sudahPahamState = false;
     lulusQuizState = false;
+    lastQuizScore = null;
     await sb.from('users').update({ last_active: new Date().toISOString() }).eq('id', currentUser.id);
 
     if (activeLesson.is_remedial) {
@@ -2323,8 +2338,7 @@ Total materi lulus: ${doneCount}`);
 
 RINGKASAN:
 ${activeLesson.ringkasan_materi || ''}`.trim();
-    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/
-/g, '<br>');
+    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\n/g, '<br>');
 
     if (activeLesson.pdf_url) {
       html = `<div style="margin-bottom:15px; text-align:center;"><a href="${activeLesson.pdf_url}" target="_blank" class="btn success">Buka PDF</a></div>` + html;
@@ -2554,7 +2568,14 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
     }
 
     const today = getLocalDateString();
-    const nextStreak = currentUser.last_completed_date === today ? (currentUser.streak || 1) : ((currentUser.streak || 0) + 1);
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+    const nextStreak = currentUser.last_completed_date === today
+      ? (currentUser.streak || 1)
+      : currentUser.last_completed_date === yesterday
+        ? (currentUser.streak || 0) + 1
+        : 1;
 
     const { error: streakErr } = await sb.from('users').update({
       streak: nextStreak,
@@ -2570,8 +2591,9 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
     await openMuridDashboard();
   }
 
-  async function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8() {
+  async function rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8() {
     if (!('Notification' in window)) return showToast('Browser tidak mendukung.');
+    if (!messaging) return showToast('Firebase Messaging tidak didukung browser ini.');
 
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') return showToast('Izin ditolak.');
