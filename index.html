@@ -456,8 +456,8 @@
 </div>
 
 <div class="container">
-  <!-- SETUP SUPABASE -->
-  <div class="card" id="setupCard">
+  <!-- SETUP SUPABASE (Otomatis terhubung, muncul hanya jika perlu ubah manual) -->
+  <div class="card hidden" id="setupCard">
     <h2>Koneksi Database Supabase</h2>
     <div class="row">
       <div><label>Supabase Project URL</label><input id="cfgUrl" placeholder="https://xxxx.supabase.co" /></div>
@@ -652,8 +652,9 @@
         <div><label>Tanggal Mulai Belajar</label><input id="jStartDate" type="date" /></div>
       </div>
       <div class="row">
-        <div><select id="jModeLock"><option value="true">Lock</option><option value="false">Bebas</option></select></div>
-        <div><input id="jKkm" type="number" value="70" /></div>
+        <div><label>Mode Lock</label><select id="jModeLock"><option value="true">Lock</option><option value="false">Bebas</option></select></div>
+        <div><label>KKM</label><input id="jKkm" type="number" value="70" /></div>
+        <div><label>Tanggal Ulangan / Deadline Belajar</label><input id="jDeadlineDate" type="date" /></div>
       </div>
       <div class="bg-item" style="margin-top:15px;">
         <input id="materiFile" type="file" accept=".pdf,.txt" onchange="extractFileText(this)" />
@@ -781,7 +782,7 @@
     <input type="hidden" id="editModulId" />
     <label>Judul</label><input type="text" id="editModulJudul" />
     <div class="row"><div><label>Mapel</label><select id="editModulMapel"></select></div><div><label>Kelas</label><select id="editModulKelas" onchange="updateEditMapelDropdown()"></select></div></div>
-    <div class="row"><div><label>Mode</label><select id="editModulLock"><option value="true">Lock</option><option value="false">Bebas</option></select></div><div><label>KKM</label><input type="number" id="editModulKkm" /></div></div>
+    <div class="row"><div><label>Mode</label><select id="editModulLock"><option value="true">Lock</option><option value="false">Bebas</option></select></div><div><label>KKM</label><input type="number" id="editModulKkm" /></div><div><label>Tanggal Ulangan / Deadline</label><input type="date" id="editModulDeadline" /></div></div>
     <div style="margin-top:16px; display:flex; gap:10px;"><button class="success" onclick="simpanEditModul()">Simpan</button><button class="secondary" onclick="document.getElementById('modalEditModul').classList.add('hidden')">Batal</button></div>
   </div>
 </div>
@@ -1020,20 +1021,20 @@
     }
   }
 
+  const DEFAULT_SB_URL = 'https://vdnwluwnsfhrxzpnegqi.supabase.co';
+  const DEFAULT_SB_KEY = 'sb_publishable_Stgr2az_CHfIdU8JKL6z0g_Ln1Lbv27';
+
   function initApp() {
-    const savedUrl = localStorage.getItem('rtt_sb_url');
-    const savedKey = localStorage.getItem('rtt_sb_key');
-    const url = savedUrl || 'https://vdnwluwnsfhrxzpnegqi.supabase.co';
-    const key = savedKey || 'sb_publishable_Stgr2az_CHfIdU8JKL6z0g_Ln1Lbv27';
+    const savedUrl = (localStorage.getItem('rtt_sb_url') || '').trim().replace(/\/+$/, '');
+    const savedKey = (localStorage.getItem('rtt_sb_key') || '').trim();
+    const url = savedUrl || DEFAULT_SB_URL;
+    const key = savedKey || DEFAULT_SB_KEY;
 
     document.getElementById('cfgUrl').value = url;
     document.getElementById('cfgKey').value = key;
+    document.getElementById('setupCard').classList.add('hidden');
 
-    if (url && key) {
-      connectSupabase(url, key);
-    } else {
-      document.getElementById('setupCard').classList.remove('hidden');
-    }
+    connectSupabase(url, key);
 
     setInterval(checkScheduledNotifications, 30000);
   }
@@ -1061,7 +1062,8 @@
 
       await checkScheduledNotifications();
     } catch (err) {
-      showToast('Gagal koneksi: ' + err.message);
+      document.getElementById('setupCard').classList.remove('hidden');
+      showToast('Gagal koneksi otomatis: ' + err.message);
     }
   }
 
@@ -1768,6 +1770,7 @@ Total materi lulus: ${doneCount}`);
     const jMapel = document.getElementById('jMapel').value;
     const targetKelas = document.getElementById('jTargetKelas').value;
     const startDate = document.getElementById('jStartDate').value || null;
+    const deadlineDate = document.getElementById('jDeadlineDate').value || null;
     const modeLock = document.getElementById('jModeLock').value === 'true';
     const kkm = parseInt(document.getElementById('jKkm').value) || 70;
 
@@ -1793,6 +1796,7 @@ Total materi lulus: ${doneCount}`);
       kkm,
       is_published: false,
       start_date: startDate,
+      deadline_date: deadlineDate,
       remedial_quiz: Array.isArray(parsed.soal_pengayaan) ? parsed.soal_pengayaan : []
     }).select().single();
 
@@ -1833,6 +1837,88 @@ Total materi lulus: ${doneCount}`);
     await loadAdminLessons();
   }
 
+  function renderAdminRemedialPreview(course) {
+    const soalList = Array.isArray(course?.remedial_quiz) ? course.remedial_quiz : [];
+    const totalPackages = soalList.length > 0 ? Math.min(MAX_REMEDIAL_PACKAGES, soalList.length) : 0;
+    const chunkSize = totalPackages > 0 ? Math.ceil(soalList.length / totalPackages) : 0;
+
+    let previewHtml = '';
+    if (soalList.length === 0) {
+      previewHtml = '<p class="text-muted" style="margin:8px 0 0;">Belum ada soal pengayaan pada modul ini.</p>';
+    } else {
+      previewHtml = `<p class="text-muted" style="margin:8px 0 12px; font-size:0.88rem;">Terbagi menjadi <strong>${totalPackages} paket</strong> (maks. ${MAX_REMEDIAL_PACKAGES} paket, ~${chunkSize} soal/paket).</p>`;
+      soalList.forEach((q, idx) => {
+        const tipeLabel = (q.tipe === 'isian' || !q.opsi) ? 'ISIAN' : 'PG';
+        const opsiHtml = Array.isArray(q.opsi) && q.opsi.length > 0
+          ? `<div style="margin-top:6px; font-size:0.88rem;">${q.opsi.map(opt => `<div>${escapeHtml(String(opt))}</div>`).join('')}</div>`
+          : '';
+        previewHtml += `
+          <div class="bg-item" style="margin-bottom:10px; padding:12px;">
+            <div class="flex" style="justify-content:space-between; margin-bottom:6px;">
+              <strong>Soal Pengayaan #${idx + 1}</strong>
+              <span class="badge">${tipeLabel}</span>
+            </div>
+            <div>${escapeHtml(String(q.pertanyaan || ''))}</div>
+            ${opsiHtml}
+            <div style="margin-top:8px; font-size:0.88rem; color:var(--success);"><strong>Kunci:</strong> ${escapeHtml(String(q.jawaban || '-'))}</div>
+            ${q.pembahasan ? `<div style="margin-top:4px; font-size:0.85rem;" class="text-muted"><strong>Pembahasan:</strong> ${escapeHtml(String(q.pembahasan))}</div>` : ''}
+          </div>`;
+      });
+    }
+
+    return `
+      <div class="card" style="margin-top:16px; border:2px solid var(--primary); box-shadow:none;">
+        <div class="flex" style="justify-content:space-between; margin-bottom:8px;">
+          <h4 style="margin:0; color:var(--primary);">🌟 Daftar Soal Pengayaan (${soalList.length} Soal)</h4>
+          <button class="secondary" style="padding:6px 12px; font-size:0.82rem;" onclick="toggleAdminRemedialRaw()">Edit JSON Pengayaan</button>
+        </div>
+        ${previewHtml}
+        <div id="adminRemedialRawBox" class="hidden" style="margin-top:12px;">
+          <label>JSON Array Soal Pengayaan</label>
+          <textarea id="editRemedialJson_${course.id}" rows="8" style="font-family:monospace; font-size:0.85rem;">${escapeHtml(JSON.stringify(soalList, null, 2))}</textarea>
+          <div class="flex" style="margin-top:8px;">
+            <button class="success" onclick="saveAdminRemedialQuiz('${course.id}')">Simpan Soal Pengayaan</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function toggleAdminRemedialRaw() {
+    const box = document.getElementById('adminRemedialRawBox');
+    if (box) box.classList.toggle('hidden');
+  }
+
+  async function saveAdminRemedialQuiz(courseId) {
+    const ta = document.getElementById(`editRemedialJson_${courseId}`);
+    if (!ta) return;
+    let parsed;
+    try {
+      parsed = JSON.parse(ta.value.trim());
+    } catch (_) {
+      return showToast('JSON soal pengayaan tidak valid.');
+    }
+    if (!Array.isArray(parsed)) {
+      return showToast('Soal pengayaan harus berupa array JSON ([...]).');
+    }
+
+    const { error } = await sb.from('courses').update({ remedial_quiz: parsed }).eq('id', courseId);
+    if (error) return showToast('Gagal menyimpan soal pengayaan: ' + error.message);
+
+    const idx = allCourses.findIndex(c => c.id === courseId);
+    if (idx !== -1) allCourses[idx].remedial_quiz = parsed;
+
+    showToast('Soal pengayaan berhasil diperbarui!');
+    await loadAdminLessons();
+  }
+
   async function loadAdminLessons() {
     const courseId = document.getElementById('adminCourseSelect').value;
     const listEl = document.getElementById('adminLessonsList');
@@ -1843,13 +1929,16 @@ Total materi lulus: ${doneCount}`);
     if (!course) return;
 
     const pengayaanCount = Array.isArray(course.remedial_quiz) ? course.remedial_quiz.length : 0;
-    document.getElementById('adminCourseStatus').innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge blue">Mulai: ${course.start_date || '-'}</span> <span class="badge">${pengayaanCount} Soal Pengayaan</span>`;
+    const dlInfo = course.deadline_date || course.end_date || course.tanggal_ulangan || '-';
+    document.getElementById('adminCourseStatus').innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge blue">Mulai: ${course.start_date || '-'}</span> <span class="badge amber">Ulangan/Deadline: ${dlInfo}</span> <span class="badge">${pengayaanCount} Soal Pengayaan</span>`;
 
     const { data, error } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
     if (error) return showToast('Gagal memuat bab: ' + error.message);
     (data || []).forEach(l => {
       listEl.innerHTML += `<div class="bg-item" style="margin-bottom:10px;"><label>Bab ${l.hari_ke} - ${l.judul_hari}</label><textarea id="editMat_${l.id}">${l.ringkasan_materi}</textarea><div class="flex" style="margin-top:5px;"><button onclick="saveLessonEdit('${l.id}')">Simpan</button></div></div>`;
     });
+
+    listEl.innerHTML += renderAdminRemedialPreview(course);
   }
 
   async function saveLessonEdit(id) {
@@ -1881,6 +1970,7 @@ Total materi lulus: ${doneCount}`);
     document.getElementById('editModulJudul').value = c.judul;
     document.getElementById('editModulKkm').value = c.kkm;
     document.getElementById('editModulLock').value = String(c.mode_lock);
+    document.getElementById('editModulDeadline').value = (c.deadline_date || c.end_date || c.tanggal_ulangan || '').slice(0, 10);
 
     const selK = document.getElementById('editModulKelas');
     selK.innerHTML = '';
@@ -1910,13 +2000,20 @@ Total materi lulus: ${doneCount}`);
   }
 
   async function simpanEditModul() {
-    const { error } = await sb.from('courses').update({
+    const dlVal = document.getElementById('editModulDeadline').value || null;
+    const basePayload = {
       judul: document.getElementById('editModulJudul').value,
       mapel: document.getElementById('editModulMapel').value,
       kelas: document.getElementById('editModulKelas').value,
       mode_lock: document.getElementById('editModulLock').value === 'true',
       kkm: parseInt(document.getElementById('editModulKkm').value) || 70
-    }).eq('id', document.getElementById('editModulId').value);
+    };
+    const modId = document.getElementById('editModulId').value;
+    let { error } = await sb.from('courses').update({ ...basePayload, deadline_date: dlVal }).eq('id', modId);
+    if (error && String(error.message || '').toLowerCase().includes('deadline_date')) {
+      const retry = await sb.from('courses').update(basePayload).eq('id', modId);
+      error = retry.error;
+    }
 
     if (error) return showToast('Gagal update modul: ' + error.message);
     document.getElementById('modalEditModul').classList.add('hidden');
@@ -1991,49 +2088,76 @@ Total materi lulus: ${doneCount}`);
       }
     }
 
-    // LOGIKA GABUNG MATERI (DYNAMIC CHUNKING) UNTUK MODE A
-    if (currentUser.mode_belajar === 'A' && lessonsToRender.length > 0) {
-      const groupedByCourse = {};
-      lessonsToRender.forEach(l => {
-        if (!groupedByCourse[l.course_id]) groupedByCourse[l.course_id] = [];
-        groupedByCourse[l.course_id].push(l);
-      });
-
-      const combinedLessons = [];
-      const allScheduledDays = Object.values(currentUser.jadwal_mandiri).flatMap(v => String(v || '').split(',').map(s => s.trim().toLowerCase()));
-
-      for (const courseId in groupedByCourse) {
-        const lessonsInCourse = groupedByCourse[courseId].sort((a, b) => a.hari_ke - b.hari_ke);
-        const courseInfo = allCourses.find(c => c.id === courseId);
-        const mapelName = (courseInfo?.mapel || '').toLowerCase();
-        const frequency = allScheduledDays.filter(m => m === mapelName).length || 1;
-        const chunkSize = Math.ceil(lessonsInCourse.length / frequency);
-        const chunkToLearnToday = lessonsInCourse.slice(0, chunkSize);
-
-        let combinedMateri = "";
-        let combinedQuiz = [];
-        let combinedIds = [];
-
-        chunkToLearnToday.forEach(l => {
-          combinedMateri += `<h3>${l.judul_hari}</h3>` + (l.materi_lengkap || '') + "<br><br>" + (l.ringkasan_materi || '') + "<hr>";
-          if (l.quiz_json) combinedQuiz = combinedQuiz.concat(l.quiz_json);
-          combinedIds.push(l.id);
-        });
-
-        combinedLessons.push({
-          id: `combined_${courseId}`,
-          course_id: courseId,
-          hari_ke: chunkToLearnToday[0].hari_ke,
-          judul_hari: `[PAKET GABUNGAN] ${courseInfo?.mapel || 'Mapel'} (${chunkToLearnToday.length} Bab)`,
-          materi_lengkap: combinedMateri,
-          ringkasan_materi: "Semua materi tergabung di atas.",
-          quiz_json: combinedQuiz,
-          is_combined: true,
-          combined_lesson_ids: combinedIds
-        });
-      }
-      lessonsToRender = combinedLessons;
+    function parseDateOnly(val) {
+      if (!val) return null;
+      const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
     }
+
+    function countScheduledStudyDaysUntilDeadline(courseInfo, mapelName) {
+      const todayDate = new Date();
+      const startOfToday = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate(), 0, 0, 0, 0);
+      const courseStart = parseDateOnly(courseInfo?.start_date);
+      const rawDeadline = courseInfo?.deadline_date || courseInfo?.end_date || courseInfo?.tanggal_ulangan;
+      const deadlineDate = parseDateOnly(rawDeadline);
+
+      if (!deadlineDate || deadlineDate < startOfToday) {
+        return null;
+      }
+
+      const iterStart = (courseStart && courseStart > startOfToday) ? courseStart : startOfToday;
+      const liburArr = Array.isArray(currentUser.jadwal_libur) ? currentUser.jadwal_libur : [];
+      const jadwalMandiri = (currentUser.jadwal_mandiri && typeof currentUser.jadwal_mandiri === 'object') ? currentUser.jadwal_mandiri : {};
+
+      let studyDays = 0;
+      const cursor = new Date(iterStart.getTime());
+      while (cursor <= deadlineDate) {
+        const dayName = HARI_INDO[cursor.getDay()];
+        if (!liburArr.includes(dayName)) {
+          const dayMapels = String(jadwalMandiri[dayName] || '')
+            .split(',')
+            .map(s => s.trim().toLowerCase())
+            .filter(Boolean);
+          if (!mapelName || dayMapels.includes(mapelName.toLowerCase())) {
+            studyDays++;
+          }
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      return Math.max(1, studyDays);
+    }
+
+    // TERAPKAN ATURAN MODE B & MODE A:
+    // - Mode B + mode_lock aktif: sehari 1 bab per modul (karena sehari semua mapel)
+    // - Mode A: pembagian otomatis jumlah bab per hari berdasarkan sisa bab & hari belajar efektif sampai tanggal ulangan/deadline
+    const lockedFilteredLessons = [];
+    const groupedUnfinishedByCourse = {};
+    lessonsToRender.forEach(l => {
+      if (!groupedUnfinishedByCourse[l.course_id]) groupedUnfinishedByCourse[l.course_id] = [];
+      groupedUnfinishedByCourse[l.course_id].push(l);
+    });
+
+    for (const courseId in groupedUnfinishedByCourse) {
+      const courseInfo = allCourses.find(c => c.id === courseId);
+      const sortedLessons = groupedUnfinishedByCourse[courseId].sort((a, b) => a.hari_ke - b.hari_ke);
+      const isLocked = courseInfo ? courseInfo.mode_lock !== false : true;
+
+      if (currentUser.mode_belajar === 'A') {
+        const mapelName = (courseInfo?.mapel || '').toLowerCase();
+        const remainingStudyDays = countScheduledStudyDaysUntilDeadline(courseInfo, mapelName);
+        const perDayCount = remainingStudyDays
+          ? Math.max(1, Math.ceil(sortedLessons.length / remainingStudyDays))
+          : 1;
+        lockedFilteredLessons.push(...sortedLessons.slice(0, perDayCount));
+      } else if (isLocked) {
+        // Mode B + Lock: sehari 1 bab per modul
+        lockedFilteredLessons.push(sortedLessons[0]);
+      } else {
+        lockedFilteredLessons.push(...sortedLessons);
+      }
+    }
+    lessonsToRender = lockedFilteredLessons;
 
     // LOGIKA HINGGA 10 PAKET SOAL PENGAYAAN PER MODUL YANG SUDAH TUNTAS
     let remedialPackagesAll = [];
