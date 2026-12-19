@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🎄 Road to Top - Natal & Tahun Baru 🎉</title>
+  <title>Road to Top</title>
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#dc2626" />
+  <meta name="theme-color" content="#2563eb" />
 
+  <!-- LIBRARIES -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -17,289 +18,458 @@
   <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js"></script>
 
   <style>
+    /* VARIABEL TEMA */
     :root {
-      --primary: #2563eb; --primary-dark: #1d4ed8;
-      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
-      --success: #16a34a; --danger: #dc2626; --warning: #d97706;
-      --border: #e2e8f0; --input-bg: #ffffff; --item-bg: #f8fafc;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --border: #e2e8f0;
+      --input-bg: #ffffff;
+      --item-bg: #f8fafc;
       --text-on-primary: #ffffff;
     }
-    body.dark-mode {
-      --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
-      --border: #334155; --input-bg: #0f172a; --item-bg: #0f172a;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; transition: all 0.25s ease; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; overflow-x: hidden; }
-    .container { max-width: 960px; margin: 0 auto; padding: 16px; animation: fadeIn 0.4s ease-out; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes slideInRight { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
 
+    /* TEMA GELAP */
+    body.dark-mode {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --input-bg: #0f172a;
+      --item-bg: #0f172a;
+    }
+
+    /* RESET & DASAR */
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    /* ANIMASI */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(40px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* TOPBAR */
     .topbar {
-      background: var(--card); border-bottom: 1px solid var(--border);
-      padding: 12px 16px; position: sticky; top: 0; z-index: 20;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.05);
     }
-    .brand { font-weight: 800; font-size: 1.2rem; color: var(--primary); }
 
+    .brand {
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--primary);
+    }
+
+    /* KARTU */
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 20px; margin-bottom: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
       box-shadow: 0 4px 6px rgba(0,0,0,0.02);
     }
-    .card:hover { box-shadow: 0 10px 15px rgba(0,0,0,0.05); transform: translateY(-2px); }
 
+    .card:hover {
+      box-shadow: 0 10px 15px rgba(0,0,0,0.05);
+      transform: translateY(-2px);
+    }
+
+    /* TIPOGRAFI & FORM */
     h1, h2, h3 { margin-top: 0; }
-    label { display: block; font-size: 0.88rem; font-weight: 600; margin: 10px 0 6px; }
-    input, select, textarea {
-      width: 100%; padding: 12px 14px; border: 2px solid var(--border);
-      border-radius: 10px; font-size: 0.95rem;
-      background: var(--input-bg); color: var(--text); outline: none;
-    }
-    input[type="radio"], input[type="checkbox"] {
-      width: auto !important; padding: 0; margin: 0;
-      cursor: pointer; accent-color: var(--primary); transform: scale(1.2);
-    }
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin: 10px 0 6px;
     }
 
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+    }
+
+    /* FIX CSS RADIO & CHECKBOX */
+    input[type="radio"], input[type="checkbox"] {
+      width: auto !important;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      accent-color: var(--primary);
+      transform: scale(1.2);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    /* TOMBOL */
     button, .btn {
-      background: var(--primary); color: var(--text-on-primary);
-      border: none; padding: 12px 20px; border-radius: 10px;
-      font-weight: 700; cursor: pointer; font-size: 0.95rem;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--primary);
+      color: var(--text-on-primary);
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       text-decoration: none;
     }
+
     button:hover, .btn:hover {
-      background: var(--primary-dark); transform: translateY(-2px);
+      background: var(--primary-dark);
+      transform: translateY(-2px);
       box-shadow: 0 4px 12px rgba(37,99,235,0.3);
     }
-    button:active, .btn:active { transform: translateY(0) scale(0.98); }
-    button.secondary, .btn.secondary { background: var(--border); color: var(--text); }
-    button.secondary:hover, .btn.secondary:hover { background: #cbd5e1; box-shadow: none; }
-    button.success, .btn.success { background: var(--success); }
-    button.success:hover, .btn.success:hover { box-shadow: 0 4px 12px rgba(22,163,74,0.3); }
+
+    button:active, .btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    button.secondary, .btn.secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    button.secondary:hover, .btn.secondary:hover {
+      background: #cbd5e1;
+      box-shadow: none;
+    }
+
+    button.success, .btn.success {
+      background: var(--success);
+    }
+
+    button.success:hover, .btn.success:hover {
+      box-shadow: 0 4px 12px rgba(22,163,74,0.3);
+    }
+
     button.danger, .btn.danger { background: var(--danger); }
     button.warning, .btn.warning { background: var(--warning); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-    .flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-
-    .badge {
-      display: inline-block; padding: 4px 12px; border-radius: 999px;
-      font-size: 0.8rem; font-weight: 700; background: #dbeafe; color: var(--primary-dark);
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
     }
+
+    /* LAYOUT GRID */
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .flex {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* BADGES */
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #dbeafe;
+      color: var(--primary-dark);
+    }
+
     .badge.green { background: #dcfce7; color: #166534; }
     .badge.red { background: #fee2e2; color: #991b1b; }
     .badge.amber { background: #fef3c7; color: #92400e; }
     .badge.blue { background: #dbeafe; color: #1e40af; }
 
-    .progress-wrap { background: var(--border); border-radius: 999px; height: 14px; overflow: hidden; margin: 10px 0; }
-    .progress-bar { background: linear-gradient(90deg, #3b82f6, #2563eb); height: 100%; width: 0%; border-radius: 999px; }
+    /* PROGRESS BAR */
+    .progress-wrap {
+      background: var(--border);
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--border); color: var(--text); }
+    .progress-bar {
+      background: linear-gradient(90deg, #3b82f6, #2563eb);
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+    }
+
+    /* TABEL */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
     .hidden { display: none !important; }
 
+    /* TOAST NOTIFIKASI */
     .toast {
-      position: fixed; bottom: 20px; right: 20px;
-      background: #0f172a; color: #fff; padding: 14px 20px;
-      border-radius: 12px; z-index: 9999; max-width: 340px;
-      font-size: 0.95rem; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: 12px;
+      z-index: 9999;
+      max-width: 340px;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
       animation: slideInRight 0.3s ease-out;
     }
 
+    /* OPSI QUIZ & TUGAS */
     .quiz-option {
-      display: flex; align-items: center; gap: 12px;
-      padding: 14px; border: 2px solid var(--border); border-radius: 10px;
-      margin-bottom: 10px; cursor: pointer;
-      background: var(--card); color: var(--text); width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      background: var(--card);
+      color: var(--text);
+      width: 100%;
     }
-    .quiz-option:hover { border-color: var(--primary); background: rgba(37,99,235,0.05); }
-    .quiz-option span { flex: 1; font-size: 1rem; }
 
+    .quiz-option:hover {
+      border-color: var(--primary);
+      background: rgba(37,99,235,0.05);
+    }
+
+    .quiz-option span {
+      flex: 1;
+      font-size: 1rem;
+    }
+
+    /* DAFTAR ITEM */
     .day-item {
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 16px; margin-bottom: 12px;
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; flex-wrap: wrap; background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--card);
       animation: fadeIn 0.4s ease-out;
     }
-    .day-item:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-    .bg-item { background: var(--item-bg); padding: 18px; border-radius: 12px; border: 1px solid var(--border); }
+
+    .day-item:hover {
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .bg-item {
+      background: var(--item-bg);
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
     .text-muted { color: var(--muted); }
 
+    /* DARK MODE TOGGLE */
     #btnDarkMode {
-      background: transparent; border: 2px solid var(--border); color: var(--text);
-      padding: 8px 12px; border-radius: 10px; font-size: 1.2rem;
+      background: transparent;
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 1.2rem;
     }
-    #btnDarkMode:hover { background: var(--bg); border-color: var(--primary); }
 
+    #btnDarkMode:hover {
+      background: var(--bg);
+      border-color: var(--primary);
+    }
+
+    /* WIZARD ONBOARDING */
     #wizardOnboarding {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: var(--bg); z-index: 1000;
-      display: flex; align-items: center; justify-content: center;
-      padding: 20px; overflow-y: auto;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
     }
+
     .wizard-box {
-      background: var(--card); max-width: 600px; width: 100%;
-      border-radius: 20px; padding: 30px;
+      background: var(--card);
+      max-width: 600px;
+      width: 100%;
+      border-radius: 20px;
+      padding: 30px;
       box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-      border: 1px solid var(--border); position: relative;
+      border: 1px solid var(--border);
+      position: relative;
     }
+
     .wizard-step { display: none; animation: fadeIn 0.4s ease-out; }
     .wizard-step.active { display: block; }
-    .wizard-progress { display: flex; justify-content: space-between; margin-bottom: 30px; position: relative; }
+
+    .wizard-progress {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 30px;
+      position: relative;
+    }
+
     .wizard-progress::before {
-      content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 4px;
-      background: var(--border); z-index: 1; transform: translateY(-50%);
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      z-index: 1;
+      transform: translateY(-50%);
     }
+
     .wizard-dot {
-      width: 30px; height: 30px; border-radius: 50%; background: var(--border);
-      display: flex; align-items: center; justify-content: center;
-      font-weight: bold; color: var(--muted); z-index: 2; position: relative;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: var(--muted);
+      z-index: 2;
+      position: relative;
     }
-    .wizard-dot.active { background: var(--primary); color: white; transform: scale(1.15); }
+
+    .wizard-dot.active {
+      background: var(--primary);
+      color: white;
+      transform: scale(1.15);
+    }
+
     .card-choice {
-      border: 2px solid var(--border); border-radius: 12px;
-      padding: 20px; text-align: center; cursor: pointer; margin-bottom: 15px;
-    }
-    .card-choice:hover { border-color: var(--primary); background: rgba(37,99,235,0.05); }
-    .card-choice.selected { border-color: var(--primary); background: rgba(37,99,235,0.1); box-shadow: 0 0 0 3px rgba(37,99,235,0.2); }
-
-    /* PAKET PERPANJANGAN */
-    .paket-btn {
-      background: var(--item-bg); color: var(--text);
-      border: 2px solid var(--border); padding: 12px 16px;
-      border-radius: 10px; font-weight: 700; cursor: pointer;
-      flex: 1 1 auto; min-width: 90px;
-    }
-    .paket-btn:hover { border-color: var(--primary); background: rgba(37,99,235,0.05); }
-    .paket-btn.selected {
-      background: var(--primary); color: #fff; border-color: var(--primary);
-      box-shadow: 0 4px 12px rgba(37,99,235,0.3);
-    }
-    .metode-box {
-      padding: 12px; background: var(--card); border-radius: 8px;
-      border: 1px solid var(--border); margin-bottom: 8px;
-    }
-    .metode-box:last-child { margin-bottom: 0; }
-    .metode-nomor {
-      font-family: monospace; font-size: 1.05rem; font-weight: 700;
-      letter-spacing: 1px; color: var(--primary);
-    }
-    .menunggu-card {
-      text-align: center; padding: 24px;
-      background: #fef3c7; border-radius: 12px; border: 2px solid var(--warning);
-    }
-    body.dark-mode .menunggu-card { background: #422006; border-color: #92400e; }
-    .menunggu-card h3 { color: var(--warning); margin: 8px 0; }
-    .menunggu-total { font-size: 1.8rem; font-weight: 800; color: var(--warning); }
-
-    /* ===== TEMA NATAL & TAHUN BARU ===== */
-    body.christmas-mode {
-      --primary: #dc2626;
-      --primary-dark: #b91c1c;
-      --bg: #0b1220;
-      --card: #111c33;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #1e3a5f;
-      --input-bg: #0b1220;
-      --item-bg: #0b1220;
-      --success: #16a34a;
-      --danger: #ef4444;
-      --warning: #f59e0b;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 15px;
     }
 
-    .christmas-banner {
-      background: linear-gradient(135deg, #dc2626 0%, #16a34a 55%, #f59e0b 100%);
-      color: #fff; text-align: center; padding: 12px 38px;
-      margin: 0; border-radius: 14px; position: fixed;
-      right: 16px; top: 76px; width: min(310px, calc(100vw - 32px));
-      z-index: 80; overflow: hidden; box-shadow: 0 8px 22px rgba(220,38,38,0.28);
-      animation: festiveGlow 3s ease-in-out infinite alternate;
-      opacity: .94; pointer-events: auto;
+    .card-choice:hover {
+      border-color: var(--primary);
+      background: rgba(37,99,235,0.05);
     }
-    .christmas-banner-wrap { position: static!important; padding: 0!important; }
-    @media(max-width:600px){ .christmas-banner{right:10px;top:68px;width:min(270px,calc(100vw - 20px));padding:10px 30px;} }
-    .christmas-banner::before {
-      content: '🎄';
-      position: absolute; left: 14px; top: 50%;
-      transform: translateY(-50%);
-      font-size: 1.5rem;
-      animation: sway 2.5s ease-in-out infinite;
+
+    .card-choice.selected {
+      border-color: var(--primary);
+      background: rgba(37,99,235,0.1);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.2);
     }
-    .christmas-banner::after {
-      content: '🎅';
-      position: absolute; right: 14px; top: 50%;
-      transform: translateY(-50%);
-      font-size: 1.5rem;
-      animation: sway 2.5s ease-in-out infinite reverse;
+
+    /* Dashboard navigation layout */
+    .dashboard-shell { display:grid; grid-template-columns: 220px minmax(0,1fr); gap:18px; align-items:start; }
+    .dashboard-sidebar { position:sticky; top:84px; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; box-shadow:0 4px 12px rgba(15,23,42,.04); }
+    .dashboard-sidebar .nav-heading { font-size:.78rem; color:var(--muted); font-weight:800; letter-spacing:.06em; text-transform:uppercase; margin:4px 8px 10px; }
+    .dashboard-sidebar button { width:100%; justify-content:flex-start; margin:3px 0; background:transparent; color:var(--text); box-shadow:none; }
+    .dashboard-sidebar button:hover, .dashboard-sidebar button.active { background:rgba(37,99,235,.10); color:var(--primary); transform:none; box-shadow:none; }
+    .dashboard-main { min-width:0; }
+    .dashboard-bottom-nav { display:none; }
+    .skeleton { display:block; border-radius:9px; background:linear-gradient(90deg,var(--border),var(--item-bg),var(--border)); background-size:200% 100%; animation:skeletonPulse 1.25s ease-in-out infinite; min-height:14px; margin:8px 0; }
+    @keyframes skeletonPulse { 0% {background-position:200% 0;} 100% {background-position:-200% 0;} }
+    .empty-state { padding:22px; text-align:center; color:var(--muted); border:1px dashed var(--border); border-radius:12px; background:var(--item-bg); }
+    @media(max-width:760px) {
+      .dashboard-shell { display:block; }
+      .dashboard-sidebar { display:none; }
+      .dashboard-bottom-nav { position:fixed; z-index:80; left:10px; right:10px; bottom:10px; display:flex; gap:4px; justify-content:space-around; padding:8px; background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:0 8px 28px rgba(15,23,42,.18); }
+      .dashboard-bottom-nav button { flex:1; padding:9px 5px; font-size:.75rem; background:transparent; color:var(--text); box-shadow:none; }
+      .dashboard-bottom-nav button.active { color:var(--primary); background:rgba(37,99,235,.10); transform:none; }
+      body.dashboard-nav-active .container { padding-bottom:88px; }
     }
-    .christmas-banner h2 {
-      margin: 0 0 8px;
-      font-size: 1.05rem;
-      font-weight: 900;
-      text-shadow: 2px 2px 6px rgba(0,0,0,0.35);
-    }
-    .christmas-banner p {
-      margin: 0;
-      font-size: .82rem;
-      opacity: 0.95;
-    }
-    @keyframes festiveGlow {
-      from { box-shadow: 0 10px 30px rgba(220,38,38,0.35); }
-      to   { box-shadow: 0 10px 40px rgba(245,158,11,0.55); }
-    }
-    @keyframes sway {
-      0%,100% { transform: translateY(-50%) rotate(-6deg); }
-      50%     { transform: translateY(-50%) rotate(6deg); }
-    }
-    @keyframes fallSnow {
-      0%   { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(110vh) translateX(20px) rotate(360deg); opacity: 0.7; }
-    }
-    .snowflake {
-      position: fixed;
-      top: -30px;
-      color: #fff;
-      pointer-events: none;
-      z-index: 999;
-      animation: fallSnow linear infinite;
-      text-shadow: 0 0 6px rgba(255,255,255,0.8);
-    }
-    body.christmas-mode .topbar {
-      background: linear-gradient(90deg, #7f1d1d, #14532d);
-      border-bottom: 2px solid #f59e0b;
-    }
-    body.christmas-mode .brand {
-      color: #fde68a;
-      text-shadow: 0 0 8px rgba(245,158,11,0.7);
-    }
-    body.christmas-mode .card {
-      border: 1px solid #1e3a5f;
-      background-image: linear-gradient(180deg, rgba(220,38,38,0.05), rgba(22,163,74,0.05));
-    }
-    body.christmas-mode .btn, body.christmas-mode button {
-      box-shadow: 0 0 0 1px rgba(245,158,11,0.3);
-    }
-    body.christmas-mode .badge {
-      background: #7f1d1d;
-      color: #fde68a;
-    }
-    body.christmas-mode .badge.green { background: #14532d; color: #bbf7d0; }
-    body.christmas-mode .badge.blue { background: #1e3a8a; color: #bfdbfe; }
-    body.christmas-mode .badge.amber { background: #78350f; color: #fde68a; }
-    body.christmas-mode .badge.red { background: #7f1d1d; color: #fecaca; }
+    @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+
   </style>
 </head>
-<body class="christmas-mode">
+<body>
 
+<!-- TOPBAR -->
 <div class="topbar">
-  <div class="brand" id="appTitle">🎄 Road to Top</div>
+  <div class="brand" id="appTitle">Road to Top</div>
   <div class="flex" id="topActions">
     <button id="btnDarkMode" onclick="toggleDarkMode()">🌙</button>
     <button class="secondary hidden" id="btnInstallPwa" onclick="installPWA()">Install App</button>
@@ -307,15 +477,8 @@
   </div>
 </div>
 
-<!-- BANNER NATAL -->
-<div class="container christmas-banner-wrap" style="padding-bottom:0;">
-  <div class="christmas-banner" id="christmasBanner">
-    <h2 id="christmasGreeting">🎄 Selamat Natal & Tahun Baru 🎉</h2>
-    <p id="christmasSubGreeting">Semoga tahun baru membawa semangat belajar yang lebih tinggi!</p>
-  </div>
-</div>
-
 <div class="container">
+  <!-- SETUP SUPABASE (Otomatis terhubung, muncul hanya jika perlu ubah manual) -->
   <div class="card hidden" id="setupCard">
     <h2>Koneksi Database Supabase</h2>
     <div class="row">
@@ -325,6 +488,7 @@
     <div style="margin-top:16px;"><button onclick="saveSupabaseConfig()">Simpan & Lanjut Login</button></div>
   </div>
 
+  <!-- LOGIN -->
   <div class="card hidden" id="loginCard" style="max-width:440px; margin:40px auto;">
     <h2 style="text-align:center; color:var(--primary);">Masuk ke Road to Top</h2>
     <label>Username</label>
@@ -332,76 +496,8 @@
     <label>Key Login</label>
     <input id="loginKey" type="password" placeholder="Masukkan Key Login" />
     <div id="loginError" class="hidden" style="margin-top:12px;"></div>
-    <div style="margin-top:20px;"><button style="width:100%;" onclick="handleLogin()">Masuk</button></div>
-  </div>
-
-  <!-- VIEW AKUN NONAKTIF -->
-  <div id="inactiveView" class="hidden">
-    <div class="card" style="max-width:640px; margin:20px auto;">
-      <div style="text-align:center; margin-bottom:20px;">
-        <div style="font-size:4rem; line-height:1;">⏰</div>
-        <h2 style="color:var(--danger); margin-bottom:8px;">Paket Belajar Habis</h2>
-        <p class="text-muted">Halo <strong id="inactiveNama">-</strong>, masa aktif akun kamu telah berakhir.<br>Yuk perpanjang paket belajarmu untuk melanjutkan!</p>
-      </div>
-
-      <div id="paketSelectionBox">
-        <div class="bg-item" style="margin-bottom:16px;">
-          <h3 style="margin-top:0;">📦 Pilih Paket Perpanjangan</h3>
-          <p class="text-muted" style="font-size:0.88rem; margin-top:0; margin-bottom:10px;">Rp 50.000 / bulan</p>
-          <div class="flex" style="gap:8px; margin-bottom:12px;">
-            <button type="button" class="paket-btn" data-bulan="1" onclick="pilihBulan(1)">1 Bulan</button>
-            <button type="button" class="paket-btn" data-bulan="3" onclick="pilihBulan(3)">3 Bulan</button>
-            <button type="button" class="paket-btn" data-bulan="6" onclick="pilihBulan(6)">6 Bulan</button>
-            <button type="button" class="paket-btn" data-bulan="12" onclick="pilihBulan(12)">12 Bulan</button>
-          </div>
-          <label style="margin-top:0;">Atau atur sendiri (bulan):</label>
-          <input type="number" id="inactiveBulan" min="1" max="24" value="1" oninput="updateTotalBayar()" />
-          <div style="margin-top:14px; padding:16px; background:var(--card); border-radius:10px; text-align:center; border:2px solid var(--primary);">
-            <div style="font-size:0.85rem; color:var(--muted);">Total Pembayaran</div>
-            <div style="font-size:2rem; font-weight:800; color:var(--primary);">Rp <span id="inactiveTotal">50.000</span></div>
-          </div>
-        </div>
-
-        <div class="bg-item" style="margin-bottom:16px;">
-          <h3 style="margin-top:0;">💳 Metode Pembayaran</h3>
-          <div class="metode-box">
-            <strong>🏦 Transfer Bank</strong><br>
-            <span class="metode-nomor">5931164199</span><br>
-            <small class="text-muted">An. Keaton GA QQ FEBRIAN AW</small>
-          </div>
-          <div class="metode-box">
-            <strong>📱 QRIS</strong><br>
-            <small class="text-muted">Hubungi Admin: <a href="https://wa.me/6281513686008" target="_blank" style="color:var(--primary); font-weight:700;">081513686008</a></small>
-          </div>
-          <div class="metode-box">
-            <strong>💵 Cash</strong><br>
-            <small class="text-muted">Khusus anak Notredame</small>
-          </div>
-        </div>
-
-        <button type="button" class="success" style="width:100%; font-size:1.05rem; padding:16px;" onclick="lanjutkanPembayaran()">Lanjutkan Pembayaran →</button>
-      </div>
-
-      <div id="menungguBox" class="hidden">
-        <div class="menunggu-card">
-          <div style="font-size:3rem;">⏳</div>
-          <h3>Menunggu Pembayaran</h3>
-          <p style="margin:8px 0;">Silakan selesaikan pembayaran sebesar<br>
-            <strong class="menunggu-total">Rp <span id="menungguTotal">50.000</span></strong>
-          </p>
-          <p class="text-muted" style="font-size:0.9rem;">Paket: <strong id="menungguPaket">1 bulan</strong></p>
-          <p class="text-muted" style="font-size:0.88rem; margin-top:12px;">
-            Setelah transfer, kirim bukti pembayaran ke WhatsApp Admin agar akun segera diaktifkan kembali.
-          </p>
-          <a id="waBuktiBtn" href="https://wa.me/6281513686008" target="_blank" class="btn success"
-             style="margin-top:14px; display:inline-flex; font-size:1rem; padding:14px 24px;">
-            📤 Kirim Bukti Pembayaran via WhatsApp
-          </a>
-          <div style="margin-top:14px;">
-            <button type="button" class="secondary" onclick="resetPembayaran()">← Ubah Paket</button>
-          </div>
-        </div>
-      </div>
+    <div style="margin-top:20px;">
+      <button style="width:100%;" onclick="handleLogin()">Masuk</button>
     </div>
   </div>
 
@@ -413,6 +509,7 @@
         <div class="wizard-dot" id="dot2">2</div>
         <div class="wizard-dot" id="dot3">3</div>
       </div>
+
       <div class="wizard-step active" id="step1">
         <h2 style="text-align:center;">Pilih Mode Belajarmu</h2>
         <div class="card-choice" id="choiceModeB" onclick="selectMode('B')">
@@ -423,8 +520,11 @@
           <h3>🗓️ Mode A: Jadwal Mandiri</h3>
           <p class="text-muted" style="font-size:0.9rem;">Pilih mapel spesifik untuk hari-hari tertentu.</p>
         </div>
-        <div style="margin-top:20px; text-align:right;"><button onclick="nextStep(2)">Lanjut →</button></div>
+        <div style="margin-top:20px; text-align:right;">
+          <button onclick="nextStep(2)">Lanjut →</button>
+        </div>
       </div>
+
       <div class="wizard-step" id="step2">
         <h2 style="text-align:center;">Atur Jadwal & Hari Libur</h2>
         <div class="bg-item" style="margin-bottom:20px;">
@@ -457,11 +557,12 @@
           <button onclick="nextStep(3)">Lanjut →</button>
         </div>
       </div>
+
       <div class="wizard-step" id="step3">
         <h2 style="text-align:center;">Persiapan Terakhir</h2>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">🔔 Notifikasi Belajar</h3>
-          <button class="success" id="btnOnboardNotif" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()">Aktifkan Notifikasi</button>
+          <button class="success" id="btnOnboardNotif" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">Aktifkan Notifikasi</button>
         </div>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">📱 Install Aplikasi</h3>
@@ -486,10 +587,13 @@
         </div>
       </div>
     </div>
+
     <div class="card" style="border: 2px solid var(--warning);">
       <h3 style="color: var(--warning);">⏳ Pengecekan Tugas Offline (Menunggu ACC)</h3>
       <div id="adminAccOfflineList" style="margin-top:14px;"></div>
     </div>
+
+    <!-- PENGATURAN GLOBAL -->
     <div class="card">
       <h3>Pengaturan Global</h3>
       <div class="row">
@@ -501,6 +605,7 @@
         <div><label>Telegram Bot Token</label><input id="setBotToken" type="password" /></div>
         <div><label>Username Bot Telegram</label><input id="setBotUsername" /></div>
       </div>
+
       <div class="bg-item" style="margin-top:15px;">
         <label style="font-weight:bold; margin-top:0;">Tujuan Laporan Otomatis</label>
         <div class="flex" style="margin-top:10px;">
@@ -512,8 +617,10 @@
           </label>
         </div>
       </div>
+
       <div style="margin-top:16px;"><button onclick="saveAppSettings()">Simpan</button></div>
     </div>
+
     <div class="card">
       <h3>Kelola Kelas & Mapel</h3>
       <div class="row">
@@ -522,6 +629,7 @@
       </div>
       <div id="daftarKelasContainer" style="margin-top:14px;"></div>
     </div>
+
     <div class="card">
       <h3>Tambah Murid</h3>
       <div class="row">
@@ -538,6 +646,7 @@
       </div>
       <div style="margin-top:12px;"><button class="success" onclick="createStudentAccount()">Simpan Murid</button></div>
     </div>
+
     <div class="card">
       <h3>Tugas</h3>
       <div class="row">
@@ -550,10 +659,12 @@
       <button class="success" style="margin-top:10px;" onclick="createAssignment()">Tambah</button>
       <div id="adminAssignmentsList" style="margin-top:14px;"></div>
     </div>
+
     <div class="card">
       <h3>Daftar Pengguna</h3>
       <table><tbody id="usersTableBody"></tbody></table>
     </div>
+
     <div class="card">
       <h3>Buat Materi Baru</h3>
       <div class="row">
@@ -565,15 +676,15 @@
       <div class="row">
         <div><label>Mode Lock</label><select id="jModeLock"><option value="true">Lock</option><option value="false">Bebas</option></select></div>
         <div><label>KKM</label><input id="jKkm" type="number" value="70" /></div>
-        <div><label>Tanggal Ulangan / Deadline Belajar</label><input id="jDeadlineDate" type="date" /></div>
       </div>
       <div class="bg-item" style="margin-top:15px;">
         <input id="materiFile" type="file" accept=".pdf,.txt" onchange="extractFileText(this)" />
         <textarea id="materiText" style="margin-top:10px;"></textarea>
-        <textarea id="jsonInput" style="margin-top:10px; font-family:monospace;" placeholder="Paste JSON Soal (days & soal_pengayaan)"></textarea>
+        <textarea id="jsonInput" style="margin-top:10px; font-family:monospace;" placeholder="Paste JSON Soal (days & soal_pengayaan: tepat 200 soal untuk 10 paket × 20 soal)"></textarea>
       </div>
       <button class="success" style="margin-top:10px;" onclick="saveMateriDanSoal()">Simpan Modul</button>
     </div>
+
     <div class="card">
       <h3>Kelola Modul</h3>
       <select id="adminCourseSelect" onchange="loadAdminLessons()"></select>
@@ -598,7 +709,7 @@
           <span class="badge amber" id="muridLastScoreBadge">Nilai: -</span>
           <div style="margin-top:10px;" class="flex">
             <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="bukaModalJadwal()">⚙️ Atur Jadwal</button>
-            <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()">🔔 Notif HP</button>
+            <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">🔔 Notif HP</button>
           </div>
         </div>
       </div>
@@ -615,34 +726,49 @@
         <div class="progress-wrap"><div class="progress-bar" id="muridProgressBar"></div></div>
       </div>
     </div>
+
     <div class="card">
       <h3>📝 Daftar Tugas</h3>
       <div id="muridAssignmentsContainer"></div>
     </div>
+
     <div class="card">
       <h3>📚 Materi Belajar & Paket Pengayaan</h3>
       <select id="muridCourseSelect" onchange="renderMuridDays()"></select>
+      <div id="studentModuleDeadlineBox" class="bg-item" style="margin-top:12px;">
+        <label for="studentModuleDeadline">Tanggal Ulangan / Deadline Modul (atur sendiri)</label>
+        <div class="flex" style="align-items:center; gap:8px;">
+          <input id="studentModuleDeadline" type="date" onchange="saveStudentModuleDeadline()" />
+          <button class="secondary" type="button" onclick="clearStudentModuleDeadline()">Hapus</button>
+        </div>
+        <small class="text-muted">Tanggal ini hanya berlaku untuk akunmu dan membantu mengatur target belajar modul ini.</small>
+      </div>
       <div id="muridDaysContainer" style="margin-top:16px;"></div>
     </div>
+
     <div class="card hidden" id="lessonWorkspace">
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:16px;">← Kembali</button>
       <h2 id="wsTitle">Hari ke-1</h2>
       <div id="wsMateri" class="bg-item" style="white-space:pre-line; max-height:500px; overflow-y:auto;"></div>
+
       <div class="flex" style="margin-top:20px;">
         <button id="btnSudahPaham" onclick="markSudahPaham()">Sudah Paham → Mulai Quiz Online</button>
         <button id="btnCetakOffline" class="warning" onclick="cetakKuisMurid()">🖨️ Cetak Kuis (Offline)</button>
         <button id="btnKumpulkanOffline" class="success hidden" onclick="kumpulkanOffline()">📤 Kumpulkan Jawaban Offline (Tunggu ACC)</button>
       </div>
+
       <div id="wsQuizArea" class="hidden" style="margin-top:24px; border-top:2px solid var(--border); padding-top:20px;">
         <h3>Quiz Harian</h3>
         <div id="wsQuizQuestions"></div>
         <button class="success" style="margin-top:16px;" onclick="submitQuiz()">Kumpulkan Jawaban</button>
         <div id="wsQuizResult" style="margin-top:16px;"></div>
       </div>
+
       <div id="wsCompleteArea" class="hidden" style="margin-top:20px;">
         <button class="success" style="font-size:1.1rem; padding:14px 24px;" onclick="completeDayLesson()">Selesai Hari Ini 🎉</button>
       </div>
     </div>
+
     <div class="card hidden" id="remedialWorkspace" style="border: 2px solid var(--success);">
       <button class="secondary" onclick="closeLessonWorkspace()" style="margin-bottom:16px;">← Kembali</button>
       <h2 id="remedialTitle" style="color: var(--success);">🌟 Paket Soal Pengayaan</h2>
@@ -685,11 +811,12 @@
     <input type="hidden" id="editModulId" />
     <label>Judul</label><input type="text" id="editModulJudul" />
     <div class="row"><div><label>Mapel</label><select id="editModulMapel"></select></div><div><label>Kelas</label><select id="editModulKelas" onchange="updateEditMapelDropdown()"></select></div></div>
-    <div class="row"><div><label>Mode</label><select id="editModulLock"><option value="true">Lock</option><option value="false">Bebas</option></select></div><div><label>KKM</label><input type="number" id="editModulKkm" /></div><div><label>Tanggal Ulangan / Deadline</label><input type="date" id="editModulDeadline" /></div></div>
+    <div class="row"><div><label>Mode</label><select id="editModulLock"><option value="true">Lock</option><option value="false">Bebas</option></select></div><div><label>KKM</label><input type="number" id="editModulKkm" /></div></div>
     <div style="margin-top:16px; display:flex; gap:10px;"><button class="success" onclick="simpanEditModul()">Simpan</button><button class="secondary" onclick="document.getElementById('modalEditModul').classList.add('hidden')">Batal</button></div>
   </div>
 </div>
 
+<!-- MODAL KELOLA MAPEL -->
 <div id="modalMapel" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px;">
   <div class="card" style="max-width:500px; width:100%; max-height:90vh; overflow-y:auto;">
     <h3>Kelola Mapel - <span id="mapelClassName"></span></h3>
@@ -745,22 +872,35 @@
   let sb = null;
   let currentUser = null;
   let appSettings = {
-    nama_app: 'Road to Top', jam_laporan_admin: '21:00:00',
-    admin_chat_id: '', telegram_bot_token: '', bot_username: '',
-    last_report_sent_at: null, laporan_otomatis_aktif: true,
-    laporan_admin_aktif: true, laporan_ortu_aktif: true
+    nama_app: 'Road to Top',
+    jam_laporan_admin: '21:00:00',
+    admin_chat_id: '',
+    telegram_bot_token: '',
+    bot_username: '',
+    last_report_sent_at: null,
+    laporan_otomatis_aktif: true,
+    laporan_admin_aktif: true,
+    laporan_ortu_aktif: true
   };
-  let allUsers = [], allCourses = [], currentLessons = [], myProgress = [], allClasses = [];
-  let activeLesson = null, activeClassId = null;
-  let sudahPahamState = false, lulusQuizState = false, lastQuizScore = null;
-  let deferredPrompt = null, currentPdfUrl = null, swRegistration = null;
-  let onboardMode = null, paketBulan = 1;
 
-  const HARI_LIST = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
-  const HARI_INDO = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  let allUsers = [];
+  let allCourses = [];
+  let currentLessons = [];
+  let myProgress = [];
+  let allClasses = [];
+  let activeLesson = null;
+  let activeClassId = null;
+  let sudahPahamState = false;
+  let lulusQuizState = false;
+  let lastQuizScore = null;
+  let deferredPrompt = null;
+  let currentPdfUrl = null;
+  let swRegistration = null;
+  let onboardMode = null;
+
+  const HARI_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+  const HARI_INDO = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const MAX_REMEDIAL_PACKAGES = 10;
-  const HARGA_PER_BULAN = 50000;
-  const ADMIN_WA = '6281513686008';
 
   const firebaseConfig = {
     apiKey: "AIzaSyCcs_qS9dT1hUvRU_PH4FRRTVSMMvxDG50",
@@ -771,92 +911,95 @@
     appId: "1:912121064832:web:3c7b37ea3b196fb4ace565",
     measurementId: "G-DVBPVB7S3C"
   };
+
   const VAPID_KEY = "BOHPqAg-onX-H4eJxd2Ucg5tMjWiFR0srJGVg8iYU9V0105uVk75C7YlzerMzfcbsAFEjYlnRlMZSAZ3yjg3flw";
 
-  let messaging = null;
-  try {
-    if (window.firebase && firebase.apps && firebase.apps.length === 0) firebase.initializeApp(firebaseConfig);
-    if (window.firebase && firebase.messaging && firebase.messaging.isSupported) messaging = firebase.messaging();
-  } catch (err) { console.warn('Firebase Messaging:', err); }
-
-  // ================= TEMA NATAL & TAHUN BARU =================
-  function initChristmasMode() {
-    document.body.classList.add('christmas-mode');
-    const now = new Date();
-    const m = now.getMonth() + 1;
-    const d = now.getDate();
-    let greet = '🎄 Selamat Natal & Tahun Baru 🎉';
-    let sub = 'Semoga tahun baru membawa semangat belajar yang lebih tinggi!';
-
-    if (m === 12 && d === 25) {
-      greet = '🎄 Selamat Hari Natal! 🎄';
-      sub = 'Damai dan sukacita Natal menyertaimu. Selamat belajar!';
-    } else if ((m === 12 && d === 31) || (m === 1 && d === 1)) {
-      greet = '🎉 Selamat Tahun Baru! 🎉';
-      sub = 'Tahun baru, semangat baru, prestasi baru!';
-    } else if (m === 12 && d >= 20) {
-      greet = '🎄 Selamat Natal & Tahun Baru! 🎉';
-      sub = 'Nikmati liburan, jangan lupa belajar sedikit-sedikit ya!';
-    } else if (m === 1 && d <= 5) {
-      greet = '🎉 Selamat Tahun Baru! 🎄';
-      sub = 'Awal tahun yang baru — saatnya pasang target baru!';
-    }
-
-    const g = document.getElementById('christmasGreeting');
-    const s = document.getElementById('christmasSubGreeting');
-    if (g) g.textContent = greet;
-    if (s) s.textContent = sub;
-
-    const snowChars = ['❄', '❅', '❆', '✻', '✼', '❉'];
-    for (let i = 0; i < 40; i++) {
-      const flake = document.createElement('div');
-      flake.className = 'snowflake';
-      flake.textContent = snowChars[Math.floor(Math.random() * snowChars.length)];
-      flake.style.left = Math.random() * 100 + 'vw';
-      flake.style.fontSize = (Math.random() * 1.4 + 0.5) + 'rem';
-      flake.style.opacity = (Math.random() * 0.5 + 0.4).toFixed(2);
-      flake.style.animationDuration = (Math.random() * 8 + 7) + 's';
-      flake.style.animationDelay = (Math.random() * 5) + 's';
-      document.body.appendChild(flake);
-    }
-  }
+  firebase.initializeApp(firebaseConfig);
+  const messaging = firebase.messaging();
 
   function getLocalDateString() {
     const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
+
   function getRemedialStorageKey(courseId) {
     return `rtt_remedial_pkg_${currentUser?.id || 'guest'}_${courseId || 'default'}`;
   }
-  function loadRemedialPackageProgress(courseId) {
-    try { return JSON.parse(localStorage.getItem(getRemedialStorageKey(courseId)) || '{}'); }
-    catch (_) { return {}; }
+
+  function getStudentDeadlineStorageKey(courseId) {
+    return `rtt_student_deadline_${currentUser?.id || 'guest'}_${courseId || 'default'}`;
   }
+
+  function getStudentModuleDeadline(courseId) {
+    try {
+      return localStorage.getItem(getStudentDeadlineStorageKey(courseId)) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function saveStudentModuleDeadline() {
+    const courseId = document.getElementById('muridCourseSelect')?.value;
+    if (!courseId) return;
+    const value = document.getElementById('studentModuleDeadline')?.value || '';
+    try {
+      if (value) localStorage.setItem(getStudentDeadlineStorageKey(courseId), value);
+      else localStorage.removeItem(getStudentDeadlineStorageKey(courseId));
+    } catch (_) {
+      return showToast('Tanggal tidak dapat disimpan di browser ini.');
+    }
+    showToast(value ? 'Deadline modul berhasil disimpan untuk akunmu.' : 'Deadline modul dihapus.');
+    await openMuridDashboard();
+  }
+
+  async function clearStudentModuleDeadline() {
+    const input = document.getElementById('studentModuleDeadline');
+    if (input) input.value = '';
+    await saveStudentModuleDeadline();
+  }
+
+  function loadRemedialPackageProgress(courseId) {
+    try {
+      const raw = localStorage.getItem(getRemedialStorageKey(courseId));
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
   function saveRemedialPackageProgress(courseId, pkgIndex, skor, lulus) {
     const state = loadRemedialPackageProgress(courseId);
-    state[pkgIndex] = { skor, lulus, updated_at: new Date().toISOString() };
+    state[pkgIndex] = {
+      skor,
+      lulus,
+      updated_at: new Date().toISOString()
+    };
     localStorage.setItem(getRemedialStorageKey(courseId), JSON.stringify(state));
   }
+
   function buildRemedialPackages(course, allLessonsCount, completedLessonsCount) {
     const rawQuiz = Array.isArray(course?.remedial_quiz) ? course.remedial_quiz : [];
-    if (rawQuiz.length === 0) return [];
-    if (!(allLessonsCount > 0 && completedLessonsCount >= allLessonsCount)) return [];
+    if (rawQuiz.length < 200) return [];
+
+    const allCourseLessonsDone = allLessonsCount > 0 && completedLessonsCount >= allLessonsCount;
+    if (!allCourseLessonsDone) return [];
+
     const pkgState = loadRemedialPackageProgress(course.id);
-    const totalPackages = Math.min(MAX_REMEDIAL_PACKAGES, rawQuiz.length);
-    const chunkSize = Math.ceil(rawQuiz.length / totalPackages);
     const packages = [];
-    for (let i = 0; i < totalPackages; i++) {
-      const slice = rawQuiz.slice(i * chunkSize, (i + 1) * chunkSize);
-      if (slice.length === 0) continue;
+    for (let i = 0; i < MAX_REMEDIAL_PACKAGES; i++) {
+      const slice = rawQuiz.slice(i * 20, (i + 1) * 20);
       const saved = pkgState[i];
       packages.push({
         id: `remedial_${course.id}_pkg_${i + 1}`,
-        course_id: course.id, hari_ke: 100 + i + 1,
-        judul_hari: `🌟 Paket Pengayaan ${i + 1} (${slice.length} Soal)`,
-        materi_lengkap: `Paket latihan pengayaan ke-${i + 1} dari ${totalPackages} untuk modul ${course.judul}.`,
-        ringkasan_materi: `Total ${slice.length} soal campuran.`,
-        quiz_json: slice, is_remedial: true,
-        remedial_index: i, remedial_total_packages: totalPackages,
+        course_id: course.id,
+        hari_ke: 100 + i + 1,
+        judul_hari: `🌟 Paket Pengayaan ${i + 1} (20 Soal)`,
+        materi_lengkap: `Paket latihan pengayaan ke-${i + 1} dari 10 untuk modul ${course.judul}.`,
+        ringkasan_materi: '20 soal pada paket ini.',
+        quiz_json: slice,
+        is_remedial: true,
+        remedial_index: i,
+        remedial_total_packages: MAX_REMEDIAL_PACKAGES,
         remedial_saved_score: saved?.skor ?? null,
         remedial_is_passed: Boolean(saved?.lulus)
       });
@@ -870,14 +1013,18 @@
     localStorage.setItem('rtt_dark_mode', isDark ? 'true' : 'false');
     document.getElementById('btnDarkMode').textContent = isDark ? '☀️' : '🌙';
   }
+
   if (localStorage.getItem('rtt_dark_mode') === 'true') {
     document.body.classList.add('dark-mode');
-    document.addEventListener('DOMContentLoaded', () => { document.getElementById('btnDarkMode').textContent = '☀️'; });
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btnDarkMode').textContent = '☀️';
+    });
   }
 
   function showToast(msg, duration = 3500) {
     const box = document.getElementById('toastBox');
-    box.textContent = msg; box.classList.remove('hidden');
+    box.textContent = msg;
+    box.classList.remove('hidden');
     clearTimeout(window._toastTimer);
     window._toastTimer = setTimeout(() => box.classList.add('hidden'), duration);
   }
@@ -885,24 +1032,45 @@
   async function ensureServiceWorker() {
     if (!('serviceWorker' in navigator)) return null;
     if (swRegistration) return swRegistration;
-    try { swRegistration = await navigator.serviceWorker.register('./firebase-messaging-sw.js'); return swRegistration; }
-    catch (_) { return null; }
+    try {
+      swRegistration = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+      return swRegistration;
+    } catch (_) {
+      return null;
+    }
   }
-  if ('serviceWorker' in navigator) ensureServiceWorker();
+
+  if ('serviceWorker' in navigator) {
+    ensureServiceWorker();
+  }
 
   function syncInstallButtons() {
     const btnTop = document.getElementById('btnInstallPwa');
     const btnOnboard = document.getElementById('btnOnboardInstall');
-    if (deferredPrompt) { btnTop.classList.remove('hidden'); btnOnboard.classList.remove('hidden'); }
-    else { btnTop.classList.add('hidden'); btnOnboard.classList.add('hidden'); }
+    if (deferredPrompt) {
+      btnTop.classList.remove('hidden');
+      btnOnboard.classList.remove('hidden');
+    } else {
+      btnTop.classList.add('hidden');
+      btnOnboard.classList.add('hidden');
+    }
   }
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; syncInstallButtons(); });
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    syncInstallButtons();
+  });
 
   async function installPWA() {
     if (!deferredPrompt) return showToast('Buka lewat Chrome/Safari di HP untuk install.');
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') { showToast('Aplikasi di-install!'); deferredPrompt = null; syncInstallButtons(); }
+    if (outcome === 'accepted') {
+      showToast('Aplikasi di-install!');
+      deferredPrompt = null;
+      syncInstallButtons();
+    }
   }
 
   const DEFAULT_SB_URL = 'https://vdnwluwnsfhrxzpnegqi.supabase.co';
@@ -911,11 +1079,15 @@
   function initApp() {
     const savedUrl = (localStorage.getItem('rtt_sb_url') || '').trim().replace(/\/+$/, '');
     const savedKey = (localStorage.getItem('rtt_sb_key') || '').trim();
-    const url = savedUrl || DEFAULT_SB_URL, key = savedKey || DEFAULT_SB_KEY;
+    const url = savedUrl || DEFAULT_SB_URL;
+    const key = savedKey || DEFAULT_SB_KEY;
+
     document.getElementById('cfgUrl').value = url;
     document.getElementById('cfgKey').value = key;
     document.getElementById('setupCard').classList.add('hidden');
+
     connectSupabase(url, key);
+
     setInterval(checkScheduledNotifications, 30000);
   }
 
@@ -923,7 +1095,8 @@
     const url = document.getElementById('cfgUrl').value.trim().replace(/\/+$/, '');
     const key = document.getElementById('cfgKey').value.trim();
     if (!url || !key) return showToast('URL dan Key wajib diisi.');
-    localStorage.setItem('rtt_sb_url', url); localStorage.setItem('rtt_sb_key', key);
+    localStorage.setItem('rtt_sb_url', url);
+    localStorage.setItem('rtt_sb_key', key);
     connectSupabase(url, key);
   }
 
@@ -932,8 +1105,13 @@
       sb = window.supabase.createClient(url, key);
       document.getElementById('setupCard').classList.add('hidden');
       await loadSettingsSafe();
+
       await autoLogin();
-      if (!currentUser) document.getElementById('loginCard').classList.remove('hidden');
+
+      if (!currentUser) {
+        document.getElementById('loginCard').classList.remove('hidden');
+      }
+
       await checkScheduledNotifications();
     } catch (err) {
       document.getElementById('setupCard').classList.remove('hidden');
@@ -947,15 +1125,18 @@
       if (error) throw error;
       if (data) {
         appSettings = { ...appSettings, ...data };
-        document.getElementById('appTitle').textContent = '🎄 ' + (appSettings.nama_app || 'Road to Top');
+        document.getElementById('appTitle').textContent = appSettings.nama_app || 'Road to Top';
       }
-    } catch (err) { console.error('Gagal load settings:', err.message); }
+    } catch (err) {
+      console.error('Gagal load settings:', err.message);
+    }
   }
 
   async function sendTelegramMessage(chatId, text) {
     if (!appSettings.telegram_bot_token || !chatId) return false;
     const res = await fetch(`https://api.telegram.org/bot${appSettings.telegram_bot_token}/sendMessage`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text })
     });
     return res.ok;
@@ -970,44 +1151,47 @@
       const { data: users } = await sb.from('users').select('*');
       const { data: progress } = await sb.from('student_progress').select('user_id, lulus');
       const students = (users || []).filter(u => u.role === 'murid');
+
       const lines = students.map(s => {
         const doneCount = (progress || []).filter(p => p.user_id === s.id && p.lulus).length;
         return `- ${s.nama} (${s.kelas || '-'}) | Streak: ${s.streak || 0} | Materi lulus: ${doneCount}`;
       });
+
       const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}\n${lines.length ? lines.join('\n') : 'Belum ada data murid.'}`;
-      let attempted = 0, delivered = 0;
+
       if (appSettings.laporan_admin_aktif !== false && appSettings.admin_chat_id) {
-        attempted++;
-        if (await sendTelegramMessage(appSettings.admin_chat_id, summaryText)) delivered++;
+        await sendTelegramMessage(appSettings.admin_chat_id, summaryText);
       }
+
       if (appSettings.laporan_ortu_aktif !== false) {
         for (const s of students) {
           if (s.ortu_chat_id) {
             const doneCount = (progress || []).filter(p => p.user_id === s.id && p.lulus).length;
-            attempted++;
-            if (await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})\nStreak: ${s.streak || 0} hari\nTotal materi lulus: ${doneCount}`)) delivered++;
+            await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})
+Streak: ${s.streak || 0} hari
+Total materi lulus: ${doneCount}`);
           }
         }
       }
-      if (manual) showToast(attempted && delivered === attempted ? 'Laporan Telegram terkirim!' : `Laporan terkirim ${delivered}/${attempted}.`);
-      return attempted > 0 && delivered === attempted;
-    } catch (err) { if (manual) showToast('Gagal kirim laporan: ' + err.message); }
+      if (manual) showToast('Laporan Telegram terkirim!');
+    } catch (err) {
+      if (manual) showToast('Gagal kirim laporan: ' + err.message);
+    }
   }
 
   async function checkScheduledNotifications() {
-    if (!sb || currentUser?.role !== 'admin' || appSettings.laporan_otomatis_aktif === false || !appSettings.telegram_bot_token) return;
+    if (!sb || appSettings.laporan_otomatis_aktif === false || !appSettings.telegram_bot_token) return;
     const now = new Date();
     const reportHm = (appSettings.jam_laporan_admin || '21:00:00').slice(0, 5);
-    const currentHm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    const currentHm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     const todayDate = getLocalDateString();
+
     if (currentHm >= reportHm && currentHm < '23:00' && (now.getMinutes() === 0 || now.getMinutes() === 30)) {
       const logKey = `${todayDate}_${currentHm}`;
       if (appSettings.last_report_sent_at !== logKey) {
-        const sent = await runTelegramCheckNow(false);
-        if (sent) {
-          const { error } = await sb.from('app_settings').update({ last_report_sent_at: logKey }).eq('id', 1);
-          if (!error) appSettings.last_report_sent_at = logKey;
-        }
+        await runTelegramCheckNow(false);
+        await sb.from('app_settings').update({ last_report_sent_at: logKey }).eq('id', 1);
+        appSettings.last_report_sent_at = logKey;
       }
     }
   }
@@ -1018,55 +1202,72 @@
     try {
       const { username, key } = JSON.parse(saved);
       const { data, error } = await sb.from('users').select('*').eq('username', username).eq('login_key', key).maybeSingle();
-      if (!error && data) {
+      if (!error && data && data.is_active !== false) {
         currentUser = data;
         document.getElementById('loginCard').classList.add('hidden');
         document.getElementById('btnLogout').classList.remove('hidden');
         syncInstallButtons();
-        if (data.is_active === false) { openInactiveView(); return; }
+
         if (currentUser.role === 'admin') await openAdminDashboard();
         else if (currentUser.role === 'murid') await openMuridDashboard();
         else if (currentUser.role === 'ortu') await openOrtuDashboard();
-      } else { localStorage.removeItem('rtt_saved_user'); }
-    } catch (e) { localStorage.removeItem('rtt_saved_user'); }
+      } else {
+        localStorage.removeItem('rtt_saved_user');
+      }
+    } catch (e) {
+      localStorage.removeItem('rtt_saved_user');
+    }
   }
 
   async function handleLogin() {
     const username = document.getElementById('loginUsername').value.trim();
     const loginKey = document.getElementById('loginKey').value.trim();
     const errEl = document.getElementById('loginError');
-    errEl.classList.add('hidden'); errEl.innerHTML = '';
+    errEl.classList.add('hidden');
+    errEl.innerHTML = '';
+
     if (!username || !loginKey) {
       errEl.innerHTML = '<div class="badge red" style="display:block; padding:10px;">Isi Username dan Key Login.</div>';
-      errEl.classList.remove('hidden'); return;
+      errEl.classList.remove('hidden');
+      return;
     }
+
     try {
       const { data, error } = await sb.from('users').select('*').eq('username', username).eq('login_key', loginKey).maybeSingle();
+
       if (error) {
         errEl.innerHTML = `<div class="badge red" style="display:block; padding:10px;">Error: ${error.message}</div>`;
-        errEl.classList.remove('hidden'); return;
-      }
-      if (!data) {
-        errEl.innerHTML = '<div class="badge red" style="display:block; padding:10px;">Username atau Key Login salah!</div>';
-        errEl.classList.remove('hidden'); return;
-      }
-      if (data.is_active === false) {
-        currentUser = data;
-        localStorage.setItem('rtt_saved_user', JSON.stringify({ username: data.username, key: data.login_key }));
-        document.getElementById('loginCard').classList.add('hidden');
-        document.getElementById('btnLogout').classList.remove('hidden');
-        syncInstallButtons();
-        openInactiveView();
+        errEl.classList.remove('hidden');
         return;
       }
+
+      if (!data) {
+        errEl.innerHTML = '<div class="badge red" style="display:block; padding:10px;">Username atau Key Login salah!</div>';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (data.is_active === false) {
+        const waLink = `https://wa.me/6281513686008?text=Halo%20Admin,%20saya%20ingin%20memperpanjang%20paket%20Road%20to%20Top%20untuk%20akun%20${encodeURIComponent(username)}`;
+        errEl.innerHTML = `<div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; text-align:center; border: 1px solid #f87171;"><strong style="display:block; margin-bottom:5px; font-size:1rem;">Paket Belajar Habis!</strong><p style="font-size:0.85rem; margin-bottom:12px;">Masa aktif akun kamu telah berakhir.</p><a href="${waLink}" target="_blank" style="display:inline-block; background:#16a34a; color:white; text-decoration:none; padding:10px 16px; border-radius:6px; font-weight:bold; font-size:0.9rem;">💬 Perpanjang via WhatsApp</a></div>`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
       currentUser = data;
       localStorage.setItem('rtt_saved_user', JSON.stringify({ username: data.username, key: data.login_key }));
+
       document.getElementById('loginCard').classList.add('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
       syncInstallButtons();
-      if (currentUser.role === 'admin') await openAdminDashboard();
-      else if (currentUser.role === 'murid') await openMuridDashboard();
-      else if (currentUser.role === 'ortu') await openOrtuDashboard();
+
+      if (currentUser.role === 'admin') {
+        await openAdminDashboard();
+      } else if (currentUser.role === 'murid') {
+        await openMuridDashboard();
+      } else if (currentUser.role === 'ortu') {
+        await openOrtuDashboard();
+      }
     } catch (_) {
       errEl.innerHTML = '<div class="badge red" style="display:block; padding:10px;">Koneksi terputus.</div>';
       errEl.classList.remove('hidden');
@@ -1074,87 +1275,18 @@
   }
 
   function logout() {
-    currentUser = null; localStorage.removeItem('rtt_saved_user');
-    ['adminView','muridView','ortuView','inactiveView','wizardOnboarding','btnLogout','btnInstallPwa','loginCard']
-      .forEach(id => {
-        const el = document.getElementById(id);
-        if (id === 'loginCard') el.classList.remove('hidden');
-        else el.classList.add('hidden');
-      });
+    currentUser = null;
+    localStorage.removeItem('rtt_saved_user');
+
+    document.getElementById('adminView').classList.add('hidden');
+    document.getElementById('muridView').classList.add('hidden');
+    document.getElementById('ortuView').classList.add('hidden');
+    document.getElementById('wizardOnboarding').classList.add('hidden');
+    document.getElementById('btnLogout').classList.add('hidden');
+    document.getElementById('btnInstallPwa').classList.add('hidden');
+    document.getElementById('loginCard').classList.remove('hidden');
     document.getElementById('loginUsername').value = '';
     document.getElementById('loginKey').value = '';
-  }
-
-  // ================= VIEW AKUN NONAKTIF =================
-  function openInactiveView() {
-    ['adminView','muridView','ortuView','wizardOnboarding','loginCard'].forEach(id => document.getElementById(id).classList.add('hidden'));
-    document.getElementById('inactiveView').classList.remove('hidden');
-    document.getElementById('btnLogout').classList.remove('hidden');
-    document.getElementById('inactiveNama').textContent = currentUser?.nama || currentUser?.username || '-';
-    paketBulan = 1;
-    document.getElementById('inactiveBulan').value = 1;
-    document.getElementById('menungguBox').classList.add('hidden');
-    document.getElementById('paketSelectionBox').classList.remove('hidden');
-    document.querySelectorAll('.paket-btn').forEach(b => b.classList.remove('selected'));
-    updateTotalBayar();
-    syncWALink();
-  }
-
-  function pilihBulan(n) {
-    paketBulan = n;
-    document.getElementById('inactiveBulan').value = n;
-    document.querySelectorAll('.paket-btn').forEach(b => {
-      b.classList.toggle('selected', Number(b.dataset.bulan) === n);
-    });
-    updateTotalBayar();
-  }
-
-  function updateTotalBayar() {
-    let n = parseInt(document.getElementById('inactiveBulan').value) || 1;
-    if (n < 1) { n = 1; document.getElementById('inactiveBulan').value = 1; }
-    if (n > 24) { n = 24; document.getElementById('inactiveBulan').value = 24; }
-    paketBulan = n;
-    const total = n * HARGA_PER_BULAN;
-    document.getElementById('inactiveTotal').textContent = total.toLocaleString('id-ID');
-    document.querySelectorAll('.paket-btn').forEach(b => {
-      b.classList.toggle('selected', Number(b.dataset.bulan) === n);
-    });
-    syncWALink();
-  }
-
-  function buildWAMessage() {
-    const total = paketBulan * HARGA_PER_BULAN;
-    const nama = currentUser?.nama || '-';
-    const username = currentUser?.username || '-';
-    const kelas = currentUser?.kelas || '-';
-    return encodeURIComponent(
-      `Halo Admin, saya ingin mengirim bukti pembayaran perpanjangan paket Road to Top.\n\n` +
-      `Nama: ${nama}\nUsername: ${username}\nKelas: ${kelas}\n` +
-      `Paket: ${paketBulan} bulan\nTotal: Rp ${total.toLocaleString('id-ID')}`
-    );
-  }
-
-  function syncWALink() {
-    const btn = document.getElementById('waBuktiBtn');
-    if (btn) btn.href = `https://wa.me/${ADMIN_WA}?text=${buildWAMessage()}`;
-  }
-
-  function lanjutkanPembayaran() {
-    let n = parseInt(document.getElementById('inactiveBulan').value) || 1;
-    if (n < 1) n = 1;
-    paketBulan = n;
-    const total = n * HARGA_PER_BULAN;
-    document.getElementById('menungguTotal').textContent = total.toLocaleString('id-ID');
-    document.getElementById('menungguPaket').textContent = `${n} bulan`;
-    syncWALink();
-    document.getElementById('paketSelectionBox').classList.add('hidden');
-    document.getElementById('menungguBox').classList.remove('hidden');
-    document.getElementById('menungguBox').scrollIntoView({ behavior: 'smooth' });
-  }
-
-  function resetPembayaran() {
-    document.getElementById('menungguBox').classList.add('hidden');
-    document.getElementById('paketSelectionBox').classList.remove('hidden');
   }
 
   // ================= WIZARD ONBOARDING =================
@@ -1167,47 +1299,66 @@
 
   function nextStep(step) {
     if (step === 2 && !onboardMode) return showToast('Pilih mode belajar terlebih dahulu!');
+
     document.querySelectorAll('.wizard-step').forEach(el => el.classList.remove('active'));
     document.getElementById(`step${step}`).classList.add('active');
+
     document.querySelectorAll('.wizard-dot').forEach(el => el.classList.remove('active'));
     document.getElementById(`dot${step}`).classList.add('active');
+
     if (step === 2) {
       if (onboardMode === 'A') {
         document.getElementById('setupModeA').classList.remove('hidden');
         populateOnboardMapel();
-      } else document.getElementById('setupModeA').classList.add('hidden');
+      } else {
+        document.getElementById('setupModeA').classList.add('hidden');
+      }
     }
   }
 
   function populateOnboardMapel() {
     const cls = allClasses.find(c => c.nama_kelas === currentUser.kelas);
     const mapelList = (cls && cls.mapel_list) ? cls.mapel_list : [];
+
     HARI_LIST.forEach(hari => {
       const sel = document.getElementById(`on_${hari}`);
       sel.innerHTML = '';
-      if (mapelList.length === 0) sel.innerHTML = '<option value="">Belum ada mapel</option>';
-      else mapelList.forEach(m => { sel.innerHTML += `<option value="${m}">${m}</option>`; });
+      if (mapelList.length === 0) {
+        sel.innerHTML = '<option value="">Belum ada mapel</option>';
+      } else {
+        mapelList.forEach(mapel => {
+          sel.innerHTML += `<option value="${mapel}">${mapel}</option>`;
+        });
+      }
     });
   }
 
   async function selesaikanOnboarding() {
-    const liburArr = Array.from(document.querySelectorAll('.libur-check:checked')).map(cb => cb.value);
+    const liburChecks = document.querySelectorAll('.libur-check:checked');
+    const liburArr = Array.from(liburChecks).map(cb => cb.value);
     const jadwal = {};
+
     if (onboardMode === 'A') {
       HARI_LIST.forEach(hari => {
         const sel = document.getElementById(`on_${hari}`);
         jadwal[hari] = Array.from(sel.selectedOptions).map(opt => opt.value).join(', ');
       });
     }
+
     const { error } = await sb.from('users').update({
-      mode_belajar: onboardMode, jadwal_mandiri: jadwal,
-      jadwal_libur: liburArr, is_onboarded: true
+      mode_belajar: onboardMode,
+      jadwal_mandiri: jadwal,
+      jadwal_libur: liburArr,
+      is_onboarded: true
     }).eq('id', currentUser.id);
+
     if (error) return showToast('Gagal menyimpan setup: ' + error.message);
+
     currentUser.mode_belajar = onboardMode;
     currentUser.jadwal_mandiri = jadwal;
     currentUser.jadwal_libur = liburArr;
     currentUser.is_onboarded = true;
+
     document.getElementById('wizardOnboarding').classList.add('hidden');
     showToast('Setup selesai!');
     await openMuridDashboard();
@@ -1222,8 +1373,10 @@
     document.getElementById('setAdminChatId').value = appSettings.admin_chat_id || '';
     document.getElementById('setBotToken').value = appSettings.telegram_bot_token || '';
     document.getElementById('setBotUsername').value = appSettings.bot_username || '';
+
     document.getElementById('setLaporanAdmin').checked = appSettings.laporan_admin_aktif !== false;
     document.getElementById('setLaporanOrtu').checked = appSettings.laporan_ortu_aktif !== false;
+
     await fetchClasses();
     await refreshUsersTable();
     await refreshAdminCourses();
@@ -1231,6 +1384,7 @@
     await loadTugasOffline();
   }
 
+  // ================= KELOLA MAPEL =================
   function bukaKelolaMapel(id) {
     activeClassId = id;
     const c = allClasses.find(x => x.id === id);
@@ -1244,12 +1398,18 @@
     const container = document.getElementById('mapelListContainer');
     container.innerHTML = '';
     const list = c.mapel_list || [];
+
     if (list.length === 0) {
       container.innerHTML = '<p class="text-muted" style="font-size:0.9rem;">Belum ada mapel di kelas ini. Silakan tambah di bawah.</p>';
       return;
     }
+
     list.forEach((m, idx) => {
-      container.innerHTML += `<div class="flex" style="justify-content:space-between; margin-bottom:8px; background:var(--item-bg); padding:10px; border-radius:8px; border:1px solid var(--border);"><span>${m}</span><button class="danger" style="padding:4px 8px; font-size:0.8rem;" onclick="hapusMapel(${idx})">Hapus</button></div>`;
+      container.innerHTML += `
+        <div class="flex" style="justify-content:space-between; margin-bottom:8px; background:var(--item-bg); padding:10px; border-radius:8px; border:1px solid var(--border);">
+          <span>${m}</span>
+          <button class="danger" style="padding:4px 8px; font-size:0.8rem;" onclick="hapusMapel(${idx})">Hapus</button>
+        </div>`;
     });
   }
 
@@ -1258,14 +1418,19 @@
     if (!c) return;
     const newMapel = document.getElementById('newMapelInput').value.trim();
     if (!newMapel) return;
+
     let list = c.mapel_list || [];
     if (list.includes(newMapel)) return showToast('Mapel sudah ada.');
+
     list.push(newMapel);
+
     const { error } = await sb.from('classes').update({ mapel_list: list }).eq('id', activeClassId);
     if (error) return showToast('Gagal tambah mapel: ' + error.message);
+
     c.mapel_list = list;
     document.getElementById('newMapelInput').value = '';
-    renderMapelList(c); renderDaftarKelas();
+    renderMapelList(c);
+    renderDaftarKelas();
     showToast('Mapel ditambahkan!');
   }
 
@@ -1274,27 +1439,34 @@
     if (!c) return;
     let list = c.mapel_list || [];
     list.splice(idx, 1);
+
     const { error } = await sb.from('classes').update({ mapel_list: list }).eq('id', activeClassId);
     if (error) return showToast('Gagal hapus mapel: ' + error.message);
+
     c.mapel_list = list;
-    renderMapelList(c); renderDaftarKelas();
+    renderMapelList(c);
+    renderDaftarKelas();
     showToast('Mapel dihapus!');
   }
 
   async function loadTugasOffline() {
     const container = document.getElementById('adminAccOfflineList');
     container.innerHTML = 'Loading...';
+
     const { data: prog, error } = await sb.from('student_progress')
       .select('id, user_id, lesson_id, status_offline, users(nama, kelas), daily_lessons(judul_hari)')
       .eq('status_offline', 'pending');
+
     if (error) {
       container.innerHTML = '<p class="badge red">Gagal load tugas offline: ' + error.message + '</p>';
       return;
     }
+
     if (!prog || prog.length === 0) {
       container.innerHTML = '<p class="text-muted">Tidak ada tugas offline yang menunggu ACC.</p>';
       return;
     }
+
     container.innerHTML = '';
     prog.forEach(p => {
       container.innerHTML += `<div class="day-item" style="border-left: 4px solid var(--warning);"><div><strong>${p.users?.nama} (${p.users?.kelas})</strong><br><small>${p.daily_lessons?.judul_hari || 'Bab Materi'}</small></div><div><button class="success" onclick="accOffline('${p.id}')">✅ ACC / Luluskan</button></div></div>`;
@@ -1303,10 +1475,14 @@
 
   async function accOffline(progressId) {
     if (!confirm('Yakin murid ini sudah mengumpulkan dan jawabannya benar? Centang lulus?')) return;
+
     const { error } = await sb.from('student_progress').update({
-      lulus: true, status_offline: 'approved', skor_quiz: 100,
+      lulus: true,
+      status_offline: 'approved',
+      skor_quiz: 100,
       completed_at: new Date().toISOString()
     }).eq('id', progressId);
+
     if (error) return showToast('Gagal ACC: ' + error.message);
     showToast('Tugas berhasil di-ACC!');
     await loadTugasOffline();
@@ -1323,10 +1499,12 @@
       laporan_admin_aktif: document.getElementById('setLaporanAdmin').checked,
       laporan_ortu_aktif: document.getElementById('setLaporanOrtu').checked
     };
+
     const { error } = await sb.from('app_settings').upsert(payload);
     if (error) return showToast('Gagal simpan: ' + error.message);
+
     appSettings = { ...appSettings, ...payload };
-    document.getElementById('appTitle').textContent = '🎄 ' + appSettings.nama_app;
+    document.getElementById('appTitle').textContent = appSettings.nama_app;
     showToast('Disimpan!');
   }
 
@@ -1340,23 +1518,34 @@
 
   function updateAutoReportButton() {
     const btn = document.getElementById('btnToggleAutoReport');
-    if (appSettings.laporan_otomatis_aktif !== false) { btn.textContent = 'Auto-Report: ON'; btn.className = 'success'; }
-    else { btn.textContent = 'Auto-Report: OFF'; btn.className = 'danger'; }
+    if (appSettings.laporan_otomatis_aktif !== false) {
+      btn.textContent = 'Auto-Report: ON';
+      btn.className = 'success';
+    } else {
+      btn.textContent = 'Auto-Report: OFF';
+      btn.className = 'danger';
+    }
   }
 
   async function fetchClasses() {
     const { data, error } = await sb.from('classes').select('*').order('nama_kelas', { ascending: true });
     if (error) return showToast('Gagal memuat kelas: ' + error.message);
-    if (data) { allClasses = data; populateClassDropdowns(); renderDaftarKelas(); }
+    if (data) {
+      allClasses = data;
+      populateClassDropdowns();
+      renderDaftarKelas();
+    }
   }
 
   function populateClassDropdowns() {
     const mKelas = document.getElementById('mKelas');
     const jTargetKelas = document.getElementById('jTargetKelas');
     const tKelas = document.getElementById('tKelas');
+
     mKelas.innerHTML = '';
     jTargetKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
     tKelas.innerHTML = '<option value="">-- Semua Kelas --</option>';
+
     allClasses.forEach(c => {
       mKelas.innerHTML += `<option value="${c.nama_kelas}">${c.nama_kelas}</option>`;
       jTargetKelas.innerHTML += `<option value="${c.nama_kelas}">${c.nama_kelas}</option>`;
@@ -1367,9 +1556,20 @@
   function renderDaftarKelas() {
     const container = document.getElementById('daftarKelasContainer');
     container.innerHTML = '';
+
     allClasses.forEach(c => {
       const mapelCount = (c.mapel_list && Array.isArray(c.mapel_list)) ? c.mapel_list.length : 0;
-      container.innerHTML += `<div class="day-item" style="padding:8px 12px;"><div><strong>${c.nama_kelas}</strong><br><small class="text-muted">${mapelCount} Mapel</small></div><div class="flex"><button class="secondary" onclick="bukaKelolaMapel('${c.id}')">Kelola Mapel</button><button class="danger" onclick="hapusKelas('${c.id}')">Hapus</button></div></div>`;
+      container.innerHTML += `
+        <div class="day-item" style="padding:8px 12px;">
+          <div>
+            <strong>${c.nama_kelas}</strong>
+            <br><small class="text-muted">${mapelCount} Mapel</small>
+          </div>
+          <div class="flex">
+            <button class="secondary" onclick="bukaKelolaMapel('${c.id}')">Kelola Mapel</button>
+            <button class="danger" onclick="hapusKelas('${c.id}')">Hapus</button>
+          </div>
+        </div>`;
     });
   }
 
@@ -1396,7 +1596,9 @@
     if (kelasName) {
       const cls = allClasses.find(c => c.nama_kelas === kelasName);
       if (cls && cls.mapel_list && cls.mapel_list.length > 0) {
-        cls.mapel_list.forEach(m => { tMapel.innerHTML += `<option value="${m}">${m}</option>`; });
+        cls.mapel_list.forEach(m => {
+          tMapel.innerHTML += `<option value="${m}">${m}</option>`;
+        });
       }
     }
   }
@@ -1407,13 +1609,19 @@
     const mapel = document.getElementById('tMapel').value || null;
     const deadlineRaw = document.getElementById('tDeadline').value;
     const deskripsi = document.getElementById('tDeskripsi').value.trim();
+
     if (!judul) return showToast('Judul tugas wajib diisi.');
+
     const { error } = await sb.from('assignments').insert({
-      judul, kelas, mapel,
+      judul,
+      kelas,
+      mapel,
       deadline: deadlineRaw ? new Date(deadlineRaw).toISOString() : null,
       deskripsi
     });
+
     if (error) return showToast('Gagal buat tugas: ' + error.message);
+
     document.getElementById('tJudul').value = '';
     document.getElementById('tDeadline').value = '';
     document.getElementById('tDeskripsi').value = '';
@@ -1425,6 +1633,7 @@
     if (error) return showToast('Gagal memuat tugas: ' + error.message);
     const listEl = document.getElementById('adminAssignmentsList');
     listEl.innerHTML = '';
+
     (data || []).forEach(t => {
       const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Tanpa deadline';
       listEl.innerHTML += `<div class="day-item"><div><strong>${t.judul}</strong> <span class="badge">${t.kelas || 'Semua'}</span><br><small>${dlText}</small></div><button class="danger" onclick="deleteAssignment('${t.id}')">Hapus</button></div>`;
@@ -1446,45 +1655,69 @@
     const ortu_chat_id = document.getElementById('mOrtuChatId').value.trim() || null;
     const keyOrtu = document.getElementById('mKeyOrtu').value.trim();
     const jam_pengingat = (document.getElementById('mJamIngat').value || '19:00') + ':00';
+
     if (!nama || !username || !login_key || !kelas) return showToast('Lengkapi data murid.');
+
     const { error } = await sb.from('users').insert({
-      role: 'murid', nama, username, login_key, kelas, nama_ortu,
-      ortu_chat_id, jam_pengingat, notif_murid_aktif: true,
-      is_active: true, is_onboarded: false
+      role: 'murid',
+      nama,
+      username,
+      login_key,
+      kelas,
+      nama_ortu,
+      ortu_chat_id,
+      jam_pengingat,
+      notif_murid_aktif: true,
+      is_active: true,
+      is_onboarded: false
     });
+
     if (error) return showToast('Gagal buat akun murid: ' + error.message);
+
     if (keyOrtu) {
       const { error: errOrtu } = await sb.from('users').insert({
-        role: 'ortu', nama: `Ortu ${nama}`, username: `ortu_${username}`,
-        login_key: keyOrtu, kelas, nama_ortu, ortu_chat_id, is_active: true
+        role: 'ortu',
+        nama: `Ortu ${nama}`,
+        username: `ortu_${username}`,
+        login_key: keyOrtu,
+        kelas,
+        nama_ortu,
+        ortu_chat_id,
+        is_active: true
       });
       if (errOrtu) return showToast('Murid dibuat, tapi gagal buat akun ortu: ' + errOrtu.message);
     }
-    ['mNama','mUser','mKey','mNamaOrtu','mOrtuChatId','mKeyOrtu'].forEach(id => {
+
+    ['mNama', 'mUser', 'mKey', 'mNamaOrtu', 'mOrtuChatId', 'mKeyOrtu'].forEach(id => {
       document.getElementById(id).value = '';
     });
+
     await refreshUsersTable();
     showToast('Murid ditambahkan!');
   }
 
   async function refreshUsersTable() {
-    const { data, error } = await sb.from('users').select('id,nama,role,username,login_key,kelas,is_active,created_at,jam_pengingat').order('created_at', { ascending: false });
+    const { data, error } = await sb.from('users').select('*').order('created_at', { ascending: false });
     if (error) return showToast('Gagal memuat pengguna: ' + error.message);
     allUsers = data || [];
     const tbody = document.getElementById('usersTableBody');
     tbody.innerHTML = '';
+
     allUsers.forEach(u => {
-      tbody.innerHTML += `<tr>
-        <td><strong>${u.nama}</strong><br><span class="badge">${u.role}</span></td>
-        <td>${u.username}<br><small>${u.login_key}</small></td>
-        <td>${u.kelas || '-'}</td>
-        <td><span class="badge ${u.is_active ? 'green' : 'red'}">${u.is_active ? 'ON' : 'OFF'}</span></td>
-        <td>${u.role !== 'admin' ? `<div style="display:flex; flex-direction:column; gap:6px;">
-          <button class="secondary" onclick="editUser('${u.id}')">Edit</button>
-          <button class="${u.is_active ? 'warning' : 'success'}" onclick="toggleUserActive('${u.id}', ${!u.is_active})">${u.is_active ? 'OFF' : 'ON'}</button>
-          <button class="danger" onclick="deleteUser('${u.id}', '${u.nama}')">Hapus</button>
-        </div>` : '-'}</td>
-      </tr>`;
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${u.nama}</strong><br><span class="badge">${u.role}</span></td>
+          <td>${u.username}<br><small>${u.login_key}</small></td>
+          <td>${u.kelas || '-'}</td>
+          <td><span class="badge ${u.is_active ? 'green' : 'red'}">${u.is_active ? 'ON' : 'OFF'}</span></td>
+          <td>${u.role !== 'admin' ? `
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <button class="secondary" onclick="editUser('${u.id}')">Edit</button>
+              <button class="${u.is_active ? 'warning' : 'success'}" onclick="toggleUserActive('${u.id}', ${!u.is_active})">${u.is_active ? 'OFF' : 'ON'}</button>
+              <button class="danger" onclick="deleteUser('${u.id}', '${u.nama}')">Hapus</button>
+            </div>` : '-'}
+          </td>
+        </tr>`;
     });
   }
 
@@ -1509,11 +1742,13 @@
     document.getElementById('editUsername').value = user.username;
     document.getElementById('editKey').value = user.login_key;
     document.getElementById('editJamIngat').value = (user.jam_pengingat || '19:00:00').slice(0, 5);
+
     const selKelas = document.getElementById('editKelas');
     selKelas.innerHTML = '';
     allClasses.forEach(c => {
       selKelas.innerHTML += `<option value="${c.nama_kelas}" ${c.nama_kelas === user.kelas ? 'selected' : ''}>${c.nama_kelas}</option>`;
     });
+
     document.getElementById('modalEditUser').classList.remove('hidden');
   }
 
@@ -1526,6 +1761,7 @@
       kelas: document.getElementById('editKelas').value,
       jam_pengingat: document.getElementById('editJamIngat').value + ':00'
     }).eq('id', id);
+
     if (error) return showToast('Gagal update murid: ' + error.message);
     document.getElementById('modalEditUser').classList.add('hidden');
     await refreshUsersTable();
@@ -1535,32 +1771,44 @@
     const kelasName = document.getElementById('jTargetKelas').value;
     const mapelSelect = document.getElementById('jMapel');
     mapelSelect.innerHTML = '';
+
     if (kelasName) {
       const cls = allClasses.find(c => c.nama_kelas === kelasName);
       if (cls && cls.mapel_list && cls.mapel_list.length > 0) {
-        cls.mapel_list.forEach(m => { mapelSelect.innerHTML += `<option value="${m}">${m}</option>`; });
-      } else mapelSelect.innerHTML = '<option value="">Belum ada mapel di kelas ini</option>';
-    } else mapelSelect.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+        cls.mapel_list.forEach(m => {
+          mapelSelect.innerHTML += `<option value="${m}">${m}</option>`;
+        });
+      } else {
+        mapelSelect.innerHTML = '<option value="">Belum ada mapel di kelas ini</option>';
+      }
+    } else {
+      mapelSelect.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+    }
   }
 
   async function extractFileText(input) {
     const file = input.files[0];
     if (!file) return;
+
     if (file.name.toLowerCase().endsWith('.txt')) {
       document.getElementById('materiText').value = await file.text();
       return;
     }
+
     if (file.name.toLowerCase().endsWith('.pdf')) {
       const fileName = `${Date.now()}.pdf`;
       const { error } = await sb.storage.from('materi_pdf').upload(fileName, file);
       if (error) return showToast('Gagal upload: ' + error.message);
+
       currentPdfUrl = sb.storage.from('materi_pdf').getPublicUrl(fileName).data.publicUrl;
       const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
       let fullText = '';
+
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         fullText += (await page.getTextContent()).items.map(item => item.str).join(' ') + ' ';
       }
+
       document.getElementById('materiText').value = fullText.trim();
     }
   }
@@ -1572,43 +1820,52 @@
     const jMapel = document.getElementById('jMapel').value;
     const targetKelas = document.getElementById('jTargetKelas').value;
     const startDate = document.getElementById('jStartDate').value || null;
-    const deadlineDate = document.getElementById('jDeadlineDate').value || null;
     const modeLock = document.getElementById('jModeLock').value === 'true';
     const kkm = parseInt(document.getElementById('jKkm').value) || 70;
+
     if (!jsonStr || !jKelas || !targetKelas) return showToast('Lengkapi judul modul, kelas, dan JSON soal.');
+
     let parsed;
-    try { parsed = JSON.parse(jsonStr); }
-    catch (e) { return showToast('Format JSON salah. Periksa kembali koma dan tanda kutip.'); }
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (e) {
+      return showToast('Format JSON salah. Periksa kembali koma dan tanda kutip.');
+    }
+
     if (!Array.isArray(parsed.days) || parsed.days.length === 0) {
       return showToast('JSON harus memiliki array "days" yang tidak kosong.');
     }
-    const kkmInput = Number(document.getElementById('jKkm').value || 70);
-    if (!Number.isFinite(kkmInput) || kkmInput < 0 || kkmInput > 100) return showToast('KKM harus antara 0 sampai 100.');
-    for (let i = 0; i < parsed.days.length; i++) {
-      const day = parsed.days[i];
-      if (!day || !Array.isArray(day.quiz) || day.quiz.length === 0) return showToast(`Bab ${i + 1}: quiz harus berupa array berisi soal.`);
-      for (let j = 0; j < day.quiz.length; j++) {
-        const q = day.quiz[j];
-        if (!q || typeof q.pertanyaan !== 'string' || !q.pertanyaan.trim() || q.jawaban == null || String(q.jawaban).trim() === '') return showToast(`Bab ${i + 1}, soal ${j + 1}: pertanyaan dan jawaban wajib diisi.`);
-        if (Array.isArray(q.opsi) && (q.opsi.length < 2 || !['A','B','C','D'].includes(String(q.jawaban).toUpperCase()))) return showToast(`Bab ${i + 1}, soal ${j + 1}: PG harus punya minimal 2 opsi dan kunci A-D.`);
-      }
+    if (Array.isArray(parsed.soal_pengayaan) && parsed.soal_pengayaan.length > 0 && parsed.soal_pengayaan.length !== 200) {
+      return showToast('Soal pengayaan harus tepat 200 soal untuk 10 paket × 20 soal.');
     }
+
     const { data: course, error: cErr } = await sb.from('courses').insert({
-      judul: jKelas, mapel: jMapel, kelas: targetKelas,
-      total_hari: parsed.days.length, mode_lock: modeLock, kkm,
-      is_published: false, start_date: startDate, deadline_date: deadlineDate,
+      judul: jKelas,
+      mapel: jMapel,
+      kelas: targetKelas,
+      total_hari: parsed.days.length,
+      mode_lock: modeLock,
+      kkm,
+      is_published: false,
+      start_date: startDate,
       remedial_quiz: Array.isArray(parsed.soal_pengayaan) ? parsed.soal_pengayaan : []
     }).select().single();
+
     if (cErr) return showToast('Gagal simpan modul: ' + cErr.message);
+
     const rows = parsed.days.map((d, i) => ({
-      course_id: course.id, hari_ke: d.hari_ke || i + 1,
+      course_id: course.id,
+      hari_ke: d.hari_ke || i + 1,
       judul_hari: d.judul_hari || `Bab ${i + 1}`,
       ringkasan_materi: d.ringkasan_materi || '',
-      materi_lengkap: materiText, pdf_url: currentPdfUrl,
+      materi_lengkap: materiText,
+      pdf_url: currentPdfUrl,
       quiz_json: d.quiz || []
     }));
+
     const { error: lErr } = await sb.from('daily_lessons').insert(rows);
     if (lErr) return showToast('Gagal simpan materi harian: ' + lErr.message);
+
     showToast('Modul disimpan!');
     document.getElementById('jsonInput').value = '';
     document.getElementById('materiText').value = '';
@@ -1622,56 +1879,67 @@
     allCourses = data || [];
     const sel = document.getElementById('adminCourseSelect');
     sel.innerHTML = '';
+
     allCourses.forEach(c => {
       sel.innerHTML += `<option value="${c.id}">[${c.mapel || 'Umum'}] ${c.judul} - ${c.kelas} (${c.is_published ? 'Publish' : 'Draft'})</option>`;
     });
+
     if (selectedId) sel.value = selectedId;
     await loadAdminLessons();
   }
 
-  function escapeHtml(str) {
-    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-
   function renderAdminRemedialPreview(course) {
     const soalList = Array.isArray(course?.remedial_quiz) ? course.remedial_quiz : [];
-    const totalPackages = soalList.length > 0 ? Math.min(MAX_REMEDIAL_PACKAGES, soalList.length) : 0;
-    const chunkSize = totalPackages > 0 ? Math.ceil(soalList.length / totalPackages) : 0;
+    const totalPackages = soalList.length === 200 ? MAX_REMEDIAL_PACKAGES : 0;
+    const chunkSize = 20;
+
     let previewHtml = '';
     if (soalList.length === 0) {
       previewHtml = '<p class="text-muted" style="margin:8px 0 0;">Belum ada soal pengayaan pada modul ini.</p>';
     } else {
-      previewHtml = `<p class="text-muted" style="margin:8px 0 12px; font-size:0.88rem;">Terbagi menjadi <strong>${totalPackages} paket</strong> (~${chunkSize} soal/paket).</p>`;
+      previewHtml = `<p class="text-muted" style="margin:8px 0 12px; font-size:0.88rem;">${soalList.length === 200 ? '<strong>10 paket × 20 soal.</strong>' : '<strong style="color:var(--danger);">Belum valid:</strong> harus tepat 200 soal agar menjadi 10 paket × 20 soal.'} Total saat ini: ${soalList.length} soal.</p>`;
       soalList.forEach((q, idx) => {
         const tipeLabel = (q.tipe === 'isian' || !q.opsi) ? 'ISIAN' : 'PG';
         const opsiHtml = Array.isArray(q.opsi) && q.opsi.length > 0
-          ? `<div style="margin-top:6px; font-size:0.88rem;">${q.opsi.map(opt => `<div>${escapeHtml(String(opt))}</div>`).join('')}</div>` : '';
-        previewHtml += `<div class="bg-item" style="margin-bottom:10px; padding:12px;">
-          <div class="flex" style="justify-content:space-between; margin-bottom:6px;">
-            <strong>Soal Pengayaan #${idx + 1}</strong>
-            <span class="badge">${tipeLabel}</span>
-          </div>
-          <div>${escapeHtml(String(q.pertanyaan || ''))}</div>
-          ${opsiHtml}
-          <div style="margin-top:8px; font-size:0.88rem; color:var(--success);"><strong>Kunci:</strong> ${escapeHtml(String(q.jawaban || '-'))}</div>
-          ${q.pembahasan ? `<div style="margin-top:4px; font-size:0.85rem;" class="text-muted"><strong>Pembahasan:</strong> ${escapeHtml(String(q.pembahasan))}</div>` : ''}
-        </div>`;
+          ? `<div style="margin-top:6px; font-size:0.88rem;">${q.opsi.map(opt => `<div>${escapeHtml(String(opt))}</div>`).join('')}</div>`
+          : '';
+        previewHtml += `
+          <div class="bg-item" style="margin-bottom:10px; padding:12px;">
+            <div class="flex" style="justify-content:space-between; margin-bottom:6px;">
+              <strong>Soal Pengayaan #${idx + 1}</strong>
+              <span class="badge">${tipeLabel}</span>
+            </div>
+            <div>${escapeHtml(String(q.pertanyaan || ''))}</div>
+            ${opsiHtml}
+            <div style="margin-top:8px; font-size:0.88rem; color:var(--success);"><strong>Kunci:</strong> ${escapeHtml(String(q.jawaban || '-'))}</div>
+            ${q.pembahasan ? `<div style="margin-top:4px; font-size:0.85rem;" class="text-muted"><strong>Pembahasan:</strong> ${escapeHtml(String(q.pembahasan))}</div>` : ''}
+          </div>`;
       });
     }
-    return `<div class="card" style="margin-top:16px; border:2px solid var(--primary); box-shadow:none;">
-      <div class="flex" style="justify-content:space-between; margin-bottom:8px;">
-        <h4 style="margin:0; color:var(--primary);">🌟 Daftar Soal Pengayaan (${soalList.length} Soal)</h4>
-        <button class="secondary" style="padding:6px 12px; font-size:0.82rem;" onclick="toggleAdminRemedialRaw()">Edit JSON Pengayaan</button>
-      </div>
-      ${previewHtml}
-      <div id="adminRemedialRawBox" class="hidden" style="margin-top:12px;">
-        <label>JSON Array Soal Pengayaan</label>
-        <textarea id="editRemedialJson_${course.id}" rows="8" style="font-family:monospace; font-size:0.85rem;">${escapeHtml(JSON.stringify(soalList, null, 2))}</textarea>
-        <div class="flex" style="margin-top:8px;">
-          <button class="success" onclick="saveAdminRemedialQuiz('${course.id}')">Simpan Soal Pengayaan</button>
+
+    return `
+      <div class="card" style="margin-top:16px; border:2px solid var(--primary); box-shadow:none;">
+        <div class="flex" style="justify-content:space-between; margin-bottom:8px;">
+          <h4 style="margin:0; color:var(--primary);">🌟 Daftar Soal Pengayaan (${soalList.length}/200 Soal)</h4>
+          <button class="secondary" style="padding:6px 12px; font-size:0.82rem;" onclick="toggleAdminRemedialRaw()">Edit JSON Pengayaan</button>
         </div>
-      </div>
-    </div>`;
+        ${previewHtml}
+        <div id="adminRemedialRawBox" class="hidden" style="margin-top:12px;">
+          <label>JSON Array Soal Pengayaan</label>
+          <textarea id="editRemedialJson_${course.id}" rows="8" style="font-family:monospace; font-size:0.85rem;">${escapeHtml(JSON.stringify(soalList, null, 2))}</textarea>
+          <div class="flex" style="margin-top:8px;">
+            <button class="success" onclick="saveAdminRemedialQuiz('${course.id}')">Simpan Soal Pengayaan</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function toggleAdminRemedialRaw() {
@@ -1683,13 +1951,24 @@
     const ta = document.getElementById(`editRemedialJson_${courseId}`);
     if (!ta) return;
     let parsed;
-    try { parsed = JSON.parse(ta.value.trim()); }
-    catch (_) { return showToast('JSON soal pengayaan tidak valid.'); }
-    if (!Array.isArray(parsed)) return showToast('Soal pengayaan harus berupa array JSON ([...]).');
+    try {
+      parsed = JSON.parse(ta.value.trim());
+    } catch (_) {
+      return showToast('JSON soal pengayaan tidak valid.');
+    }
+    if (!Array.isArray(parsed)) {
+      return showToast('Soal pengayaan harus berupa array JSON ([...]).');
+    }
+    if (parsed.length !== 200) {
+      return showToast(`Jumlah soal harus tepat 200. Saat ini: ${parsed.length} soal.`);
+    }
+
     const { error } = await sb.from('courses').update({ remedial_quiz: parsed }).eq('id', courseId);
     if (error) return showToast('Gagal menyimpan soal pengayaan: ' + error.message);
+
     const idx = allCourses.findIndex(c => c.id === courseId);
     if (idx !== -1) allCourses[idx].remedial_quiz = parsed;
+
     showToast('Soal pengayaan berhasil diperbarui!');
     await loadAdminLessons();
   }
@@ -1698,17 +1977,20 @@
     const courseId = document.getElementById('adminCourseSelect').value;
     const listEl = document.getElementById('adminLessonsList');
     listEl.innerHTML = '';
+
     if (!courseId) return;
     const course = allCourses.find(c => c.id === courseId);
     if (!course) return;
+
     const pengayaanCount = Array.isArray(course.remedial_quiz) ? course.remedial_quiz.length : 0;
-    const dlInfo = course.deadline_date || course.end_date || course.tanggal_ulangan || '-';
-    document.getElementById('adminCourseStatus').innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge blue">Mulai: ${course.start_date || '-'}</span> <span class="badge amber">Ulangan/Deadline: ${dlInfo}</span> <span class="badge">${pengayaanCount} Soal Pengayaan</span>`;
+    document.getElementById('adminCourseStatus').innerHTML = `<span class="badge ${course.is_published ? 'green' : 'amber'}">${course.is_published ? 'PUBLISHED' : 'DRAFT'}</span> <span class="badge blue">Mulai: ${course.start_date || '-'}</span> <span class="badge">${pengayaanCount}/200 Soal Pengayaan</span>`;
+
     const { data, error } = await sb.from('daily_lessons').select('*').eq('course_id', courseId).order('hari_ke');
     if (error) return showToast('Gagal memuat bab: ' + error.message);
     (data || []).forEach(l => {
       listEl.innerHTML += `<div class="bg-item" style="margin-bottom:10px;"><label>Bab ${l.hari_ke} - ${l.judul_hari}</label><textarea id="editMat_${l.id}">${l.ringkasan_materi}</textarea><div class="flex" style="margin-top:5px;"><button onclick="saveLessonEdit('${l.id}')">Simpan</button></div></div>`;
     });
+
     listEl.innerHTML += renderAdminRemedialPreview(course);
   }
 
@@ -1741,12 +2023,13 @@
     document.getElementById('editModulJudul').value = c.judul;
     document.getElementById('editModulKkm').value = c.kkm;
     document.getElementById('editModulLock').value = String(c.mode_lock);
-    document.getElementById('editModulDeadline').value = (c.deadline_date || c.end_date || c.tanggal_ulangan || '').slice(0, 10);
+
     const selK = document.getElementById('editModulKelas');
     selK.innerHTML = '';
     allClasses.forEach(cl => {
       selK.innerHTML += `<option value="${cl.nama_kelas}" ${cl.nama_kelas === c.kelas ? 'selected' : ''}>${cl.nama_kelas}</option>`;
     });
+
     updateEditMapelDropdown(c.mapel);
     document.getElementById('modalEditModul').classList.remove('hidden');
   }
@@ -1755,18 +2038,20 @@
     const kelasName = document.getElementById('editModulKelas').value;
     const sel = document.getElementById('editModulMapel');
     sel.innerHTML = '';
+
     if (kelasName) {
       const cls = allClasses.find(c => c.nama_kelas === kelasName);
       if (cls && cls.mapel_list && cls.mapel_list.length > 0) {
         cls.mapel_list.forEach(m => {
           sel.innerHTML += `<option value="${m}" ${m === selected ? 'selected' : ''}>${m}</option>`;
         });
-      } else sel.innerHTML = '<option value="">Belum ada mapel di kelas ini</option>';
+      } else {
+        sel.innerHTML = '<option value="">Belum ada mapel di kelas ini</option>';
+      }
     }
   }
 
   async function simpanEditModul() {
-    const dlVal = document.getElementById('editModulDeadline').value || null;
     const basePayload = {
       judul: document.getElementById('editModulJudul').value,
       mapel: document.getElementById('editModulMapel').value,
@@ -1775,11 +2060,8 @@
       kkm: parseInt(document.getElementById('editModulKkm').value) || 70
     };
     const modId = document.getElementById('editModulId').value;
-    let { error } = await sb.from('courses').update({ ...basePayload, deadline_date: dlVal }).eq('id', modId);
-    if (error && String(error.message || '').toLowerCase().includes('deadline_date')) {
-      const retry = await sb.from('courses').update(basePayload).eq('id', modId);
-      error = retry.error;
-    }
+    const { error } = await sb.from('courses').update(basePayload).eq('id', modId);
+
     if (error) return showToast('Gagal update modul: ' + error.message);
     document.getElementById('modalEditModul').classList.add('hidden');
     await refreshAdminCourses(document.getElementById('editModulId').value);
@@ -1788,29 +2070,36 @@
   // ================= MURID =================
   async function openMuridDashboard() {
     await fetchClasses();
+
     if (!currentUser.is_onboarded) {
       document.getElementById('wizardOnboarding').classList.remove('hidden');
       const { data: c } = await sb.from('courses').select('*').eq('is_published', true).eq('kelas', currentUser.kelas);
       allCourses = c || [];
       return;
     }
+
     document.getElementById('muridView').classList.remove('hidden');
-    document.getElementById('muridGreeting').textContent = `Halo, ${currentUser.nama}! 🎄`;
+    document.getElementById('muridGreeting').textContent = `Halo, ${currentUser.nama}!`;
     document.getElementById('muridKelasBadge').textContent = currentUser.kelas;
     document.getElementById('muridStreakBadge').textContent = `Streak: ${currentUser.streak || 0}`;
     document.getElementById('muridJamIngat').value = (currentUser.jam_pengingat || '19:00:00').slice(0, 5);
     document.getElementById('muridNotifAktif').value = String(currentUser.notif_murid_aktif !== false);
+
     await sb.from('users').update({ last_active: new Date().toISOString() }).eq('id', currentUser.id);
     await renderMuridAssignments();
+
     const { data: courses } = await sb.from('courses').select('*').eq('is_published', true).eq('kelas', currentUser.kelas).order('created_at', { ascending: false });
     allCourses = courses || [];
+
     const { data: prog } = await sb.from('student_progress').select('*').eq('user_id', currentUser.id);
     myProgress = prog || [];
+
     const lastPassed = [...myProgress].reverse().find(p => typeof p.skor_quiz === 'number');
     document.getElementById('muridLastScoreBadge').textContent = `Nilai: ${lastPassed ? lastPassed.skor_quiz : '-'}`;
 
     const hariIni = HARI_INDO[new Date().getDay()];
     const isLibur = Array.isArray(currentUser.jadwal_libur) && currentUser.jadwal_libur.includes(hariIni);
+
     if (isLibur) {
       document.getElementById('muridDaysContainer').innerHTML = `<div class="card" style="text-align:center; padding:40px; background:#dcfce7; color:#166534;"><h2>Hari Libur! 🎉</h2><p>Kamu sudah mengatur hari ini (${hariIni}) sebagai hari libur.</p></div>`;
       document.getElementById('muridCourseSelect').innerHTML = '';
@@ -1822,24 +2111,27 @@
       const { data: lessons } = await sb.from('daily_lessons').select('*').eq('course_id', c.id).order('hari_ke');
       if (lessons) allLessonsRaw = allLessonsRaw.concat(lessons);
     }
+
     const totalLessons = allLessonsRaw.length;
-    const completedLessonsCount = allLessonsRaw.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
+    const completedLessonsCount = allLessonsRaw.filter(l => myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))).length;
     const pct = totalLessons > 0 ? Math.round((completedLessonsCount / totalLessons) * 100) : 0;
+
     document.getElementById('muridProgressLabel').textContent = `Progress: ${completedLessonsCount} / ${totalLessons} (${pct}%)`;
     document.getElementById('muridProgressBar').style.width = `${pct}%`;
 
-    const unfinished = allLessonsRaw.filter(l => !myProgress.some(p => p.lesson_id === l.id && p.lulus));
+    const unfinished = allLessonsRaw.filter(l => !myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending')));
     let lessonsToRender = unfinished;
+
     if (currentUser.mode_belajar === 'A' && currentUser.jadwal_mandiri && typeof currentUser.jadwal_mandiri === 'object') {
       const jadwalHariIni = currentUser.jadwal_mandiri[hariIni];
       if (typeof jadwalHariIni === 'string' && jadwalHariIni.trim() !== '') {
         const mapelArr = jadwalHariIni.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-        lessonsToRender = mapelArr.length > 0
-          ? unfinished.filter(l => {
-              const cInfo = allCourses.find(x => x.id === l.course_id);
-              return mapelArr.includes((cInfo?.mapel || '').toLowerCase());
-            })
-          : [];
+        if (mapelArr.length > 0) {
+          lessonsToRender = unfinished.filter(l => {
+            const cInfo = allCourses.find(x => x.id === l.course_id);
+            return mapelArr.includes((cInfo?.mapel || '').toLowerCase());
+          });
+        }
       }
     }
 
@@ -1849,45 +2141,64 @@
       if (!m) return null;
       return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
     }
+
     function countScheduledStudyDaysUntilDeadline(courseInfo, mapelName) {
       const todayDate = new Date();
       const startOfToday = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate(), 0, 0, 0, 0);
       const courseStart = parseDateOnly(courseInfo?.start_date);
-      const rawDeadline = courseInfo?.deadline_date || courseInfo?.end_date || courseInfo?.tanggal_ulangan;
+      const rawDeadline = getStudentModuleDeadline(courseInfo?.id);
       const deadlineDate = parseDateOnly(rawDeadline);
-      if (!deadlineDate || deadlineDate < startOfToday) return null;
+
+      if (!deadlineDate || deadlineDate < startOfToday) {
+        return null;
+      }
+
       const iterStart = (courseStart && courseStart > startOfToday) ? courseStart : startOfToday;
       const liburArr = Array.isArray(currentUser.jadwal_libur) ? currentUser.jadwal_libur : [];
       const jadwalMandiri = (currentUser.jadwal_mandiri && typeof currentUser.jadwal_mandiri === 'object') ? currentUser.jadwal_mandiri : {};
+
       let studyDays = 0;
       const cursor = new Date(iterStart.getTime());
       while (cursor <= deadlineDate) {
         const dayName = HARI_INDO[cursor.getDay()];
         if (!liburArr.includes(dayName)) {
-          const dayMapels = String(jadwalMandiri[dayName] || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-          if (!mapelName || dayMapels.includes(mapelName.toLowerCase())) studyDays++;
+          const dayMapels = String(jadwalMandiri[dayName] || '')
+            .split(',')
+            .map(s => s.trim().toLowerCase())
+            .filter(Boolean);
+          if (!mapelName || dayMapels.includes(mapelName.toLowerCase())) {
+            studyDays++;
+          }
         }
         cursor.setDate(cursor.getDate() + 1);
       }
       return Math.max(1, studyDays);
     }
 
+    // TERAPKAN ATURAN MODE B & MODE A:
+    // - Mode B + mode_lock aktif: sehari 1 bab per modul (karena sehari semua mapel)
+    // - Mode A: pembagian otomatis jumlah bab per hari berdasarkan sisa bab & hari belajar efektif sampai tanggal ulangan/deadline
     const lockedFilteredLessons = [];
     const groupedUnfinishedByCourse = {};
     lessonsToRender.forEach(l => {
       if (!groupedUnfinishedByCourse[l.course_id]) groupedUnfinishedByCourse[l.course_id] = [];
       groupedUnfinishedByCourse[l.course_id].push(l);
     });
+
     for (const courseId in groupedUnfinishedByCourse) {
       const courseInfo = allCourses.find(c => c.id === courseId);
       const sortedLessons = groupedUnfinishedByCourse[courseId].sort((a, b) => a.hari_ke - b.hari_ke);
       const isLocked = courseInfo ? courseInfo.mode_lock !== false : true;
+
       if (currentUser.mode_belajar === 'A') {
         const mapelName = (courseInfo?.mapel || '').toLowerCase();
         const remainingStudyDays = countScheduledStudyDaysUntilDeadline(courseInfo, mapelName);
-        const perDayCount = remainingStudyDays ? Math.max(1, Math.ceil(sortedLessons.length / remainingStudyDays)) : 1;
+        const perDayCount = remainingStudyDays
+          ? Math.max(1, Math.ceil(sortedLessons.length / remainingStudyDays))
+          : 1;
         lockedFilteredLessons.push(...sortedLessons.slice(0, perDayCount));
       } else if (isLocked) {
+        // Mode B + Lock: sehari 1 bab per modul
         lockedFilteredLessons.push(sortedLessons[0]);
       } else {
         lockedFilteredLessons.push(...sortedLessons);
@@ -1895,13 +2206,15 @@
     }
     lessonsToRender = lockedFilteredLessons;
 
+    // LOGIKA HINGGA 10 PAKET SOAL PENGAYAAN PER MODUL YANG SUDAH TUNTAS
     let remedialPackagesAll = [];
     for (const c of allCourses) {
       const courseLessons = allLessonsRaw.filter(l => l.course_id === c.id);
-      const courseDoneCount = courseLessons.filter(l => myProgress.some(p => p.lesson_id === l.id && p.lulus)).length;
+      const courseDoneCount = courseLessons.filter(l => myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))).length;
       const pkgs = buildRemedialPackages(c, courseLessons.length, courseDoneCount);
       remedialPackagesAll = remedialPackagesAll.concat(pkgs);
     }
+
     const combinedItems = lessonsToRender.concat(remedialPackagesAll);
 
     if (combinedItems.length === 0) {
@@ -1914,10 +2227,15 @@
     const sel = document.getElementById('muridCourseSelect');
     const prevSelected = sel.value;
     sel.innerHTML = '';
+
     activeCourses.forEach(c => {
       sel.innerHTML += `<option value="${c.id}">[${c.mapel || 'Umum'}] ${c.judul}</option>`;
     });
-    if (prevSelected && activeCourses.some(c => c.id === prevSelected)) sel.value = prevSelected;
+
+    if (prevSelected && activeCourses.some(c => c.id === prevSelected)) {
+      sel.value = prevSelected;
+    }
+
     currentLessons = combinedItems;
     await renderMuridDays();
   }
@@ -1928,34 +2246,40 @@
     const { data: tasks } = await sb.from('assignments').select('*').order('deadline', { ascending: true });
     const { data: subs } = await sb.from('assignment_submissions').select('*').eq('user_id', currentUser.id);
     const filtered = (tasks || []).filter(t => !t.kelas || t.kelas.toLowerCase() === (currentUser.kelas || '').toLowerCase());
+
     if (filtered.length === 0) {
       container.innerHTML = '<p class="text-muted">Belum ada tugas.</p>';
       return;
     }
+
     filtered.forEach(t => {
       const done = (subs || []).some(s => s.assignment_id === t.id && s.selesai);
       const dlText = t.deadline ? new Date(t.deadline).toLocaleString('id-ID') : 'Tanpa deadline';
       const bgStyle = done ? 'background:#dcfce7; border-color:#16a34a;' : '';
-      container.innerHTML += `<div class="day-item" style="${bgStyle}">
-        <div>
-          <strong>${t.judul}</strong> <span class="badge">${t.mapel || 'Umum'}</span><br>
-          <small>Deadline: ${dlText}</small><br>
-          <small>${t.deskripsi || ''}</small>
-        </div>
-        <div>
-          <label class="quiz-option" style="margin:0; padding:10px 14px; cursor:pointer; background:${done ? '#dcfce7' : 'var(--bg)'}; border-color:${done ? '#16a34a' : 'var(--border)'};">
-            <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleTaskDone('${t.id}', this.checked)" style="width:auto;" />
-            <span style="font-weight:bold; color:${done ? '#166534' : 'var(--text)'};">${done ? '✅ Selesai' : 'Tandai Selesai'}</span>
-          </label>
-        </div>
-      </div>`;
+
+      container.innerHTML += `
+        <div class="day-item" style="${bgStyle}">
+          <div>
+            <strong>${t.judul}</strong> <span class="badge">${t.mapel || 'Umum'}</span><br>
+            <small>Deadline: ${dlText}</small><br>
+            <small>${t.deskripsi || ''}</small>
+          </div>
+          <div>
+            <label class="quiz-option" style="margin:0; padding:10px 14px; cursor:pointer; background:${done ? '#dcfce7' : 'var(--bg)'}; border-color:${done ? '#16a34a' : 'var(--border)'};">
+              <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleTaskDone('${t.id}', this.checked)" style="width:auto;" />
+              <span style="font-weight:bold; color:${done ? '#166534' : 'var(--text)'};">${done ? '✅ Selesai' : 'Tandai Selesai'}</span>
+            </label>
+          </div>
+        </div>`;
     });
   }
 
   async function toggleTaskDone(assignmentId, isChecked) {
     if (isChecked) {
       const { error } = await sb.from('assignment_submissions').upsert({
-        assignment_id: assignmentId, user_id: currentUser.id, selesai: true,
+        assignment_id: assignmentId,
+        user_id: currentUser.id,
+        selesai: true,
         submitted_at: new Date().toISOString()
       }, { onConflict: 'assignment_id,user_id' });
       if (error) return showToast('Gagal simpan tugas: ' + error.message);
@@ -1973,6 +2297,11 @@
     container.innerHTML = '';
     const selectedCourseId = document.getElementById('muridCourseSelect').value;
     const lessons = currentLessons.filter(l => l.course_id === selectedCourseId);
+    const deadlineBox = document.getElementById('studentModuleDeadlineBox');
+    const deadlineInput = document.getElementById('studentModuleDeadline');
+    if (deadlineBox) deadlineBox.classList.toggle('hidden', !selectedCourseId);
+    if (deadlineInput) deadlineInput.value = selectedCourseId ? getStudentModuleDeadline(selectedCourseId) : '';
+
     lessons.forEach(l => {
       if (l.is_remedial) {
         const isPassed = Boolean(l.remedial_is_passed);
@@ -1983,13 +2312,22 @@
         container.innerHTML += `<div class="day-item"><div><strong>${l.judul_hari}</strong><br><small>Nilai Paket: ${scoreText}</small></div><div class="flex">${badge}<button class="success" onclick="openLesson('${l.id}')">${isPassed ? 'Ulangi' : 'Kerjakan'}</button></div></div>`;
         return;
       }
+
       const p = myProgress.find(x => x.lesson_id === l.id);
       const isDone = !!(p && p.lulus);
       const isPending = !!(p && p.status_offline === 'pending');
+
       let badge = `<span class="badge amber">Belum</span>`;
       let btn = `<button onclick="openLesson('${l.id}')">Mulai</button>`;
-      if (isDone) { badge = `<span class="badge green">Selesai</span>`; btn = `<button onclick="openLesson('${l.id}')">Buka</button>`; }
-      else if (isPending) { badge = `<span class="badge blue">Menunggu ACC</span>`; btn = `<button disabled style="opacity:0.5">Terkunci</button>`; }
+
+      if (isDone) {
+        badge = `<span class="badge green">Selesai</span>`;
+        btn = `<button onclick="openLesson('${l.id}')">Buka</button>`;
+      } else if (isPending) {
+        badge = `<span class="badge blue">Menunggu ACC</span>`;
+        btn = `<button disabled style="opacity:0.5">Terkunci</button>`;
+      }
+
       container.innerHTML += `<div class="day-item"><div><strong>${l.judul_hari}</strong><br><small>Nilai: ${p?.skor_quiz ?? '-'}</small></div><div class="flex">${badge}${btn}</div></div>`;
     });
   }
@@ -1997,7 +2335,9 @@
   async function openLesson(id) {
     activeLesson = currentLessons.find(l => l.id === id);
     if (!activeLesson) return showToast('Materi tidak ditemukan.');
-    sudahPahamState = false; lulusQuizState = false; lastQuizScore = null;
+
+    sudahPahamState = false;
+    lulusQuizState = false;
     await sb.from('users').update({ last_active: new Date().toISOString() }).eq('id', currentUser.id);
 
     if (activeLesson.is_remedial) {
@@ -2007,6 +2347,7 @@
       document.getElementById('remedialDesc').textContent = activeLesson.materi_lengkap || 'Kerjakan paket soal pengayaan ini.';
       document.getElementById('remedialResult').innerHTML = '';
       document.getElementById('remedialQuizQuestions').innerHTML = '';
+
       const list = activeLesson.quiz_json || [];
       list.forEach((q, i) => {
         let opts = '';
@@ -2031,11 +2372,16 @@
     document.getElementById('btnCetakOffline').disabled = false;
     document.getElementById('btnCetakOffline').textContent = '🖨️ Cetak Kuis (Offline)';
 
-    const text = `${activeLesson.materi_lengkap || ''}\n\nRINGKASAN:\n${activeLesson.ringkasan_materi || ''}`.trim();
+    const text = `${activeLesson.materi_lengkap || ''}
+
+RINGKASAN:
+${activeLesson.ringkasan_materi || ''}`.trim();
     let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\n/g, '<br>');
+
     if (activeLesson.pdf_url) {
       html = `<div style="margin-bottom:15px; text-align:center;"><a href="${activeLesson.pdf_url}" target="_blank" class="btn success">Buka PDF</a></div>` + html;
     }
+
     document.getElementById('wsMateri').innerHTML = html;
     document.getElementById('wsQuizArea').classList.add('hidden');
     document.getElementById('wsCompleteArea').classList.add('hidden');
@@ -2047,237 +2393,434 @@
     document.getElementById('lessonWorkspace').classList.add('hidden');
     document.getElementById('remedialWorkspace').classList.add('hidden');
     activeLesson = null;
-    renderMuridDays();
   }
 
   function markSudahPaham() {
     sudahPahamState = true;
     document.getElementById('wsQuizArea').classList.remove('hidden');
-    const questions = activeLesson.quiz_json || [];
-    const container = document.getElementById('wsQuizQuestions');
-    container.innerHTML = '';
-    questions.forEach((q, i) => {
-      let opts = '';
-      if (q.tipe === 'isian' || !q.opsi) {
-        opts = `<input type="text" id="ws_ans_${i}" placeholder="Jawaban..." style="margin-top:8px;">`;
-      } else {
-        q.opsi.forEach((o, j) => {
-          opts += `<label class="quiz-option"><input type="radio" name="ws_q_${i}" value="${['A','B','C','D'][j]}"><span>${o}</span></label>`;
-        });
-      }
-      container.innerHTML += `<div class="bg-item" style="margin-bottom:15px;"><strong>${i+1}. ${q.pertanyaan}</strong>${opts}</div>`;
-    });
-    document.getElementById('wsQuizArea').scrollIntoView({ behavior: 'smooth' });
-  }
-
-  function hitungSkorQuiz(questions, prefix) {
-    let benar = 0;
-    questions.forEach((q, i) => {
-      const isIsian = q.tipe === 'isian' || !q.opsi;
-      let userAns = null;
-      if (isIsian) {
-        const el = document.getElementById(`${prefix}_ans_${i}`);
-        userAns = el ? el.value.trim() : '';
-      } else {
-        const sel = document.querySelector(`input[name="${prefix}_q_${i}"]:checked`);
-        userAns = sel ? sel.value : null;
-      }
-      const kunci = String(q.jawaban || '').trim();
-      if (isIsian) {
-        const normalize = v => String(v || '').toLocaleLowerCase('id-ID').replace(/[\p{P}\p{S}]/gu, ' ').replace(/\s+/g, ' ').trim();
-        if (userAns && normalize(userAns) === normalize(kunci)) benar++;
-      }
-      else { if (userAns && userAns.toUpperCase() === kunci.toUpperCase()) benar++; }
-    });
-    return questions.length > 0 ? Math.round((benar / questions.length) * 100) : 0;
-  }
-
-  async function submitQuiz() {
-    const questions = activeLesson.quiz_json || [];
-    if (questions.length === 0) return showToast('Tidak ada soal.');
-    const skor = hitungSkorQuiz(questions, 'ws');
-    lastQuizScore = skor;
-    const kkm = allCourses.find(c => c.id === activeLesson.course_id)?.kkm || 70;
-    const lulus = skor >= kkm;
-    lulusQuizState = lulus;
-    const { error } = await sb.from('student_progress').upsert({
-      user_id: currentUser.id, lesson_id: activeLesson.id,
-      skor_quiz: skor, lulus: lulus,
-      status_offline: null, // Kuis online tidak menunggu ACC admin
-      completed_at: lulus ? new Date().toISOString() : null
-    }, { onConflict: 'user_id,lesson_id' });
-    if (error) return showToast('Gagal simpan: ' + error.message);
-    document.getElementById('wsQuizResult').innerHTML = `
-      <div class="badge ${lulus ? 'green' : 'red'}" style="font-size:1.1rem; padding:12px 20px; display:inline-block;">
-        Skor: ${skor} ${lulus ? '✅ LULUS' : '❌ Belum Lulus (KKM ' + kkm + ')'}
-      </div>`;
-    if (lulus) {
-      document.getElementById('wsCompleteArea').classList.remove('hidden');
-      const existing = myProgress.find(p => p.lesson_id === activeLesson.id);
-      if (existing) { existing.lulus = true; existing.skor_quiz = skor; }
-      else myProgress.push({ lesson_id: activeLesson.id, user_id: currentUser.id, lulus: true, skor_quiz: skor });
-    }
+    document.getElementById('btnCetakOffline').classList.add('hidden');
+    document.getElementById('btnKumpulkanOffline').classList.add('hidden');
+    renderQuizQuestions();
   }
 
   function cetakKuisMurid() {
-    const questions = activeLesson.quiz_json || [];
-    if (questions.length === 0) return showToast('Tidak ada soal untuk dicetak.');
-    const w = window.open('', '_blank');
-    w.document.write(`<html><head><title>Kuis - ${activeLesson.judul_hari}</title>
-      <style>body{font-family:system-ui;padding:30px;} .q{margin-bottom:20px;} .opt{margin-left:20px;}</style>
-      </head><body>
-      <h2>${activeLesson.judul_hari}</h2>
-      <p>Nama: ____________________</p>
-      ${questions.map((q, i) => `<div class="q">
-        <strong>${i+1}. ${q.pertanyaan}</strong>
-        ${Array.isArray(q.opsi) ? q.opsi.map((o, j) => `<div class="opt">${['A','B','C','D'][j]}. ${o}</div>`).join('') : '<div class="opt">Jawaban: ____________________</div>'}
-      </div>`).join('')}
-      </body></html>`);
-    w.document.close();
-    w.print();
+    if (!activeLesson || !activeLesson.quiz_json || activeLesson.quiz_json.length === 0) return showToast('Tidak ada soal untuk dicetak.');
+
+    let htmlContent = `<html><head><title>Quiz - ${activeLesson.judul_hari}</title><style>body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #000; } h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; } .question { margin-bottom: 25px; page-break-inside: avoid; } .options { margin-left: 20px; margin-top: 10px; } .option { margin-bottom: 5px; } .essay-line { border-bottom: 1px solid #000; width: 100%; height: 30px; margin-top: 10px; }</style></head><body><h1>Quiz: ${activeLesson.judul_hari}</h1><p><strong>Nama:</strong> _______________________________ <strong>Kelas:</strong> ___________ <strong>Tanggal:</strong> ___________</p><hr>`;
+
+    activeLesson.quiz_json.forEach((q, i) => {
+      htmlContent += `<div class="question"><strong>${i + 1}. ${q.pertanyaan}</strong>`;
+      if (q.tipe === 'isian' || !q.opsi || q.opsi.length === 0) {
+        htmlContent += `<div class="essay-line"></div>`;
+      } else {
+        htmlContent += `<div class="options">`;
+        q.opsi.forEach((opt) => { htmlContent += `<div class="option">${opt}</div>`; });
+        htmlContent += `</div>`;
+      }
+      htmlContent += `</div>`;
+    });
+
+    htmlContent += `</body></html>`;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      return showToast('Popup diblokir browser. Mohon izinkan popup untuk mencetak.');
+    }
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+    printWindow.close();
+
     document.getElementById('btnKumpulkanOffline').classList.remove('hidden');
+    document.getElementById('btnCetakOffline').disabled = true;
+    document.getElementById('btnCetakOffline').textContent = '✅ Kuis Telah Dicetak';
   }
 
   async function kumpulkanOffline() {
-    const { error } = await sb.from('student_progress').upsert({
-      user_id: currentUser.id, lesson_id: activeLesson.id,
-      status_offline: 'pending', lulus: false
-    }, { onConflict: 'user_id,lesson_id' });
-    if (error) return showToast('Gagal: ' + error.message);
-    showToast('Jawaban offline dikumpulkan. Menunggu ACC admin.');
+    if (!confirm('Pastikan kamu sudah mengerjakan kuis di kertas dan mengumpulkannya ke Admin. Status tugas ini akan menjadi "Menunggu ACC Admin".')) return;
+
+    const today = new Date().toISOString();
+    if (activeLesson.is_combined) {
+      for (const lId of activeLesson.combined_lesson_ids) {
+        const { error } = await sb.from('student_progress').upsert({ user_id: currentUser.id, lesson_id: lId, sudah_paham: true, lulus: false, status_offline: 'pending', completed_at: today }, { onConflict: 'user_id,lesson_id' });
+        if (error) return showToast('Gagal kirim tugas: ' + error.message);
+      }
+    } else {
+      const { error } = await sb.from('student_progress').upsert({ user_id: currentUser.id, lesson_id: activeLesson.id, sudah_paham: true, lulus: false, status_offline: 'pending', completed_at: today }, { onConflict: 'user_id,lesson_id' });
+      if (error) return showToast('Gagal kirim tugas: ' + error.message);
+    }
+
+    showToast('Tugas terkirim! Tunggu ACC dari Admin ya.');
     closeLessonWorkspace();
     await openMuridDashboard();
   }
 
-  async function completeDayLesson() {
-    showToast('Hari ini selesai! 🎉');
-    closeLessonWorkspace();
-    await openMuridDashboard();
+  function renderQuizQuestions() {
+    const wrap = document.getElementById('wsQuizQuestions');
+    wrap.innerHTML = '';
+    const list = activeLesson.quiz_json || [];
+
+    if (list.length === 0) {
+      wrap.innerHTML = '<p class="text-muted">Tidak ada soal quiz untuk hari ini. Klik Kumpulkan Jawaban untuk melanjutkan.</p>';
+      return;
+    }
+
+    list.forEach((q, i) => {
+      let opts = '';
+      if (q.tipe === 'isian' || !q.opsi) {
+        opts = `<input type="text" id="ans_${i}" placeholder="Jawaban..." style="margin-top:8px;">`;
+      } else {
+        q.opsi.forEach((o, j) => {
+          opts += `<label class="quiz-option"><input type="radio" name="q_${i}" value="${['A','B','C','D'][j]}"><span>${o}</span></label>`;
+        });
+      }
+      wrap.innerHTML += `<div class="bg-item" style="margin-bottom:15px;"><strong>${i+1}. ${q.pertanyaan}</strong>${opts}</div>`;
+    });
+  }
+
+  function submitQuiz() {
+    const list = activeLesson.quiz_json || [];
+    const kkm = allCourses.find(c => c.id === activeLesson.course_id)?.kkm || 70;
+
+    if (list.length === 0) {
+      lastQuizScore = 100;
+      lulusQuizState = true;
+      document.getElementById('wsQuizResult').innerHTML = `<h3>Skor: 100</h3><p>Quiz selesai.</p>`;
+      document.getElementById('wsCompleteArea').classList.remove('hidden');
+      return;
+    }
+
+    let benar = 0;
+    let review = '';
+
+    list.forEach((q, i) => {
+      let ans = '';
+      let ok = false;
+
+      if (q.tipe === 'isian' || !q.opsi) {
+        const inp = document.getElementById(`ans_${i}`);
+        ans = inp ? inp.value.trim() : '';
+        const cleanAns = ans.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
+        const cleanKunci = String(q.jawaban || '').toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
+        ok = cleanAns === cleanKunci;
+      } else {
+        const c = document.querySelector(`input[name="q_${i}"]:checked`);
+        ans = c ? c.value : '';
+        ok = ans.toUpperCase() === String(q.jawaban || '').toUpperCase();
+      }
+
+      if (ok) benar++;
+      review += `<div style="padding:10px; background:${ok ? '#dcfce7' : '#fee2e2'}; color:#000; margin-bottom:8px; border-radius:8px;"><strong>${i+1}. ${ok ? 'Benar' : 'Salah'}</strong> (Kunci: ${q.jawaban})<br><small>${q.pembahasan || ''}</small></div>`;
+    });
+
+    const skor = Math.round((benar / list.length) * 100);
+    const lulus = skor >= kkm;
+
+    lulusQuizState = lulus;
+    lastQuizScore = skor;
+
+    document.getElementById('wsQuizResult').innerHTML = `<h3>Skor: ${skor} (KKM: ${kkm})</h3>${review}`;
+
+    if (lulus) {
+      document.getElementById('wsCompleteArea').classList.remove('hidden');
+    } else {
+      document.getElementById('wsCompleteArea').classList.add('hidden');
+    }
   }
 
   async function submitRemedial() {
-    const questions = activeLesson.quiz_json || [];
-    if (questions.length === 0) return;
-    const skor = hitungSkorQuiz(questions, 'rem');
-    const lulus = skor >= 70;
+    if (!activeLesson || !activeLesson.is_remedial) return;
+    const list = activeLesson.quiz_json || [];
+    if (list.length === 0) return;
+
+    let benar = 0;
+    let review = '';
+
+    list.forEach((q, i) => {
+      let ans = '';
+      let ok = false;
+      if (q.tipe === 'isian' || !q.opsi) {
+        const inp = document.getElementById(`rem_ans_${i}`);
+        ans = inp ? inp.value.trim() : '';
+        const cleanAns = ans.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
+        const cleanKunci = String(q.jawaban || '').toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").replace(/\s+/g, ' ').trim();
+        ok = cleanAns === cleanKunci;
+      } else {
+        const c = document.querySelector(`input[name="rem_q_${i}"]:checked`);
+        ans = c ? c.value : '';
+        ok = ans.toUpperCase() === String(q.jawaban || '').toUpperCase();
+      }
+      if (ok) benar++;
+      review += `<div style="padding:10px; background:${ok ? '#dcfce7' : '#fee2e2'}; color:#000; margin-bottom:8px; border-radius:8px;"><strong>${i+1}. ${ok ? 'Benar' : 'Salah'}</strong> (Kunci: ${q.jawaban})<br><small>${q.pembahasan || ''}</small></div>`;
+    });
+
+    const skor = Math.round((benar / list.length) * 100);
+    const kkm = allCourses.find(c => c.id === activeLesson.course_id)?.kkm || 70;
+    const lulus = skor >= kkm;
+
+    document.getElementById('remedialResult').innerHTML = `<h3>Skor ${activeLesson.judul_hari}: ${skor} (KKM: ${kkm})</h3>${review}`;
     saveRemedialPackageProgress(activeLesson.course_id, activeLesson.remedial_index, skor, lulus);
-    document.getElementById('remedialResult').innerHTML = `
-      <div class="badge ${lulus ? 'green' : 'red'}" style="font-size:1.1rem; padding:12px 20px; display:inline-block;">
-        Skor: ${skor} ${lulus ? '✅ LULUS' : '❌ Belum Lulus'}
-      </div>`;
-    activeLesson.remedial_is_passed = lulus;
-    activeLesson.remedial_saved_score = skor;
+
+    if (lulus) {
+      activeLesson.remedial_saved_score = skor;
+      activeLesson.remedial_is_passed = true;
+      showToast(`Hebat! Kamu lulus ${activeLesson.judul_hari}.`);
+      await renderMuridDays();
+    } else {
+      showToast(`Skor ${skor} belum mencapai KKM (${kkm}). Coba lagi ya.`);
+    }
+  }
+
+  async function completeDayLesson() {
+    if (!activeLesson || !lulusQuizState) return;
+
+    const completedAt = new Date().toISOString();
+
+    if (activeLesson.is_combined) {
+      const results = await Promise.all(
+        activeLesson.combined_lesson_ids.map(lessonId =>
+          sb.from('student_progress').upsert({
+            user_id: currentUser.id,
+            lesson_id: lessonId,
+            sudah_paham: sudahPahamState,
+            skor_quiz: lastQuizScore,
+            lulus: true,
+            status_offline: 'none',
+            completed_at: completedAt
+          }, { onConflict: 'user_id,lesson_id' })
+        )
+      );
+      const failed = results.find(r => r.error);
+      if (failed) return showToast('Gagal menyimpan progress: ' + failed.error.message);
+    } else {
+      const { error } = await sb.from('student_progress').upsert({
+        user_id: currentUser.id,
+        lesson_id: activeLesson.id,
+        sudah_paham: sudahPahamState,
+        skor_quiz: lastQuizScore,
+        lulus: true,
+        status_offline: 'none',
+        completed_at: completedAt
+      }, { onConflict: 'user_id,lesson_id' });
+      if (error) return showToast('Gagal menyimpan progress: ' + error.message);
+    }
+
+    const today = getLocalDateString();
+    const nextStreak = currentUser.last_completed_date === today ? (currentUser.streak || 1) : ((currentUser.streak || 0) + 1);
+
+    const { error: streakErr } = await sb.from('users').update({
+      streak: nextStreak,
+      last_completed_date: today
+    }).eq('id', currentUser.id);
+    if (streakErr) return showToast('Progress tersimpan, tetapi gagal update streak: ' + streakErr.message);
+
+    currentUser.streak = nextStreak;
+    currentUser.last_completed_date = today;
+
+    showToast('Selesai!');
+    closeLessonWorkspace();
+    await openMuridDashboard();
+  }
+
+  async function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8() {
+    if (!('Notification' in window)) return showToast('Browser tidak mendukung.');
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return showToast('Izin ditolak.');
+
+    const reg = await ensureServiceWorker();
+    if (!reg) return showToast('Service worker tidak tersedia.');
+
+    const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+
+    if (token && currentUser) {
+      const { error } = await sb.from('users').update({ fcm_token: token }).eq('id', currentUser.id);
+      if (error) return showToast('Gagal menyimpan token notif: ' + error.message);
+      currentUser.fcm_token = token;
+      showToast('Notif Aktif!');
+
+      const btnOnboard = document.getElementById('btnOnboardNotif');
+      if (btnOnboard) {
+        btnOnboard.textContent = '✅ Notif Aktif';
+        btnOnboard.classList.replace('success', 'secondary');
+      }
+    }
+  }
+
+  // ================= ORTU =================
+  async function openOrtuDashboard() {
+    document.getElementById('ortuView').classList.remove('hidden');
+    const base = (currentUser.username || '').replace(/^ortu_/, '');
+    const { data: anak } = await sb.from('users').select('*').eq('username', base).maybeSingle();
+
+    if (!anak) return;
+
+    document.getElementById('ortuSummary').innerHTML = `<p><strong>Anak:</strong> ${anak.nama} (${anak.kelas})<br><strong>Streak:</strong> ${anak.streak || 0}</p>`;
+
+    if (appSettings.bot_username) {
+      document.getElementById('ortuConnectBox').innerHTML = `<a href="https://t.me/${appSettings.bot_username}?start=ortu_${anak.id}" target="_blank" class="btn success">Hubungkan Telegram</a>`;
+    }
+
+    const { data: prog } = await sb.from('student_progress').select('*, daily_lessons(hari_ke, judul_hari)').eq('user_id', anak.id);
+    const tbody = document.getElementById('ortuProgressBody');
+    tbody.innerHTML = '';
+
+    (prog || []).forEach(p => {
+      let stat = '<span class="badge amber">Proses</span>';
+      if (p.lulus) {
+        stat = '<span class="badge green">Lulus</span>';
+      } else if (p.status_offline === 'pending') {
+        stat = '<span class="badge blue">Menunggu ACC</span>';
+      }
+
+      tbody.innerHTML += `<tr><td>Bab ${p.daily_lessons?.hari_ke} - ${p.daily_lessons?.judul_hari || ''}</td><td>${p.skor_quiz}</td><td>${stat}</td></tr>`;
+    });
   }
 
   function bukaModalJadwal() {
     document.getElementById('modalJadwal').classList.remove('hidden');
     const mode = currentUser.mode_belajar || 'B';
-    document.querySelectorAll('input[name="modeBelajar"]').forEach(r => { r.checked = r.value === mode; });
-    const liburArr = currentUser.jadwal_libur || [];
-    document.querySelectorAll('.libur-check-edit').forEach(cb => { cb.checked = liburArr.includes(cb.value); });
+    document.querySelector(`input[name="modeBelajar"][value="${mode}"]`).checked = true;
     toggleJadwalInput();
+
+    document.querySelectorAll('.libur-check-edit').forEach(cb => {
+      cb.checked = Array.isArray(currentUser.jadwal_libur) && currentUser.jadwal_libur.includes(cb.value);
+    });
+
     const cls = allClasses.find(c => c.nama_kelas === currentUser.kelas);
-    const mapelList = cls?.mapel_list || [];
+    const mapelList = (cls && cls.mapel_list) ? cls.mapel_list : [];
+
     HARI_LIST.forEach(hari => {
       const sel = document.getElementById(`jadwal_${hari}`);
-      if (!sel) return;
       sel.innerHTML = '';
-      mapelList.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m; opt.textContent = m;
-        sel.appendChild(opt);
-      });
-      const jadwal = currentUser.jadwal_mandiri || {};
-      const selected = String(jadwal[hari] || '').split(',').map(s => s.trim()).filter(Boolean);
-      Array.from(sel.options).forEach(opt => { if (selected.includes(opt.value)) opt.selected = true; });
+      if (mapelList.length === 0) {
+        sel.innerHTML = '<option value="">Belum ada mapel</option>';
+      } else {
+        mapelList.forEach(m => {
+          sel.innerHTML += `<option value="${m}">${m}</option>`;
+        });
+      }
+
+      if (currentUser.jadwal_mandiri && currentUser.jadwal_mandiri[hari]) {
+        const saved = currentUser.jadwal_mandiri[hari].split(',').map(s => s.trim());
+        Array.from(sel.options).forEach(o => {
+          if (saved.includes(o.value)) o.selected = true;
+        });
+      }
     });
   }
 
   function toggleJadwalInput() {
-    const mode = document.querySelector('input[name="modeBelajar"]:checked')?.value || 'B';
-    document.getElementById('inputJadwalHarian').classList.toggle('hidden', mode !== 'A');
+    document.getElementById('inputJadwalHarian').classList.toggle('hidden', document.querySelector('input[name="modeBelajar"]:checked').value !== 'A');
   }
 
   async function simpanJadwalMurid() {
-    const mode = document.querySelector('input[name="modeBelajar"]:checked')?.value || 'B';
-    const liburArr = Array.from(document.querySelectorAll('.libur-check-edit:checked')).map(cb => cb.value);
+    const mode = document.querySelector('input[name="modeBelajar"]:checked').value;
     const jadwal = {};
+
     if (mode === 'A') {
-      HARI_LIST.forEach(hari => {
-        const sel = document.getElementById(`jadwal_${hari}`);
-        jadwal[hari] = Array.from(sel.selectedOptions).map(o => o.value).join(', ');
+      HARI_LIST.forEach(h => {
+        jadwal[h] = Array.from(document.getElementById(`jadwal_${h}`).selectedOptions).map(o => o.value).join(', ');
       });
     }
-    const { error } = await sb.from('users').update({
-      mode_belajar: mode, jadwal_mandiri: jadwal, jadwal_libur: liburArr
-    }).eq('id', currentUser.id);
-    if (error) return showToast('Gagal: ' + error.message);
+
+    const libur = Array.from(document.querySelectorAll('.libur-check-edit:checked')).map(cb => cb.value);
+    const { error } = await sb.from('users').update({ mode_belajar: mode, jadwal_mandiri: jadwal, jadwal_libur: libur }).eq('id', currentUser.id);
+
+    if (error) return showToast('Gagal simpan jadwal: ' + error.message);
+
     currentUser.mode_belajar = mode;
     currentUser.jadwal_mandiri = jadwal;
-    currentUser.jadwal_libur = liburArr;
+    currentUser.jadwal_libur = libur;
+
     document.getElementById('modalJadwal').classList.add('hidden');
-    showToast('Jadwal disimpan!');
+    showToast('Disimpan!');
     await openMuridDashboard();
   }
 
   async function saveMuridReminderSetting() {
-    const jam = document.getElementById('muridJamIngat').value + ':00';
-    const aktif = document.getElementById('muridNotifAktif').value === 'true';
-    const { error } = await sb.from('users').update({
-      jam_pengingat: jam, notif_murid_aktif: aktif
-    }).eq('id', currentUser.id);
-    if (error) return showToast('Gagal: ' + error.message);
-    currentUser.jam_pengingat = jam;
-    currentUser.notif_murid_aktif = aktif;
+    const jamVal = document.getElementById('muridJamIngat').value || '19:00';
+    const notifAktif = document.getElementById('muridNotifAktif').value === 'true';
+
+    const { error } = await sb.from('users').update({ jam_pengingat: jamVal + ':00', notif_murid_aktif: notifAktif }).eq('id', currentUser.id);
+    if (error) return showToast('Gagal simpan pengingat: ' + error.message);
+
+    currentUser.jam_pengingat = jamVal + ':00';
+    currentUser.notif_murid_aktif = notifAktif;
     showToast('Pengingat disimpan!');
   }
 
-  async function rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8() {
-    if (!messaging) return showToast('Notifikasi tidak didukung di browser ini.');
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') return showToast('Izin notifikasi ditolak.');
-      const token = await messaging.getToken({ vapidKey: VAPID_KEY });
-      if (token && currentUser) {
-        await sb.from('users').update({ fcm_token: token }).eq('id', currentUser.id);
-        showToast('Notifikasi aktif!');
-      }
-    } catch (e) { showToast('Gagal aktifkan notifikasi: ' + e.message); }
-  }
+  initApp();
+</script>
 
-  async function openOrtuDashboard() {
-    document.getElementById('ortuView').classList.remove('hidden');
-    document.getElementById('ortuSummary').innerHTML = `<p>Selamat datang, <strong>${currentUser.nama}</strong>!</p>
-      <p class="text-muted">Kelas pantauan: <strong>${currentUser.kelas || '-'}</strong></p>`;
-    document.getElementById('ortuConnectBox').innerHTML = '';
-    const { data: anak } = await sb.from('users').select('*').eq('role', 'murid').eq('kelas', currentUser.kelas).limit(1);
-    const tbody = document.getElementById('ortuProgressBody');
-    tbody.innerHTML = '';
-    if (!anak || anak.length === 0) {
-      tbody.innerHTML = '<tr><td class="text-muted">Belum ada data anak.</td></tr>';
-      return;
+<script>
+(function(){
+  const navDefs = {
+    adminView: [
+      ['📊','Ringkasan'],['⏳','ACC Offline'],['⚙️','Pengaturan'],['🏫','Kelas & Mapel'],
+      ['👥','Murid'],['📝','Tugas'],['📋','Pengguna'],['📚','Buat Materi'],['🗂️','Kelola Modul']
+    ],
+    muridView: [['🏠','Beranda'],['📝','Tugas'],['📚','Materi'],['📈','Progres']]
+  };
+  function setupNav(viewId, labels, role) {
+    const root = document.getElementById(viewId);
+    if (!root || root.dataset.navReady) return;
+    const cards = Array.from(root.children).filter(el => el.classList.contains('card'));
+    if (!cards.length) return;
+    root.dataset.navReady = '1';
+    const shell = document.createElement('div'); shell.className='dashboard-shell';
+    const sidebar = document.createElement('aside'); sidebar.className='dashboard-sidebar';
+    sidebar.innerHTML='<div class="nav-heading">'+(role==='admin'?'Navigasi Admin':'Navigasi Murid')+'</div>';
+    const main = document.createElement('main'); main.className='dashboard-main';
+    cards.forEach(card=>main.appendChild(card));
+    shell.append(sidebar,main); root.appendChild(shell);
+    const mobile = document.createElement('nav'); mobile.className='dashboard-bottom-nav'; mobile.setAttribute('aria-label','Navigasi '+role);
+    function addButton(container, item, idx) {
+      const btn=document.createElement('button'); btn.type='button'; btn.textContent=item[0]+' '+item[1];
+      btn.addEventListener('click',()=>{
+        const target=cards[Math.min(idx,cards.length-1)];
+        if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
+        sidebar.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+        mobile.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const sideBtns=Array.from(sidebar.querySelectorAll('button')); if(sideBtns[idx]) sideBtns[idx].classList.add('active');
+      });
+      container.appendChild(btn);
     }
-    const anakId = anak[0].id;
-    const { data: prog } = await sb.from('student_progress').select('*').eq('user_id', anakId);
-    if (!prog || prog.length === 0) {
-      tbody.innerHTML = '<tr><td class="text-muted">Belum ada riwayat belajar.</td></tr>';
-      return;
-    }
-    prog.forEach(p => {
-      tbody.innerHTML += `<tr>
-        <td>${p.lesson_id?.slice(0, 8) || '-'}</td>
-        <td>${p.skor_quiz ?? '-'}</td>
-        <td><span class="badge ${p.lulus ? 'green' : 'amber'}">${p.lulus ? 'Lulus' : 'Belum'}</span></td>
-        <td>${p.completed_at ? new Date(p.completed_at).toLocaleString('id-ID') : '-'}</td>
-      </tr>`;
+    labels.forEach((item,idx)=>{addButton(sidebar,item,idx);addButton(mobile,item,idx);});
+    root.appendChild(mobile);
+  }
+  function setup(){
+    setupNav('adminView',navDefs.adminView,'admin');
+    setupNav('muridView',navDefs.muridView,'murid');
+    // Helpful empty states for data containers when they are empty.
+    const emptyTargets = [
+      ['adminAccOfflineList','Belum ada pengumpulan offline yang menunggu ACC.'],
+      ['adminAssignmentsList','Belum ada tugas yang dibuat.'],
+      ['adminLessonsList','Pilih modul untuk melihat daftar materinya.'],
+      ['muridAssignmentsContainer','Tidak ada tugas yang belum selesai.'],
+      ['muridDaysContainer','Belum ada materi yang tersedia untuk kelasmu.']
+    ];
+    emptyTargets.forEach(([id,msg])=>{
+      const el=document.getElementById(id); if(!el || el.dataset.emptyHint) return;
+      const observer=new MutationObserver(()=>{
+        if(el.children.length===0 && !el.textContent.trim()) {
+          el.innerHTML='<div class="empty-state">'+msg+'</div>';
+        } else {
+          const hint=el.querySelector('.empty-state'); if(hint && el.children.length>1) hint.remove();
+        }
+      });
+      observer.observe(el,{childList:true,subtree:false});
+      el.dataset.emptyHint='1';
+      if(el.children.length===0 && !el.textContent.trim()) el.innerHTML='<div class="empty-state">'+msg+'</div>';
     });
   }
-
-  // ================= INIT =================
-  window.addEventListener('DOMContentLoaded', () => {
-    initChristmasMode();
-    initApp();
-  });
+  document.addEventListener('DOMContentLoaded',setup);
+  // Re-check when role dashboard is revealed after login.
+  const mo=new MutationObserver(setup);
+  document.addEventListener('DOMContentLoaded',()=>mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']}));
+})();
 </script>
+
 </body>
 </html>
