@@ -43,8 +43,9 @@ async function fetchData(table, query, applyFilter = null) {
   }
   const { data, error } = await req;
   if (error) {
-    console.error(`Gagal mengambil data dari ${table}:`, error.message);
-    return [];
+    // Jangan menganggap kegagalan query sebagai "tidak ada data";
+    // hentikan run agar kesalahan tidak menghasilkan keputusan notif yang keliru.
+    throw new Error(`Gagal mengambil data dari ${table}: ${error.message}`);
   }
   return data || [];
 }
