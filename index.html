@@ -2406,7 +2406,44 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
   function cetakKuisMurid() {
     if (!activeLesson || !activeLesson.quiz_json || activeLesson.quiz_json.length === 0) return showToast('Tidak ada soal untuk dicetak.');
 
-    let htmlContent = `<html><head><title>Quiz - ${activeLesson.judul_hari}</title><style>body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #000; } h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; } .question { margin-bottom: 25px; page-break-inside: avoid; } .options { margin-left: 20px; margin-top: 10px; } .option { margin-bottom: 5px; } .essay-line { border-bottom: 1px solid #000; width: 100%; height: 30px; margin-top: 10px; }</style></head><body><h1>Quiz: ${activeLesson.judul_hari}</h1><p><strong>Nama:</strong> _______________________________ <strong>Kelas:</strong> ___________ <strong>Tanggal:</strong> ___________</p><hr>`;
+    let htmlContent = `<html><head><title>Quiz - ${activeLesson.judul_hari}</title><style>body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #000; } h1 { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; } .question { margin-bottom: 25px; page-break-inside: avoid; } .options { margin-left: 20px; margin-top: 10px; } .option { margin-bottom: 5px; } .essay-line { border-bottom: 1px solid #000; width: 100%; height: 30px; margin-top: 10px; }
+    /* Toggleable dashboard sidebar */
+    .dashboard-shell { grid-template-columns: 250px minmax(0,1fr); gap:20px; transition:grid-template-columns .22s ease; }
+    .dashboard-sidebar { position:sticky; top:78px; min-height:calc(100vh - 110px); border-radius:20px; padding:14px 10px; overflow:hidden; }
+    .dashboard-sidebar .nav-heading { padding:7px 10px 12px; }
+    .dashboard-sidebar .nav-toggle { width:100%; display:flex; align-items:center; justify-content:space-between; padding:10px 12px; margin:0 0 12px; border:1px solid var(--border); border-radius:12px; font-size:1rem; background:var(--item-bg); color:var(--text); }
+    .dashboard-sidebar .nav-toggle .toggle-label { font-size:.86rem; font-weight:700; }
+    .dashboard-sidebar .nav-link { display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 12px; border-radius:12px; white-space:nowrap; text-align:left; }
+    .dashboard-sidebar .nav-link .nav-icon { min-width:24px; text-align:center; font-size:1.08rem; }
+    .dashboard-sidebar .nav-link .nav-label { overflow:hidden; text-overflow:ellipsis; }
+    .dashboard-shell.sidebar-collapsed { grid-template-columns:72px minmax(0,1fr); }
+    .dashboard-shell.sidebar-collapsed .dashboard-sidebar { padding:12px 8px; }
+    .dashboard-shell.sidebar-collapsed .nav-heading,
+    .dashboard-shell.sidebar-collapsed .nav-label,
+    .dashboard-shell.sidebar-collapsed .toggle-label { display:none; }
+    .dashboard-shell.sidebar-collapsed .nav-toggle { justify-content:center; padding:10px 4px; }
+    .dashboard-shell.sidebar-collapsed .nav-link { justify-content:center; padding:10px 4px; }
+    .dashboard-shell.sidebar-collapsed .nav-link .nav-icon { min-width:unset; }
+    .dashboard-main { min-width:0; }
+    @media(max-width:760px) {
+      .dashboard-shell { display:block; }
+      .dashboard-sidebar { display:block; position:fixed; z-index:100; left:12px; top:12px; bottom:12px; width:min(280px,calc(100vw - 24px)); min-height:0; overflow-y:auto; transform:translateX(calc(-100% - 24px)); transition:transform .22s ease; box-shadow:0 16px 48px rgba(15,23,42,.28); }
+      .dashboard-shell.sidebar-open .dashboard-sidebar { transform:translateX(0); }
+      .dashboard-shell.sidebar-collapsed { grid-template-columns:1fr; }
+      .dashboard-shell.sidebar-collapsed .dashboard-sidebar .nav-heading,
+      .dashboard-shell.sidebar-collapsed .dashboard-sidebar .nav-label,
+      .dashboard-shell.sidebar-collapsed .dashboard-sidebar .toggle-label { display:initial; }
+      .dashboard-shell.sidebar-collapsed .dashboard-sidebar .nav-toggle { justify-content:space-between; }
+      .dashboard-shell.sidebar-collapsed .dashboard-sidebar .nav-link { justify-content:flex-start; padding:10px 12px; }
+      .dashboard-shell.sidebar-collapsed .dashboard-sidebar .nav-link .nav-icon { min-width:24px; }
+      .dashboard-sidebar .nav-heading { display:block!important; }
+      .dashboard-sidebar .nav-label { display:inline!important; }
+      .dashboard-sidebar .toggle-label { display:inline!important; }
+      .dashboard-nav-backdrop { position:fixed; inset:0; z-index:99; background:rgba(15,23,42,.45); display:none; }
+      .dashboard-shell.sidebar-open ~ .dashboard-nav-backdrop { display:block; }
+    }
+
+</style></head><body><h1>Quiz: ${activeLesson.judul_hari}</h1><p><strong>Nama:</strong> _______________________________ <strong>Kelas:</strong> ___________ <strong>Tanggal:</strong> ___________</p><hr>`;
 
     activeLesson.quiz_json.forEach((q, i) => {
       htmlContent += `<div class="question"><strong>${i + 1}. ${q.pertanyaan}</strong>`;
@@ -2819,6 +2856,92 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
   // Re-check when role dashboard is revealed after login.
   const mo=new MutationObserver(setup);
   document.addEventListener('DOMContentLoaded',()=>mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']}));
+})();
+</script>
+
+
+<script>
+(function(){
+  const navDefs = {
+    adminView: [
+      ['📊','Ringkasan'],['⏳','ACC Offline'],['⚙️','Pengaturan'],['🏫','Kelas & Mapel'],
+      ['👥','Murid'],['📝','Tugas'],['📋','Pengguna'],['📚','Buat Materi'],['🗂️','Kelola Modul']
+    ],
+    muridView: [['🏠','Beranda'],['📝','Tugas'],['📚','Materi'],['📈','Progres']]
+  };
+  function setupNav(viewId, labels, role) {
+    const root = document.getElementById(viewId);
+    if (!root || root.dataset.navReady) return;
+    const cards = Array.from(root.children).filter(el => el.classList.contains('card'));
+    if (!cards.length) return;
+    root.dataset.navReady = '1';
+    const shell = document.createElement('div'); shell.className='dashboard-shell sidebar-collapsed';
+    const sidebar = document.createElement('aside'); sidebar.className='dashboard-sidebar';
+    sidebar.setAttribute('aria-label','Navigasi '+role);
+    sidebar.innerHTML='<div class="nav-heading">'+(role==='admin'?'Navigasi Admin':'Navigasi Murid')+'</div>';
+    const toggle=document.createElement('button'); toggle.type='button'; toggle.className='nav-toggle';
+    toggle.setAttribute('aria-label','Buka atau tutup sidebar'); toggle.setAttribute('aria-expanded','false');
+    toggle.innerHTML='<span class="toggle-icon">☰</span><span class="toggle-label">Menu</span>';
+    sidebar.appendChild(toggle);
+    const main = document.createElement('main'); main.className='dashboard-main';
+    cards.forEach(card=>main.appendChild(card));
+    shell.append(sidebar,main); root.appendChild(shell);
+    const backdrop=document.createElement('div'); backdrop.className='dashboard-nav-backdrop'; backdrop.setAttribute('aria-hidden','true');
+    root.appendChild(backdrop);
+    function closeMobile(){ shell.classList.remove('sidebar-open'); toggle.setAttribute('aria-expanded','false'); }
+    function toggleSidebar(){
+      if(window.matchMedia('(max-width:760px)').matches){
+        const opened=shell.classList.toggle('sidebar-open');
+        toggle.setAttribute('aria-expanded',String(opened));
+      } else {
+        shell.classList.toggle('sidebar-collapsed');
+        toggle.setAttribute('aria-expanded',String(!shell.classList.contains('sidebar-collapsed')));
+      }
+    }
+    toggle.addEventListener('click',toggleSidebar);
+    backdrop.addEventListener('click',closeMobile);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobile();});
+    function addButton(item, idx) {
+      const btn=document.createElement('button'); btn.type='button'; btn.className='nav-link';
+      btn.innerHTML='<span class="nav-icon">'+item[0]+'</span><span class="nav-label">'+item[1]+'</span>';
+      btn.title=item[1];
+      btn.addEventListener('click',()=>{
+        const target=cards[Math.min(idx,cards.length-1)];
+        if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
+        sidebar.querySelectorAll('.nav-link').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        closeMobile();
+      });
+      sidebar.appendChild(btn);
+    }
+    labels.forEach(addButton);
+  }
+  function setup(){
+    setupNav('adminView',navDefs.adminView,'admin');
+    setupNav('muridView',navDefs.muridView,'murid');
+    const emptyTargets = [
+      ['adminAccOfflineList','Belum ada pengumpulan offline yang menunggu ACC.'],
+      ['adminAssignmentsList','Belum ada tugas yang dibuat.'],
+      ['adminLessonsList','Pilih modul untuk melihat daftar materinya.'],
+      ['muridAssignmentsContainer','Tidak ada tugas yang belum selesai.'],
+      ['muridDaysContainer','Belum ada materi yang tersedia untuk kelasmu.']
+    ];
+    emptyTargets.forEach(([id,msg])=>{
+      const el=document.getElementById(id); if(!el || el.dataset.emptyHint) return;
+      el.dataset.emptyHint='1';
+      const observer=new MutationObserver(()=>{
+        if(!el.children.length && !el.textContent.trim()) {
+          const hint=document.createElement('div'); hint.className='empty-state'; hint.textContent=msg; el.appendChild(hint);
+        } else {
+          const hint=el.querySelector('.empty-state'); if(hint && el.children.length>1) hint.remove();
+        }
+      });
+      observer.observe(el,{childList:true,subtree:false});
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup); else setup();
+  const appObserver=new MutationObserver(setup);
+  appObserver.observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 
