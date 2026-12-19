@@ -3027,7 +3027,6 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
    actions.insertBefore(btn,actions.firstChild);
    const update=()=>{const out=$('btnLogout');const logged=out && !out.classList.contains('hidden');btn.classList.toggle('hidden',!!logged);};
    update();
-   setInterval(update,800);
  }
  function revealLoginWhenUnauthed(){
    const card=$('loginCard'); const out=$('btnLogout'); const logged=out && !out.classList.contains('hidden'); const admin=$('adminView'),student=$('muridView'),parent=$('ortuView'); const dashboardVisible=[admin,student,parent].some(el=>el && !el.classList.contains('hidden')); if(card && !logged && !dashboardVisible) card.classList.remove('hidden');
@@ -3040,9 +3039,12 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
  const obs=new MutationObserver(()=>{run();});
- obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
- // Keep overview values refreshed as database-rendered content changes.
- setInterval(()=>{['adminOverview','studentOverview'].forEach(id=>{const el=$(id);if(el){el.remove();}});makeAdminOverview();makeStudentOverview();},5000);
+ obs.observe(document.body,{childList:true,subtree:true});
+ ['adminView','muridView'].forEach(id=>{
+   const target=$(id);
+   if(target) new MutationObserver(()=>{run();}).observe(target,{attributes:true,attributeFilter:['class']});
+ });
+ // Render overview once when the relevant dashboard becomes visible; avoid polling/rebuilding the DOM.
 })();
 </script>
 
