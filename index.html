@@ -1115,6 +1115,7 @@
       await checkScheduledNotifications();
     } catch (err) {
       document.getElementById('setupCard').classList.remove('hidden');
+      document.getElementById('loginCard').classList.remove('hidden');
       showToast('Gagal koneksi otomatis: ' + err.message);
     }
   }
@@ -2443,6 +2444,32 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
       .dashboard-shell.sidebar-open ~ .dashboard-nav-backdrop { display:block; }
     }
 
+
+/* Road to Top dashboard overview widgets */
+.dashboard-overview { display:grid; gap:16px; margin-bottom:18px; }
+.overview-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.overview-heading h2 { margin:0; }
+.overview-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.overview-kpi { padding:15px; border-radius:14px; border:1px solid var(--border); background:var(--item-bg); min-width:0; }
+.overview-kpi .kpi-label { font-size:.78rem; color:var(--muted); font-weight:700; }
+.overview-kpi .kpi-value { font-size:1.55rem; font-weight:850; margin-top:5px; color:var(--primary); }
+.overview-kpi .kpi-note { font-size:.75rem; color:var(--muted); margin-top:3px; }
+.overview-panels { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:14px; }
+.overview-panel { border:1px solid var(--border); border-radius:14px; padding:16px; background:var(--card); min-width:0; }
+.overview-panel h3 { margin:0 0 12px; }
+.analytics-row { display:grid; grid-template-columns:100px minmax(0,1fr) 36px; gap:9px; align-items:center; margin:10px 0; font-size:.83rem; }
+.analytics-track { height:9px; border-radius:999px; background:var(--border); overflow:hidden; }
+.analytics-fill { height:100%; border-radius:999px; background:var(--primary); width:0%; transition:width .25s ease; }
+.upcoming-item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+.upcoming-item:last-child { border-bottom:0; }
+.upcoming-title { font-weight:700; font-size:.88rem; }
+.upcoming-sub { color:var(--muted); font-size:.76rem; margin-top:3px; }
+.upcoming-pill { border-radius:999px; padding:5px 9px; background:rgba(37,99,235,.1); color:var(--primary); font-size:.75rem; font-weight:700; white-space:nowrap; }
+.login-top-button { display:inline-flex!important; align-items:center; gap:6px; }
+#loginCard:not(.hidden) { animation:fadeIn .35s ease-out; }
+@media(max-width:900px){ .overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.overview-panels{grid-template-columns:1fr;} }
+@media(max-width:480px){ .overview-kpi .kpi-value{font-size:1.3rem;} .overview-kpi{padding:12px;} }
+
 </style></head><body><h1>Quiz: ${activeLesson.judul_hari}</h1><p><strong>Nama:</strong> _______________________________ <strong>Kelas:</strong> ___________ <strong>Tanggal:</strong> ___________</p><hr>`;
 
     activeLesson.quiz_json.forEach((q, i) => {
@@ -2942,6 +2969,80 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup); else setup();
   const appObserver=new MutationObserver(setup);
   appObserver.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ function visibleCount(id, selector){
+   const el=$(id); if(!el) return 0;
+   return el.querySelectorAll(selector).length;
+ }
+ function textCount(id){
+   const el=$(id); if(!el) return 0;
+   return Array.from(el.children).filter(x=>!x.classList.contains('empty-state')).length;
+ }
+ function kpi(label,value,note){return '<div class="overview-kpi"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+value+'</div><div class="kpi-note">'+note+'</div></div>';}
+ function bar(label,val,max){
+   const percent=max?Math.max(0,Math.min(100,Math.round(val/max*100))):0;
+   return '<div class="analytics-row"><span>'+label+'</span><div class="analytics-track"><div class="analytics-fill" style="width:'+percent+'%"></div></div><strong>'+val+'</strong></div>';
+ }
+ function makeAdminOverview(){
+   const root=$('adminView'); if(!root || root.classList.contains('hidden')) return;
+   const main=root.querySelector('.dashboard-main'); if(!main || $('adminOverview')) return;
+   const users=visibleCount('usersTableBody','tr');
+   const tasks=textCount('adminAssignmentsList');
+   const offline=textCount('adminAccOfflineList');
+   const modules=$('adminCourseSelect')?Math.max(0,$('adminCourseSelect').options.length-1):0;
+   const box=document.createElement('section'); box.id='adminOverview'; box.className='dashboard-overview card';
+   box.innerHTML='<div class="overview-heading"><h2>📊 Analytics Overview</h2><span class="badge green">Live dashboard</span></div>'+
+    '<div class="overview-kpis">'+kpi('Total Pengguna',users,'Data baris pengguna yang tampil')+kpi('Modul Tersedia',modules,'Pilihan modul di dashboard')+kpi('Daftar Tugas',tasks,'Item tugas yang tampil')+kpi('Menunggu ACC',offline,'Pengumpulan offline')+'</div>'+
+    '<div class="overview-panels"><div class="overview-panel"><h3>📈 Aktivitas Dashboard</h3>'+bar('Pengguna',users,Math.max(users,1))+bar('Modul',modules,Math.max(modules,1))+bar('Tugas',tasks,Math.max(tasks,1))+bar('ACC Offline',offline,Math.max(offline,1))+'</div>'+
+    '<div class="overview-panel"><h3>🗓️ Upcoming Classes</h3><div class="upcoming-item"><div><div class="upcoming-title">Kelas & Mapel</div><div class="upcoming-sub">Kelola jadwal dan mata pelajaran dari menu Kelas & Mapel</div></div><span class="upcoming-pill">Admin</span></div><div class="upcoming-item"><div><div class="upcoming-title">Tugas berikutnya</div><div class="upcoming-sub">Lihat daftar tugas yang sudah dibuat</div></div><span class="upcoming-pill">'+tasks+' item</span></div><div class="upcoming-item"><div><div class="upcoming-title">ACC Offline</div><div class="upcoming-sub">Periksa pengumpulan yang membutuhkan persetujuan</div></div><span class="upcoming-pill">'+offline+' pending</span></div></div></div>';
+   main.insertBefore(box,main.firstChild);
+ }
+ function makeStudentOverview(){
+   const root=$('muridView'); if(!root || root.classList.contains('hidden')) return;
+   const main=root.querySelector('.dashboard-main'); if(!main || $('studentOverview')) return;
+   const courseSelect=$('muridCourseSelect');
+   const course=courseSelect && courseSelect.selectedIndex>=0 ? courseSelect.options[courseSelect.selectedIndex].text : 'Belum memilih modul';
+   const progress=$('muridProgressLabel')?$('muridProgressLabel').textContent.trim():'Progress belum tersedia';
+   const assignmentCount=textCount('muridAssignmentsContainer');
+   const lessonCount=textCount('muridDaysContainer');
+   const deadline=$('studentModuleDeadline')?$('studentModuleDeadline').value:'';
+   const deadlineText=deadline?new Date(deadline+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'Belum diatur';
+   const box=document.createElement('section'); box.id='studentOverview'; box.className='dashboard-overview card';
+   box.innerHTML='<div class="overview-heading"><h2>📊 Learning Analytics</h2><span class="badge green">Ringkasan belajar</span></div>'+
+    '<div class="overview-kpis">'+kpi('Progress',progress,'Kemajuan dari dashboard')+kpi('Tugas Aktif',assignmentCount,'Tugas yang ditampilkan')+kpi('Materi / Hari',lessonCount,'Materi modul yang terlihat')+kpi('Deadline Modul',deadlineText,'Tanggal target pilihanmu')+'</div>'+
+    '<div class="overview-panels"><div class="overview-panel"><h3>📈 Progress Belajar</h3>'+bar('Progress',parseInt((progress.match(/\d+/)||['0'])[0],10)||0,Math.max(parseInt((progress.match(/\/\s*(\d+)/)||[])[1],10)||0,1))+bar('Tugas aktif',assignmentCount,Math.max(assignmentCount,1))+bar('Materi tampil',lessonCount,Math.max(lessonCount,1))+'</div>'+
+    '<div class="overview-panel"><h3>🗓️ Upcoming Classes</h3><div class="upcoming-item"><div><div class="upcoming-title">'+course+'</div><div class="upcoming-sub">Modul yang sedang dipilih</div></div><span class="upcoming-pill">Materi</span></div><div class="upcoming-item"><div><div class="upcoming-title">Target modul</div><div class="upcoming-sub">'+deadlineText+'</div></div><span class="upcoming-pill">Deadline</span></div><div class="upcoming-item"><div><div class="upcoming-title">Tugas belajar</div><div class="upcoming-sub">Buka Daftar Tugas untuk melihat detail dan status</div></div><span class="upcoming-pill">'+assignmentCount+' item</span></div></div></div>';
+   main.insertBefore(box,main.firstChild);
+ }
+ function ensureLoginBar(){
+   const actions=$('topActions'); if(!actions || $('btnLoginTop')) return;
+   const btn=document.createElement('button'); btn.id='btnLoginTop'; btn.className='secondary login-top-button'; btn.type='button'; btn.textContent='🔐 Login';
+   btn.addEventListener('click',()=>{const card=$('loginCard'); if(card){card.classList.remove('hidden');card.scrollIntoView({behavior:'smooth',block:'center'});const input=$('loginUsername');if(input)input.focus();}});
+   actions.insertBefore(btn,actions.firstChild);
+   const update=()=>{const out=$('btnLogout');const logged=out && !out.classList.contains('hidden');btn.classList.toggle('hidden',!!logged);};
+   update();
+   setInterval(update,800);
+ }
+ function revealLoginWhenUnauthed(){
+   const card=$('loginCard'); const out=$('btnLogout'); const logged=out && !out.classList.contains('hidden'); const admin=$('adminView'),student=$('muridView'),parent=$('ortuView'); const dashboardVisible=[admin,student,parent].some(el=>el && !el.classList.contains('hidden')); if(card && !logged && !dashboardVisible) card.classList.remove('hidden');
+ }
+ function run(){
+   ensureLoginBar();
+   makeAdminOverview();
+   makeStudentOverview();
+   revealLoginWhenUnauthed();
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
+ const obs=new MutationObserver(()=>{run();});
+ obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ // Keep overview values refreshed as database-rendered content changes.
+ setInterval(()=>{['adminOverview','studentOverview'].forEach(id=>{const el=$(id);if(el){el.remove();}});makeAdminOverview();makeStudentOverview();},5000);
 })();
 </script>
 
