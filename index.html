@@ -1153,8 +1153,7 @@
       `Total: ${formatRupiah(total)}`,
       `Metode: ${getPaymentMethodLabel(method)}`,
       `Status: Menunggu Pembayaran`
-    ].join('
-');
+    ].join('\\n');
     return `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(msg)}`;
   }
 
@@ -1365,12 +1364,15 @@
     document.getElementById('btnDarkMode').textContent = isDark ? '☀️' : '🌙';
   }
 
-  if (localStorage.getItem('rtt_dark_mode') === 'true') {
-    document.body.classList.add('dark-mode');
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('btnDarkMode').textContent = '☀️';
-    });
+  function applySavedDarkMode() {
+    const isDark = localStorage.getItem('rtt_dark_mode') === 'true';
+    document.body.classList.toggle('dark-mode', isDark);
+    const btn = document.getElementById('btnDarkMode');
+    if (btn) btn.textContent = isDark ? '☀️' : '🌙';
   }
+
+  applySavedDarkMode();
+  document.addEventListener('DOMContentLoaded', applySavedDarkMode);
 
   function showToast(msg, duration = 3500) {
     const box = document.getElementById('toastBox');
@@ -1510,8 +1512,7 @@
       });
 
       const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}
-${lines.length ? lines.join('
-') : 'Belum ada data murid.'}`;
+${lines.length ? lines.join('\\n') : 'Belum ada data murid.'}`;
 
       if (appSettings.laporan_admin_aktif !== false && appSettings.admin_chat_id) {
         await sendTelegramMessage(appSettings.admin_chat_id, summaryText);
@@ -1522,8 +1523,7 @@ ${lines.length ? lines.join('
           if (s.ortu_chat_id) {
             const doneCount = (progress || []).filter(p => p.user_id === s.id && p.lulus).length;
             await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})
-Streak: ${s.streak || 0} hari
-Total materi lulus: ${doneCount}`);
+Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
           }
         }
       }
@@ -1595,10 +1595,13 @@ Total materi lulus: ${doneCount}`);
     }
 
     try {
-      const { data, error } = await sb.from('users').select('*').eq('username', username).eq('login_key', loginKey).maybeSingle();
+      let data = null;
+      const { data: rows, error } = await sb.from('users').select('*').eq('username', username).eq('login_key', loginKey).limit(1);
 
-      if (error) {
-        errEl.innerHTML = `<div class="badge red" style="display:block; padding:10px;">Error: ${error.message}</div>`;
+      if (!error && Array.isArray(rows) && rows.length > 0) {
+        data = rows[0];
+      } else if (error) {
+        errEl.innerHTML = `<div class="badge red" style="display:block; padding:10px;">Error: ${escapeHtml(error.message)}</div>`;
         errEl.classList.remove('hidden');
         return;
       }
@@ -2732,8 +2735,7 @@ Total materi lulus: ${doneCount}`);
 
 RINGKASAN:
 ${activeLesson.ringkasan_materi || ''}`.trim();
-    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/
-/g, '<br>');
+    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\\n/g, '<br>');
 
     if (activeLesson.pdf_url) {
       html = `<div style="margin-bottom:15px; text-align:center;"><a href="${activeLesson.pdf_url}" target="_blank" class="btn success">Buka PDF</a></div>` + html;
@@ -3226,6 +3228,8 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
   function setup() {
     setupNav('adminView', navDefs.adminView, 'admin');
     setupNav('muridView', navDefs.muridView, 'murid');
+    const staleLoginBtn = document.getElementById('btnLoginTop');
+    if (staleLoginBtn) staleLoginBtn.remove();
     setupEmptyStates();
   }
 
@@ -3346,31 +3350,7 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
       '</div>';
   }
 
-  function ensureLoginBar() {
-    const actions = $('topActions');
-    if (!actions) return;
-    let btn = $('btnLoginTop');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'btnLoginTop';
-      btn.className = 'secondary login-top-button';
-      btn.type = 'button';
-      btn.textContent = '🔐 Login';
-      btn.addEventListener('click', () => {
-        const card = $('loginCard');
-        if (card) {
-          card.classList.remove('hidden');
-          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          const input = $('loginUsername');
-          if (input) input.focus();
-        }
-      });
-      actions.insertBefore(btn, actions.firstChild);
-    }
-    const out = $('btnLogout');
-    const logged = out && !out.classList.contains('hidden');
-    btn.classList.toggle('hidden', !!logged);
-  }
+
 
   function revealLoginWhenUnauthed() {
     const card = $('loginCard');
@@ -3385,7 +3365,6 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
     if (isRendering) return;
     isRendering = true;
     try {
-      ensureLoginBar();
       renderAdminOverview();
       renderStudentOverview();
       revealLoginWhenUnauthed();
