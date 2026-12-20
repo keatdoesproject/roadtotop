@@ -338,6 +338,46 @@
 
     .text-muted { color: var(--muted); }
 
+    /* KARTU PERPANJANGAN AKUN OFF */
+    .payment-method-card {
+      display: block;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: var(--item-bg);
+      cursor: pointer;
+    }
+
+    .payment-method-card.active {
+      border-color: var(--primary);
+      background: rgba(37,99,235,0.06);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+
+    .payment-detail-box {
+      margin-top: 8px;
+      padding-left: 28px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .renewal-summary-box {
+      background: var(--item-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .waiting-banner {
+      background: rgba(217, 119, 6, 0.12);
+      border: 2px solid var(--warning);
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+
     /* DARK MODE TOGGLE */
     #btnDarkMode {
       background: transparent;
@@ -540,6 +580,97 @@
     <div id="loginError" class="hidden" style="margin-top:12px;"></div>
     <div style="margin-top:20px;">
       <button style="width:100%;" onclick="handleLogin()">Masuk</button>
+    </div>
+  </div>
+
+  <!-- TAMPILAN AKUN OFF & PERPANJANGAN PAKET -->
+  <div class="card hidden" id="inactiveAccountView" style="max-width:680px; margin:24px auto;">
+    <div class="flex" style="justify-content:space-between; align-items:flex-start;">
+      <div>
+        <span class="badge red">Akun Sedang OFF</span>
+        <h2 style="margin-top:8px; margin-bottom:4px;">Perpanjangan Paket Belajar</h2>
+        <p class="text-muted" id="inactiveAccountSubtitle" style="margin:0; font-size:0.92rem;">Akun kamu sedang dinonaktifkan. Silakan atur perpanjangan paket belajar.</p>
+      </div>
+    </div>
+
+    <!-- STATUS MENUNGGU PEMBAYARAN -->
+    <div id="waitingPaymentBox" class="waiting-banner hidden">
+      <div class="flex" style="justify-content:space-between; margin-bottom:8px;">
+        <strong style="color:var(--warning); font-size:1.05rem;">⏳ Menunggu Pembayaran</strong>
+        <span class="badge amber">Menunggu Pembayaran</span>
+      </div>
+      <div id="waitingPaymentSummary" style="font-size:0.92rem; line-height:1.6;"></div>
+      <div class="flex" style="margin-top:14px;">
+        <a id="btnWaProofWaiting" href="https://wa.me/6281513686008" target="_blank" rel="noopener noreferrer" class="btn success">📲 Kirim Bukti Pembayaran ke WA Admin (081513686008)</a>
+        <button type="button" class="secondary" onclick="ubahRencanaPerpanjangan()">Ubah Durasi / Metode</button>
+      </div>
+    </div>
+
+    <!-- FORM ATUR BULAN & METODE PEMBAYARAN -->
+    <div id="renewalFormBox" style="margin-top:16px;">
+      <div class="bg-item">
+        <label style="margin-top:0;">Tarif Paket Belajar</label>
+        <div style="font-size:1.1rem; font-weight:800; color:var(--primary);">Rp50.000 / bulan</div>
+
+        <label for="renewalMonthsInput" style="margin-top:14px;">Mau Perpanjang Berapa Bulan?</label>
+        <div class="flex" style="gap:10px;">
+          <input id="renewalMonthsInput" type="number" min="1" max="36" value="1" oninput="updateRenewalCalculation()" onchange="updateRenewalCalculation()" style="max-width:160px;" />
+          <button type="button" class="secondary" onclick="setRenewalMonths(1)">1 Bulan</button>
+          <button type="button" class="secondary" onclick="setRenewalMonths(3)">3 Bulan</button>
+          <button type="button" class="secondary" onclick="setRenewalMonths(6)">6 Bulan</button>
+        </div>
+
+        <div class="renewal-summary-box">
+          <div class="flex" style="justify-content:space-between;">
+            <span>Durasi Perpanjangan:</span>
+            <strong id="renewalMonthsText">1 Bulan</strong>
+          </div>
+          <div class="flex" style="justify-content:space-between; margin-top:6px;">
+            <span>Total Tagihan:</span>
+            <strong id="renewalTotalText" style="color:var(--primary); font-size:1.1rem;">Rp50.000</strong>
+          </div>
+        </div>
+      </div>
+
+      <label style="margin-top:16px; font-size:0.95rem;">Pilih Metode Pembayaran</label>
+
+      <label class="payment-method-card active" id="payCard_transfer" onclick="selectPaymentMethod('transfer')">
+        <div class="flex" style="gap:10px;">
+          <input type="radio" name="renewalPaymentMethod" value="transfer" checked onchange="selectPaymentMethod('transfer')" />
+          <strong>Transfer Bank</strong>
+        </div>
+        <div class="payment-detail-box">
+          <div>No. Rekening: <strong>5931164199</strong></div>
+          <div>Atas Nama: <strong>Keaton GA QQ FEBRIAN AW</strong></div>
+        </div>
+      </label>
+
+      <label class="payment-method-card" id="payCard_qris" onclick="selectPaymentMethod('qris')">
+        <div class="flex" style="gap:10px;">
+          <input type="radio" name="renewalPaymentMethod" value="qris" onchange="selectPaymentMethod('qris')" />
+          <strong>QRIS</strong>
+        </div>
+        <div class="payment-detail-box">
+          <div>Minta kode QRIS dengan chat Admin ke nomor <strong>081513686008</strong>.</div>
+          <div style="margin-top:8px;">
+            <a href="https://wa.me/6281513686008?text=Halo%20Admin,%20saya%20ingin%20minta%20QRIS%20untuk%20perpanjangan%20paket%20belajar%20Road%20to%20Top." target="_blank" rel="noopener noreferrer" class="btn secondary" style="padding:8px 14px; font-size:0.85rem;">💬 Chat Admin QRIS (081513686008)</a>
+          </div>
+        </div>
+      </label>
+
+      <label class="payment-method-card" id="payCard_cash" onclick="selectPaymentMethod('cash')">
+        <div class="flex" style="gap:10px;">
+          <input type="radio" name="renewalPaymentMethod" value="cash" onchange="selectPaymentMethod('cash')" />
+          <strong>Cash <span class="badge amber">Khusus Anak Notre Dame</span></strong>
+        </div>
+        <div class="payment-detail-box">
+          <div>Pembayaran tunai (cash) khusus untuk siswa/siswi <strong>Notre Dame</strong>.</div>
+        </div>
+      </label>
+
+      <div style="margin-top:18px;">
+        <button type="button" class="success" style="width:100%;" onclick="lanjutkanPembayaran()">Lanjutkan Pembayaran</button>
+      </div>
     </div>
   </div>
 
@@ -940,6 +1071,11 @@
   let swRegistration = null;
   let onboardMode = null;
 
+  const MONTHLY_RENEWAL_PRICE = 50000;
+  const ADMIN_WA_NUMBER = '6281513686008';
+  const TRANSFER_ACCOUNT_NUMBER = '5931164199';
+  const TRANSFER_ACCOUNT_NAME = 'Keaton GA QQ FEBRIAN AW';
+
   const HARI_LIST = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
   const HARI_INDO = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const MAX_REMEDIAL_PACKAGES = 10;
@@ -969,6 +1105,172 @@
   function getLocalDateString() {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function formatRupiah(amount) {
+    return 'Rp' + Number(amount || 0).toLocaleString('id-ID');
+  }
+
+  function getPendingRenewalKey(user) {
+    return `rtt_pending_renewal_${user?.id || user?.username || 'unknown'}`;
+  }
+
+  function loadPendingRenewal(user) {
+    try {
+      const raw = localStorage.getItem(getPendingRenewalKey(user));
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function savePendingRenewal(user, data) {
+    try {
+      localStorage.setItem(getPendingRenewalKey(user), JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  function clearPendingRenewal(user) {
+    try {
+      localStorage.removeItem(getPendingRenewalKey(user));
+    } catch (_) {}
+  }
+
+  function getPaymentMethodLabel(method) {
+    if (method === 'transfer') return `Transfer (${TRANSFER_ACCOUNT_NUMBER} a.n. ${TRANSFER_ACCOUNT_NAME})`;
+    if (method === 'qris') return 'QRIS (Chat Admin 081513686008)';
+    if (method === 'cash') return 'Cash (Khusus Anak Notre Dame)';
+    return method;
+  }
+
+  function buildWaProofUrl(user, months, total, method) {
+    const msg = [
+      `Halo Admin ${appSettings.nama_app || 'Road to Top'}, saya ingin mengirim bukti pembayaran perpanjangan paket belajar.`,
+      `Nama: ${user?.nama || '-'}`,
+      `Username: ${user?.username || '-'}`,
+      `Kelas: ${user?.kelas || '-'}`,
+      `Durasi: ${months} Bulan`,
+      `Total: ${formatRupiah(total)}`,
+      `Metode: ${getPaymentMethodLabel(method)}`,
+      `Status: Menunggu Pembayaran`
+    ].join('
+');
+    return `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function setRenewalMonths(months) {
+    const inp = document.getElementById('renewalMonthsInput');
+    if (inp) {
+      inp.value = Math.max(1, parseInt(months, 10) || 1);
+      updateRenewalCalculation();
+    }
+  }
+
+  function getSelectedPaymentMethod() {
+    const checked = document.querySelector('input[name="renewalPaymentMethod"]:checked');
+    return checked ? checked.value : 'transfer';
+  }
+
+  function selectPaymentMethod(method) {
+    const radio = document.querySelector(`input[name="renewalPaymentMethod"][value="${method}"]`);
+    if (radio) radio.checked = true;
+    ['transfer', 'qris', 'cash'].forEach(m => {
+      const card = document.getElementById(`payCard_${m}`);
+      if (card) card.classList.toggle('active', m === method);
+    });
+  }
+
+  function updateRenewalCalculation() {
+    const inp = document.getElementById('renewalMonthsInput');
+    const rawVal = parseInt(inp ? inp.value : '1', 10);
+    const months = (!Number.isFinite(rawVal) || rawVal < 1) ? 1 : rawVal;
+    const total = months * MONTHLY_RENEWAL_PRICE;
+
+    const monthsText = document.getElementById('renewalMonthsText');
+    const totalText = document.getElementById('renewalTotalText');
+    if (monthsText) monthsText.textContent = `${months} Bulan`;
+    if (totalText) totalText.textContent = formatRupiah(total);
+  }
+
+  function lanjutkanPembayaran() {
+    if (!currentUser) return;
+    const inp = document.getElementById('renewalMonthsInput');
+    const rawVal = parseInt(inp ? inp.value : '1', 10);
+    const months = (!Number.isFinite(rawVal) || rawVal < 1) ? 1 : rawVal;
+    if (inp) inp.value = months;
+
+    const total = months * MONTHLY_RENEWAL_PRICE;
+    const method = getSelectedPaymentMethod();
+    const record = {
+      months,
+      total,
+      method,
+      status: 'menunggu_pembayaran',
+      updated_at: new Date().toISOString()
+    };
+
+    savePendingRenewal(currentUser, record);
+    renderInactiveAccountView();
+    showToast('Status diubah menjadi Menunggu Pembayaran.');
+  }
+
+  function ubahRencanaPerpanjangan() {
+    const waitingBox = document.getElementById('waitingPaymentBox');
+    const formBox = document.getElementById('renewalFormBox');
+    if (waitingBox) waitingBox.classList.add('hidden');
+    if (formBox) formBox.classList.remove('hidden');
+    updateRenewalCalculation();
+  }
+
+  function renderInactiveAccountView() {
+    if (!currentUser) return;
+    document.getElementById('loginCard').classList.add('hidden');
+    document.getElementById('adminView').classList.add('hidden');
+    document.getElementById('muridView').classList.add('hidden');
+    document.getElementById('ortuView').classList.add('hidden');
+    document.getElementById('wizardOnboarding').classList.add('hidden');
+    document.getElementById('btnLogout').classList.remove('hidden');
+    syncInstallButtons();
+
+    const view = document.getElementById('inactiveAccountView');
+    view.classList.remove('hidden');
+
+    const subtitle = document.getElementById('inactiveAccountSubtitle');
+    if (subtitle) {
+      subtitle.textContent = `Akun ${currentUser.nama} (${currentUser.username} • ${currentUser.kelas || '-'}) sedang OFF. Perpanjang paket belajar Rp50.000/bulan untuk mengaktifkan kembali.`;
+    }
+
+    const pending = loadPendingRenewal(currentUser);
+    const waitingBox = document.getElementById('waitingPaymentBox');
+    const formBox = document.getElementById('renewalFormBox');
+
+    if (pending && pending.status === 'menunggu_pembayaran') {
+      const months = pending.months || 1;
+      const total = pending.total || (months * MONTHLY_RENEWAL_PRICE);
+      const method = pending.method || 'transfer';
+
+      if (waitingBox) waitingBox.classList.remove('hidden');
+      if (formBox) formBox.classList.add('hidden');
+
+      const summaryEl = document.getElementById('waitingPaymentSummary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div>Durasi: <strong>${months} Bulan</strong> • Total: <strong>${formatRupiah(total)}</strong></div>
+          <div>Metode Pembayaran: <strong>${escapeHtml(getPaymentMethodLabel(method))}</strong></div>
+          <div style="margin-top:6px;">Silakan kirim bukti pembayaran ke WhatsApp Admin (<strong>081513686008</strong>) dan tunggu hingga Admin mengaktifkan kembali akunmu.</div>
+        `;
+      }
+
+      const waLink = document.getElementById('btnWaProofWaiting');
+      if (waLink) {
+        waLink.href = buildWaProofUrl(currentUser, months, total, method);
+      }
+    } else {
+      if (waitingBox) waitingBox.classList.add('hidden');
+      if (formBox) formBox.classList.remove('hidden');
+      setRenewalMonths(pending?.months || 1);
+      selectPaymentMethod(pending?.method || 'transfer');
+    }
   }
 
   function getRemedialStorageKey(courseId) {
@@ -1207,7 +1509,9 @@
         return `- ${s.nama} (${s.kelas || '-'}) | Streak: ${s.streak || 0} | Materi lulus: ${doneCount}`;
       });
 
-      const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}\n${lines.length ? lines.join('\n') : 'Belum ada data murid.'}`;
+      const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}
+${lines.length ? lines.join('
+') : 'Belum ada data murid.'}`;
 
       if (appSettings.laporan_admin_aktif !== false && appSettings.admin_chat_id) {
         await sendTelegramMessage(appSettings.admin_chat_id, summaryText);
@@ -1217,7 +1521,9 @@
         for (const s of students) {
           if (s.ortu_chat_id) {
             const doneCount = (progress || []).filter(p => p.user_id === s.id && p.lulus).length;
-            await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})\nStreak: ${s.streak || 0} hari\nTotal materi lulus: ${doneCount}`);
+            await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})
+Streak: ${s.streak || 0} hari
+Total materi lulus: ${doneCount}`);
           }
         }
       }
@@ -1250,11 +1556,19 @@
     try {
       const { username, key } = JSON.parse(saved);
       const { data, error } = await sb.from('users').select('*').eq('username', username).eq('login_key', key).maybeSingle();
-      if (!error && data && data.is_active !== false) {
+      if (!error && data) {
         currentUser = data;
         document.getElementById('loginCard').classList.add('hidden');
         document.getElementById('btnLogout').classList.remove('hidden');
         syncInstallButtons();
+
+        if (currentUser.is_active === false) {
+          renderInactiveAccountView();
+          return;
+        }
+
+        clearPendingRenewal(currentUser);
+        document.getElementById('inactiveAccountView').classList.add('hidden');
 
         if (currentUser.role === 'admin') await openAdminDashboard();
         else if (currentUser.role === 'murid') await openMuridDashboard();
@@ -1295,16 +1609,16 @@
         return;
       }
 
-      if (data.is_active === false) {
-        const waLink = `https://wa.me/6281513686008?text=Halo%20Admin,%20saya%20ingin%20memperpanjang%20paket%20Road%20to%20Top%20untuk%20akun%20${encodeURIComponent(username)}`;
-        errEl.innerHTML = `<div style="background:#fee2e2; color:#991b1b; padding:15px; border-radius:8px; text-align:center; border: 1px solid #f87171;"><strong style="display:block; margin-bottom:5px; font-size:1rem;">Paket Belajar Habis!</strong><p style="font-size:0.85rem; margin-bottom:12px;">Masa aktif akun kamu telah berakhir.</p><a href="${waLink}" target="_blank" style="display:inline-block; background:#16a34a; color:white; text-decoration:none; padding:10px 16px; border-radius:6px; font-weight:bold; font-size:0.9rem;">💬 Perpanjang via WhatsApp</a></div>`;
-        errEl.classList.remove('hidden');
-        return;
-      }
-
       currentUser = data;
       localStorage.setItem('rtt_saved_user', JSON.stringify({ username: data.username, key: data.login_key }));
 
+      if (data.is_active === false) {
+        renderInactiveAccountView();
+        return;
+      }
+
+      clearPendingRenewal(data);
+      document.getElementById('inactiveAccountView').classList.add('hidden');
       document.getElementById('loginCard').classList.add('hidden');
       document.getElementById('btnLogout').classList.remove('hidden');
       syncInstallButtons();
@@ -1329,6 +1643,7 @@
     document.getElementById('adminView').classList.add('hidden');
     document.getElementById('muridView').classList.add('hidden');
     document.getElementById('ortuView').classList.add('hidden');
+    document.getElementById('inactiveAccountView').classList.add('hidden');
     document.getElementById('wizardOnboarding').classList.add('hidden');
     document.getElementById('btnLogout').classList.add('hidden');
     document.getElementById('btnInstallPwa').classList.add('hidden');
@@ -2417,7 +2732,8 @@
 
 RINGKASAN:
 ${activeLesson.ringkasan_materi || ''}`.trim();
-    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\n/g, '<br>');
+    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/
+/g, '<br>');
 
     if (activeLesson.pdf_url) {
       html = `<div style="margin-bottom:15px; text-align:center;"><a href="${activeLesson.pdf_url}" target="_blank" class="btn success">Buka PDF</a></div>` + html;
@@ -3060,8 +3376,8 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
     const card = $('loginCard');
     const out = $('btnLogout');
     const logged = out && !out.classList.contains('hidden');
-    const admin = $('adminView'), student = $('muridView'), parent = $('ortuView');
-    const dashboardVisible = [admin, student, parent].some(el => el && !el.classList.contains('hidden'));
+    const admin = $('adminView'), student = $('muridView'), parent = $('ortuView'), inactive = $('inactiveAccountView');
+    const dashboardVisible = [admin, student, parent, inactive].some(el => el && !el.classList.contains('hidden'));
     if (card && !logged && !dashboardVisible) card.classList.remove('hidden');
   }
 
@@ -3081,7 +3397,7 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
 
-  ['adminView', 'muridView', 'ortuView', 'btnLogout'].forEach(id => {
+  ['adminView', 'muridView', 'ortuView', 'inactiveAccountView', 'btnLogout'].forEach(id => {
     const target = $(id);
     if (target) new MutationObserver(run).observe(target, { attributes: true, attributeFilter: ['class'] });
   });
