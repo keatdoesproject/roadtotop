@@ -6,7 +6,7 @@
   <title>Road to Top</title>
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#c1121f" />
 
   <!-- LIBRARIES -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
@@ -18,32 +18,32 @@
   <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js"></script>
 
   <style>
-    /* VARIABEL TEMA */
+    /* 🎄 VARIABEL TEMA NATAL */
     :root {
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --bg: #f1f5f9;
+      --primary: #c1121f;
+      --primary-dark: #8f0d17;
+      --bg: #f7f1e3;
       --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --success: #16a34a;
-      --danger: #dc2626;
-      --warning: #d97706;
-      --border: #e2e8f0;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --success: #15803d;
+      --danger: #b91c1c;
+      --warning: #d4a017;
+      --border: #e8dcc8;
       --input-bg: #ffffff;
-      --item-bg: #f8fafc;
+      --item-bg: #fdf8ee;
       --text-on-primary: #ffffff;
     }
 
-    /* TEMA GELAP */
+    /* 🎄 TEMA GELAP — hijau pinus */
     body.dark-mode {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --input-bg: #0f172a;
-      --item-bg: #0f172a;
+      --bg: #0a1a10;
+      --card: #142a1c;
+      --text: #f5f5f5;
+      --muted: #9cb0a5;
+      --border: #2a4030;
+      --input-bg: #0a1a10;
+      --item-bg: #0f2216;
     }
 
     /* RESET & DASAR */
@@ -68,7 +68,6 @@
       animation: fadeIn 0.4s ease-out;
     }
 
-    /* ANIMASI */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -82,7 +81,7 @@
     /* TOPBAR */
     .topbar {
       background: var(--card);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 3px solid var(--warning);
       padding: 12px 16px;
       position: sticky;
       top: 0;
@@ -91,7 +90,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      box-shadow: 0 2px 12px rgba(212,160,23,0.15);
     }
 
     .brand {
@@ -99,6 +98,8 @@
       font-size: 1.2rem;
       color: var(--primary);
     }
+
+    .brand::before { content: '🎄 '; }
 
     /* KARTU */
     .card {
@@ -111,7 +112,7 @@
     }
 
     .card:hover {
-      box-shadow: 0 10px 15px rgba(0,0,0,0.05);
+      box-shadow: 0 10px 25px rgba(212,160,23,0.16), 0 0 0 1px rgba(212,160,23,0.35);
       transform: translateY(-2px);
     }
 
@@ -136,7 +137,6 @@
       outline: none;
     }
 
-    /* FIX CSS RADIO & CHECKBOX */
     input[type="radio"], input[type="checkbox"] {
       width: auto !important;
       padding: 0;
@@ -148,7 +148,7 @@
 
     input:focus, select:focus, textarea:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+      box-shadow: 0 0 0 3px rgba(193,18,31,0.15);
     }
 
     /* TOMBOL */
@@ -171,7 +171,7 @@
     button:hover, .btn:hover {
       background: var(--primary-dark);
       transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+      box-shadow: 0 4px 12px rgba(193,18,31,0.35);
     }
 
     button:active, .btn:active {
@@ -184,7 +184,7 @@
     }
 
     button.secondary:hover, .btn.secondary:hover {
-      background: #cbd5e1;
+      background: #d4c9b0;
       box-shadow: none;
     }
 
@@ -193,11 +193,15 @@
     }
 
     button.success:hover, .btn.success:hover {
-      box-shadow: 0 4px 12px rgba(22,163,74,0.3);
+      box-shadow: 0 4px 14px rgba(21,128,61,0.4);
     }
 
     button.danger, .btn.danger { background: var(--danger); }
     button.warning, .btn.warning { background: var(--warning); }
+
+    button.warning:hover, .btn.warning:hover {
+      box-shadow: 0 4px 14px rgba(212,160,23,0.45);
+    }
 
     button:disabled {
       opacity: 0.5;
@@ -227,16 +231,16 @@
       border-radius: 999px;
       font-size: 0.8rem;
       font-weight: 700;
-      background: #dbeafe;
+      background: #fde8e8;
       color: var(--primary-dark);
     }
 
-    .badge.green { background: #dcfce7; color: #166534; }
-    .badge.red { background: #fee2e2; color: #991b1b; }
-    .badge.amber { background: #fef3c7; color: #92400e; }
-    .badge.blue { background: #dbeafe; color: #1e40af; }
+    .badge.green { background: #dcfce7; color: #166534; border: 1px solid #16a34a; }
+    .badge.red { background: #fee2e2; color: #991b1b; border: 1px solid #dc2626; }
+    .badge.amber { background: #fef3c7; color: #92400e; border: 1px solid #d4a017; }
+    .badge.blue { background: #fde8e8; color: #8f0d17; border: 1px solid #c1121f; }
 
-    /* PROGRESS BAR */
+    /* PROGRESS BAR — lampu natal */
     .progress-wrap {
       background: var(--border);
       border-radius: 999px;
@@ -246,7 +250,7 @@
     }
 
     .progress-bar {
-      background: linear-gradient(90deg, #3b82f6, #2563eb);
+      background: linear-gradient(90deg, #c1121f 0%, #d4a017 50%, #15803d 100%);
       height: 100%;
       width: 0%;
       border-radius: 999px;
@@ -273,7 +277,8 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: #0f172a;
+      background: linear-gradient(135deg, #c1121f, #8f0d17);
+      border: 2px solid #d4a017;
       color: #fff;
       padding: 14px 20px;
       border-radius: 12px;
@@ -300,8 +305,8 @@
     }
 
     .quiz-option:hover {
-      border-color: var(--primary);
-      background: rgba(37,99,235,0.05);
+      border-color: var(--warning);
+      background: rgba(212,160,23,0.06);
     }
 
     .quiz-option span {
@@ -325,8 +330,8 @@
     }
 
     .day-item:hover {
-      border-color: var(--primary);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border-color: var(--warning);
+      box-shadow: 0 4px 12px rgba(212,160,23,0.16);
     }
 
     .bg-item {
@@ -338,7 +343,7 @@
 
     .text-muted { color: var(--muted); }
 
-    /* KARTU PERPANJANGAN AKUN OFF */
+    /* KARTU PERPANJANGAN */
     .payment-method-card {
       display: block;
       border: 2px solid var(--border);
@@ -351,8 +356,8 @@
 
     .payment-method-card.active {
       border-color: var(--primary);
-      background: rgba(37,99,235,0.06);
-      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+      background: rgba(193,18,31,0.06);
+      box-shadow: 0 0 0 3px rgba(193,18,31,0.12);
     }
 
     .payment-detail-box {
@@ -371,7 +376,7 @@
     }
 
     .waiting-banner {
-      background: rgba(217, 119, 6, 0.12);
+      background: rgba(212,160,23,0.12);
       border: 2px solid var(--warning);
       border-radius: 14px;
       padding: 18px;
@@ -390,16 +395,14 @@
 
     #btnDarkMode:hover {
       background: var(--bg);
-      border-color: var(--primary);
+      border-color: var(--warning);
     }
 
     /* WIZARD ONBOARDING */
     #wizardOnboarding {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
       background: var(--bg);
       z-index: 1000;
       display: flex;
@@ -415,8 +418,8 @@
       width: 100%;
       border-radius: 20px;
       padding: 30px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(212,160,23,0.18), 0 0 0 1px rgba(212,160,23,0.25);
+      border: 2px solid var(--warning);
       position: relative;
     }
 
@@ -433,18 +436,15 @@
     .wizard-progress::before {
       content: '';
       position: absolute;
-      top: 50%;
-      left: 0;
-      width: 100%;
-      height: 4px;
+      top: 50%; left: 0;
+      width: 100%; height: 4px;
       background: var(--border);
       z-index: 1;
       transform: translateY(-50%);
     }
 
     .wizard-dot {
-      width: 30px;
-      height: 30px;
+      width: 30px; height: 30px;
       border-radius: 50%;
       background: var(--border);
       display: flex;
@@ -473,13 +473,13 @@
 
     .card-choice:hover {
       border-color: var(--primary);
-      background: rgba(37,99,235,0.05);
+      background: rgba(193,18,31,0.05);
     }
 
     .card-choice.selected {
-      border-color: var(--primary);
-      background: rgba(37,99,235,0.1);
-      box-shadow: 0 0 0 3px rgba(37,99,235,0.2);
+      border-color: var(--warning);
+      background: rgba(212,160,23,0.08);
+      box-shadow: 0 0 0 3px rgba(212,160,23,0.22);
     }
 
     /* Dashboard navigation layout & toggleable sidebar */
@@ -489,7 +489,7 @@
     .dashboard-sidebar .nav-toggle { width:100%; display:flex; align-items:center; justify-content:space-between; padding:10px 12px; margin:0 0 12px; border:1px solid var(--border); border-radius:12px; font-size:1rem; background:var(--item-bg); color:var(--text); box-shadow:none; }
     .dashboard-sidebar .nav-toggle .toggle-label { font-size:.86rem; font-weight:700; }
     .dashboard-sidebar .nav-link { width:100%; justify-content:flex-start; margin:3px 0; background:transparent; color:var(--text); box-shadow:none; display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 12px; border-radius:12px; white-space:nowrap; text-align:left; }
-    .dashboard-sidebar .nav-link:hover, .dashboard-sidebar .nav-link.active { background:rgba(37,99,235,.10); color:var(--primary); transform:none; box-shadow:none; }
+    .dashboard-sidebar .nav-link:hover, .dashboard-sidebar .nav-link.active { background:rgba(193,18,31,.10); color:var(--primary); transform:none; box-shadow:none; }
     .dashboard-sidebar .nav-link .nav-icon { min-width:24px; text-align:center; font-size:1.08rem; }
     .dashboard-sidebar .nav-link .nav-label { overflow:hidden; text-overflow:ellipsis; }
     .dashboard-shell.sidebar-collapsed { grid-template-columns:72px minmax(0,1fr); }
@@ -520,7 +520,7 @@
       .dashboard-shell.sidebar-open ~ .dashboard-nav-backdrop { display:block; }
     }
 
-    /* Road to Top dashboard overview widgets */
+    /* Overview widgets */
     .dashboard-overview { display:grid; gap:16px; margin-bottom:18px; }
     .overview-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
     .overview-heading h2 { margin:0; }
@@ -539,15 +539,43 @@
     .upcoming-item:last-child { border-bottom:0; }
     .upcoming-title { font-weight:700; font-size:.88rem; }
     .upcoming-sub { color:var(--muted); font-size:.76rem; margin-top:3px; }
-    .upcoming-pill { border-radius:999px; padding:5px 9px; background:rgba(37,99,235,.1); color:var(--primary); font-size:.75rem; font-weight:700; white-space:nowrap; }
+    .upcoming-pill { border-radius:999px; padding:5px 9px; background:rgba(193,18,31,.1); color:var(--primary); font-size:.75rem; font-weight:700; white-space:nowrap; }
     .login-top-button { display:inline-flex!important; align-items:center; gap:6px; }
     #loginCard:not(.hidden) { animation:fadeIn .35s ease-out; }
     @media(max-width:900px){ .overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.overview-panels{grid-template-columns:1fr;} }
     @media(max-width:480px){ .overview-kpi .kpi-value{font-size:1.3rem;} .overview-kpi{padding:12px;} }
     @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+
+    /* ============================================
+       🎄 CHRISTMAS SNOWFALL 🎄
+       ============================================ */
+    .snow-container {
+      position: fixed; inset: 0; pointer-events: none;
+      z-index: 9997; overflow: hidden;
+    }
+    .snowflake {
+      position: absolute; top: -20px;
+      color: #a8c5d6;
+      text-shadow: 0 0 4px rgba(255,255,255,0.9);
+      animation: snowfall linear infinite;
+      user-select: none;
+      will-change: transform;
+    }
+    body.dark-mode .snowflake {
+      color: #ffffff;
+      text-shadow: 0 0 6px rgba(180,220,255,0.95);
+    }
+    @keyframes snowfall {
+      0%   { transform: translateY(-20px) translateX(0) rotate(0deg); }
+      100% { transform: translateY(105vh) translateX(40px) rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) { .snowflake { display: none; } }
   </style>
 </head>
 <body>
+
+<!-- 🎄 Efek Salju Natal -->
+<div class="snow-container" id="snowContainer" aria-hidden="true"></div>
 
 <!-- TOPBAR -->
 <div class="topbar">
@@ -735,7 +763,7 @@
         <h2 style="text-align:center;">Persiapan Terakhir</h2>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">🔔 Notifikasi Belajar</h3>
-          <button class="success" id="btnOnboardNotif" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">Aktifkan Notifikasi</button>
+          <button class="success" id="btnOnboardNotif" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()">Aktifkan Notifikasi</button>
         </div>
         <div class="bg-item" style="text-align:center; margin-bottom:15px;">
           <h3 style="margin-bottom:10px;">📱 Install Aplikasi</h3>
@@ -882,7 +910,7 @@
           <span class="badge amber" id="muridLastScoreBadge">Nilai: -</span>
           <div style="margin-top:10px;" class="flex">
             <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="bukaModalJadwal()">⚙️ Atur Jadwal</button>
-            <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">🔔 Notif HP</button>
+            <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()">🔔 Notif HP</button>
           </div>
         </div>
       </div>
@@ -2981,7 +3009,7 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
     await openMuridDashboard();
   }
 
-  async function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8() {
+  async function rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8() {
     if (!('Notification' in window)) return showToast('Browser tidak mendukung.');
     if (!messaging) return showToast('Firebase Messaging tidak tersedia di browser ini.');
 
