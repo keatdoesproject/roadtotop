@@ -6,7 +6,8 @@
   <title>Road to Top</title>
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#c1121f" />
+  <meta name="theme-color" content="#2563eb" />
+
   <!-- LIBRARIES -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -19,31 +20,31 @@
   <style>
     /* VARIABEL TEMA */
     :root {
-  --primary: #c1121f;         /* Merah Natal */
-  --primary-dark: #8f0d17;    /* Merah tua */
-  --bg: #f7f1e3;              /* Krem salju hangat */
-  --card: #ffffff;
-  --text: #1a1a1a;
-  --muted: #6b7280;
-  --success: #15803d;         /* Hijau pinus */
-  --danger: #b91c1c;
-  --warning: #d4a017;         /* Emas */
-  --border: #e8dcc8;
-  --input-bg: #ffffff;
-  --item-bg: #fdf8ee;
-  --text-on-primary: #ffffff;
-}
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --border: #e2e8f0;
+      --input-bg: #ffffff;
+      --item-bg: #f8fafc;
+      --text-on-primary: #ffffff;
+    }
 
     /* TEMA GELAP */
     body.dark-mode {
-  --bg: #0a1a10;              /* Hijau pinus gelap */
-  --card: #142a1c;
-  --text: #f5f5f5;
-  --muted: #9cb0a5;
-  --border: #2a4030;
-  --input-bg: #0a1a10;
-  --item-bg: #0f2216;
-}
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --input-bg: #0f172a;
+      --item-bg: #0f172a;
+    }
 
     /* RESET & DASAR */
     * {
@@ -544,138 +545,10 @@
     @media(max-width:900px){ .overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.overview-panels{grid-template-columns:1fr;} }
     @media(max-width:480px){ .overview-kpi .kpi-value{font-size:1.3rem;} .overview-kpi{padding:12px;} }
     @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
-
-/* ============================================================
-   🎄 CHRISTMAS THEME ADDITIONS 🎄
-   ============================================================ */
-
-/* Pohon Natal di brand */
-.brand::before {
-  content: '🎄 ';
-  font-size: 1.05em;
-}
-
-/* ===== SNOWFALL ===== */
-.snow-container {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  pointer-events: none;
-  z-index: 9997;
-  overflow: hidden;
-}
-.snowflake {
-  position: absolute;
-  top: -20px;
-  color: #a8c5d6;
-  text-shadow: 0 0 4px rgba(255,255,255,0.9);
-  animation: snowfall linear infinite;
-  user-select: none;
-  will-change: transform;
-}
-body.dark-mode .snowflake {
-  color: #ffffff;
-  text-shadow: 0 0 6px rgba(180,220,255,0.95);
-}
-@keyframes snowfall {
-  0%   { transform: translateY(-20px) translateX(0) rotate(0deg); }
-  100% { transform: translateY(105vh) translateX(40px) rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .snowflake { display: none; }
-}
-
-/* ===== TOPBAR festive ===== */
-.topbar {
-  border-bottom: 3px solid var(--warning);
-  box-shadow: 0 2px 12px rgba(212,160,23,0.15);
-}
-
-/* ===== KARTU dgn aksen emas ===== */
-.card:hover {
-  box-shadow: 0 10px 25px rgba(212,160,23,0.16), 0 0 0 1px rgba(212,160,23,0.35);
-}
-
-/* ===== PROGRESS BAR = lampu natal ===== */
-.progress-bar {
-  background: linear-gradient(90deg, #c1121f 0%, #d4a017 50%, #15803d 100%);
-}
-
-/* ===== TOAST ===== */
-.toast {
-  background: linear-gradient(135deg, #c1121f, #8f0d17);
-  border: 2px solid #d4a017;
-  color: #fff;
-}
-
-/* ===== BADGES ===== */
-.badge.green { background: #dcfce7; color: #166534; border: 1px solid #16a34a; }
-.badge.red   { background: #fee2e2; color: #991b1b; border: 1px solid #dc2626; }
-.badge.amber { background: #fef3c7; color: #92400e; border: 1px solid #d4a017; }
-
-/* ===== HOVER efek ===== */
-.quiz-option:hover {
-  border-color: var(--warning);
-  background: rgba(212,160,23,0.06);
-}
-.day-item:hover {
-  border-color: var(--warning);
-  box-shadow: 0 4px 12px rgba(212,160,23,0.16);
-}
-
-/* ===== WIZARD & MODAL ===== */
-.wizard-box {
-  border: 2px solid var(--warning);
-  box-shadow: 0 20px 50px rgba(212,160,23,0.18), 0 0 0 1px rgba(212,160,23,0.25);
-}
-.card-choice.selected {
-  border-color: var(--warning);
-  background: rgba(212,160,23,0.08);
-  box-shadow: 0 0 0 3px rgba(212,160,23,0.22);
-}
-
-/* ===== TOMBOL aksen emas saat hover ===== */
-button.success:hover, .btn.success:hover {
-  box-shadow: 0 4px 14px rgba(21,128,61,0.35);
-}
-button.warning:hover, .btn.warning:hover {
-  box-shadow: 0 4px 14px rgba(212,160,23,0.45);
-}
-
-/* ===== TOMBOL DARK MODE tetap rapi ===== */
-#btnDarkMode:hover {
-  border-color: var(--warning);
-}
-
-/* ============================================================
-   🎄 SNOWFALL GENERATOR
-   ============================================================ */
-function initChristmasSnow() {
-  const container = document.getElementById('snowContainer');
-  if (!container) return;
-  const flakes = ['❄', '❅', '❆', '❄', '✻', '❄'];
-  const count = 40;
-
-  for (let i = 0; i < count; i++) {
-    const flake = document.createElement('div');
-    flake.className = 'snowflake';
-    flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
-    flake.style.left = Math.random() * 100 + '%';
-    flake.style.fontSize = (Math.random() * 12 + 8) + 'px';
-    flake.style.animationDuration = (Math.random() * 8 + 8) + 's';
-    flake.style.animationDelay = (Math.random() * 8) + 's';
-    flake.style.opacity = (Math.random() * 0.5 + 0.4).toFixed(2);
-    container.appendChild(flake);
-  }
-}
-document.addEventListener('DOMContentLoaded', initChristmasSnow);
-
   </style>
 </head>
 <body>
-<!-- 🎄 Efek Salju Natal -->
-<div class="snow-container" id="snowContainer" aria-hidden="true"></div>
-  
+
 <!-- TOPBAR -->
 <div class="topbar">
   <div class="brand" id="appTitle">Road to Top</div>
