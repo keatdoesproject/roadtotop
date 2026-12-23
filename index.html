@@ -3415,6 +3415,87 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
   });
 })();
 </script>
+<script>
+/* 🎄 SALJU NATAL — FINAL, self-contained */
+(function() {
+  console.log('🎄 Snow script loaded');
 
+  function injectKeyframes() {
+    if (document.getElementById('snow-keyframes')) return;
+    var style = document.createElement('style');
+    style.id = 'snow-keyframes';
+    style.textContent = [
+      '@keyframes snowfall {',
+      '  0%   { transform: translateY(-20px) translateX(0) rotate(0deg); }',
+      '  100% { transform: translateY(105vh) translateX(40px) rotate(360deg); }',
+      '}',
+      'body.dark-mode #snowContainer > div {',
+      '  color: #ffffff !important;',
+      '  text-shadow: 0 0 6px rgba(180,220,255,0.95) !important;',
+      '}',
+      '@media (prefers-reduced-motion: reduce) {',
+      '  #snowContainer { display: none !important; }',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+    console.log('🎄 Keyframes injected');
+  }
+
+  function buildSnow() {
+    try {
+      injectKeyframes();
+
+      var c = document.getElementById('snowContainer');
+      if (!c) {
+        c = document.createElement('div');
+        c.id = 'snowContainer';
+        c.setAttribute('aria-hidden', 'true');
+        c.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9997;overflow:hidden;';
+        document.body.appendChild(c);
+        console.log('🎄 Container created');
+      } else {
+        c.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9997;overflow:hidden;';
+      }
+
+      c.innerHTML = '';
+
+      var glyphs = ['❄', '❅', '❆', '❄', '✻'];
+      var count = 45;
+
+      for (var i = 0; i < count; i++) {
+        var f = document.createElement('div');
+        f.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+        f.style.cssText =
+          'position:absolute;' +
+          'top:-20px;' +
+          'left:' + (Math.random() * 100).toFixed(2) + '%;' +
+          'color:#a8c5d6;' +
+          'text-shadow:0 0 4px rgba(255,255,255,0.9);' +
+          'font-size:' + (Math.random() * 12 + 8).toFixed(0) + 'px;' +
+          'animation:snowfall linear infinite;' +
+          'animation-duration:' + (Math.random() * 8 + 8).toFixed(2) + 's;' +
+          'animation-delay:' + (Math.random() * 8).toFixed(2) + 's;' +
+          'opacity:' + (Math.random() * 0.5 + 0.4).toFixed(2) + ';' +
+          'pointer-events:none;' +
+          'user-select:none;';
+        c.appendChild(f);
+      }
+
+      console.log('🎄 Salju aktif — ' + c.children.length + ' keping');
+    } catch (e) {
+      console.error('🎄 Snow ERROR:', e);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', buildSnow);
+  } else {
+    buildSnow();
+  }
+
+  setTimeout(buildSnow, 500);
+  setTimeout(buildSnow, 1500);
+})();
+</script>
 </body>
 </html>
