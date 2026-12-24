@@ -886,6 +886,24 @@
       <button class="success" style="margin-top:10px;" onclick="saveMateriDanSoal()">Simpan Modul</button>
     </div>
 
+    <!-- UPLOAD MATERI PERPUSTAKAAN (/materi) -->
+    <div class="card">
+      <h3>📖 Upload Materi Perpustakaan (roadtotop.foo.ng/materi)</h3>
+      <div class="row">
+        <div><input id="libJudul" placeholder="Judul Materi Bacaan" /></div>
+        <div><select id="libKelas" onchange="updateLibMapelDropdown()"></select></div>
+        <div><select id="libMapel"><option value="">-- Pilih Mapel --</option></select></div>
+      </div>
+      <div class="bg-item" style="margin-top:12px;">
+        <label style="margin-top:0;">Upload File PDF (Opsional)</label>
+        <input id="libPdfFile" type="file" accept=".pdf" />
+        <label>Ringkasan / Isi Materi Teks</label>
+        <textarea id="libKonten" rows="4" placeholder="Tulis isi materi atau catatan di sini..."></textarea>
+      </div>
+      <button class="success" style="margin-top:12px;" onclick="uploadLibraryMateri()">Upload ke Perpustakaan</button>
+      <div id="adminLibList" style="margin-top:16px;"></div>
+    </div>
+
     <div class="card">
       <h3>Kelola Modul</h3>
       <select id="adminCourseSelect" onchange="loadAdminLessons()"></select>
@@ -911,6 +929,7 @@
           <div style="margin-top:10px;" class="flex">
             <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="bukaModalJadwal()">⚙️ Atur Jadwal</button>
             <button class="secondary" style="font-size:0.8rem; padding:6px 12px;" onclick="rahJ91ZuNL8Y2px8iYciYeHN8sfSh5eXH8()">🔔 Notif HP</button>
+            <a href="./materi/" class="btn" style="font-size:0.8rem; padding:6px 12px;">📖 Perpustakaan Materi</a>
           </div>
         </div>
       </div>
@@ -1069,7 +1088,7 @@
 
 <div class="toast hidden" id="toastBox"></div>
 
-<script>
+  <script>
   let sb = null;
   let currentUser = null;
   let appSettings = {
@@ -1181,7 +1200,7 @@
       `Total: ${formatRupiah(total)}`,
       `Metode: ${getPaymentMethodLabel(method)}`,
       `Status: Menunggu Pembayaran`
-    ].join('\\n');
+    ].join('\n');
     return `https://wa.me/${ADMIN_WA_NUMBER}?text=${encodeURIComponent(msg)}`;
   }
 
@@ -1539,8 +1558,7 @@
         return `- ${s.nama} (${s.kelas || '-'}) | Streak: ${s.streak || 0} | Materi lulus: ${doneCount}`;
       });
 
-      const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}
-${lines.length ? lines.join('\\n') : 'Belum ada data murid.'}`;
+      const summaryText = `📊 Laporan Harian ${appSettings.nama_app || 'Road to Top'}\n${lines.length ? lines.join('\n') : 'Belum ada data murid.'}`;
 
       if (appSettings.laporan_admin_aktif !== false && appSettings.admin_chat_id) {
         await sendTelegramMessage(appSettings.admin_chat_id, summaryText);
@@ -1550,8 +1568,7 @@ ${lines.length ? lines.join('\\n') : 'Belum ada data murid.'}`;
         for (const s of students) {
           if (s.ortu_chat_id) {
             const doneCount = (progress || []).filter(p => p.user_id === s.id && p.lulus).length;
-            await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})
-Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
+            await sendTelegramMessage(s.ortu_chat_id, `📌 Pantauan ${s.nama} (${s.kelas || '-'})\nStreak: ${s.streak || 0} hari\nTotal materi lulus: ${doneCount}`);
           }
         }
       }
@@ -1776,6 +1793,66 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
     await refreshAdminCourses();
     await refreshAdminAssignments();
     await loadTugasOffline();
+    await refreshAdminLibrary();
+  }
+
+  // ================= PERPUSTAKAAN MATERI (/materi) =================
+  function updateLibMapelDropdown() {
+    const kelasName = document.getElementById('libKelas').value;
+    const sel = document.getElementById('libMapel');
+    sel.innerHTML = '<option value="">-- Semua Mapel --</option>';
+    const cls = allClasses.find(c => c.nama_kelas === kelasName);
+    if (cls && Array.isArray(cls.mapel_list)) {
+      cls.mapel_list.forEach(m => { sel.innerHTML += `<option value="${m}">${m}</option>`; });
+    }
+  }
+
+  async function uploadLibraryMateri() {
+    const judul = document.getElementById('libJudul').value.trim();
+    const kelas = document.getElementById('libKelas').value;
+    const mapel = document.getElementById('libMapel').value || 'Umum';
+    const konten_teks = document.getElementById('libKonten').value.trim();
+    const fileInput = document.getElementById('libPdfFile');
+
+    if (!judul || !kelas) return showToast('Judul dan Kelas wajib diisi.');
+
+    let pdf_url = null;
+    if (fileInput.files && fileInput.files[0]) {
+      const file = fileInput.files[0];
+      const fileName = `lib_${Date.now()}.pdf`;
+      const { error: upErr } = await sb.storage.from('materi_pdf').upload(fileName, file);
+      if (upErr) return showToast('Gagal upload PDF: ' + upErr.message);
+      pdf_url = sb.storage.from('materi_pdf').getPublicUrl(fileName).data.publicUrl;
+    }
+
+    const { error } = await sb.from('library_materi').insert({ judul, kelas, mapel, konten_teks, pdf_url });
+    if (error) return showToast('Gagal simpan materi: ' + error.message);
+
+    document.getElementById('libJudul').value = '';
+    document.getElementById('libKonten').value = '';
+    fileInput.value = '';
+    showToast('Materi berhasil diupload ke /materi!');
+    await refreshAdminLibrary();
+  }
+
+  async function refreshAdminLibrary() {
+    const { data } = await sb.from('library_materi').select('*').order('created_at', { ascending: false });
+    const listEl = document.getElementById('adminLibList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    (data || []).forEach(item => {
+      listEl.innerHTML += `
+        <div class="day-item">
+          <div><strong>${escapeHtml(item.judul)}</strong> <span class="badge">${escapeHtml(item.kelas)} - ${escapeHtml(item.mapel || 'Umum')}</span></div>
+          <button class="danger" onclick="deleteLibraryMateri('${item.id}')">Hapus</button>
+        </div>`;
+    });
+  }
+
+  async function deleteLibraryMateri(id) {
+    if (!confirm('Hapus materi perpustakaan ini?')) return;
+    await sb.from('library_materi').delete().eq('id', id);
+    await refreshAdminLibrary();
   }
 
   // ================= KELOLA MAPEL =================
@@ -1935,6 +2012,7 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
     const mKelas = document.getElementById('mKelas');
     const jTargetKelas = document.getElementById('jTargetKelas');
     const tKelas = document.getElementById('tKelas');
+    const libKelas = document.getElementById('libKelas');
 
     mKelas.innerHTML = '';
     jTargetKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
@@ -1945,6 +2023,8 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
       jTargetKelas.innerHTML += `<option value="${c.nama_kelas}">${c.nama_kelas}</option>`;
       tKelas.innerHTML += `<option value="${c.nama_kelas}">${c.nama_kelas}</option>`;
     });
+
+    if (libKelas) libKelas.innerHTML = jTargetKelas.innerHTML;
   }
 
   function renderDaftarKelas() {
@@ -2460,7 +2540,7 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
   }
 
   // ================= MURID =================
-async function openMuridDashboard() {
+  async function openMuridDashboard() {
     await fetchClasses();
 
     if (!currentUser.is_onboarded) {
@@ -2511,7 +2591,6 @@ async function openMuridDashboard() {
     document.getElementById('muridProgressLabel').textContent = `Progress: ${completedLessonsCount} / ${totalLessons} (${pct}%)`;
     document.getElementById('muridProgressBar').style.width = `${pct}%`;
 
-    // Helper 1: Parse format tanggal YYYY-MM-DD ke waktu lokal
     function parseDateOnly(val) {
       if (!val) return null;
       const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -2519,7 +2598,6 @@ async function openMuridDashboard() {
       return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
     }
 
-    // Helper 2: Cek apakah materi diselesaikan pada tanggal hari ini (waktu lokal)
     function isCompletedToday(isoString) {
       if (!isoString) return false;
       const d = new Date(isoString);
@@ -2529,7 +2607,6 @@ async function openMuridDashboard() {
       return localDate === getLocalDateString();
     }
 
-    // Helper 3: Hitung sisa hari belajar terjadwal menuju deadline (dengan fallback otomatis)
     function countScheduledStudyDaysUntilDeadline(courseInfo, mapelName) {
       const todayDate = new Date();
       const startOfToday = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate(), 0, 0, 0, 0);
@@ -2537,7 +2614,6 @@ async function openMuridDashboard() {
       const rawDeadline = getStudentModuleDeadline(courseInfo?.id);
       let deadlineDate = parseDateOnly(rawDeadline);
 
-      // Fallback otomatis jika murid belum mengisi deadline pribadi: start_date + (total_hari - 1)
       if (!deadlineDate && courseStart) {
         deadlineDate = new Date(courseStart.getTime());
         deadlineDate.setDate(deadlineDate.getDate() + Math.max(0, (courseInfo.total_hari || 7) - 1));
@@ -2572,7 +2648,6 @@ async function openMuridDashboard() {
     const lockedFilteredLessons = [];
     const quotaReachedCourses = [];
 
-    // Kelompokkan semua bab berdasarkan modul
     const allLessonsByCourse = {};
     allLessonsRaw.forEach(l => {
       if (!allLessonsByCourse[l.course_id]) allLessonsByCourse[l.course_id] = [];
@@ -2583,18 +2658,16 @@ async function openMuridDashboard() {
       const courseInfo = allCourses.find(c => c.id === courseId);
       const mapelName = (courseInfo?.mapel || '').toLowerCase();
 
-      // Filter jadwal hari ini khusus Mode A
       if (currentUser.mode_belajar === 'A' && currentUser.jadwal_mandiri && typeof currentUser.jadwal_mandiri === 'object') {
         const jadwalHariIni = currentUser.jadwal_mandiri[hariIni] || '';
         const mapelArr = jadwalHariIni.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
         if (!mapelArr.includes(mapelName)) {
-          continue; // Lewati modul karena bukan jadwal hari ini
+          continue;
         }
       }
 
       const courseLessons = allLessonsByCourse[courseId].sort((a, b) => a.hari_ke - b.hari_ke);
 
-      // 1. Hitung jumlah bab yang sudah diselesaikan HARI INI
       const doneTodayCount = courseLessons.filter(l =>
         myProgress.some(p =>
           p.lesson_id === l.id &&
@@ -2603,15 +2676,12 @@ async function openMuridDashboard() {
         )
       ).length;
 
-      // 2. Ambil daftar bab yang belum selesai
       const remainingUnfinished = courseLessons.filter(l =>
         !myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))
       );
 
-      // Jika seluruh modul sudah selesai 100%, tidak masuk antrean harian
       if (remainingUnfinished.length === 0) continue;
 
-      // 3. Hitung jatah harian (Mode B = pasti 1, Mode A = dibagi rata ke sisa hari jadwal)
       let dailyQuota = 1;
       if (currentUser.mode_belajar === 'A') {
         const totalPendingAtStartOfDay = remainingUnfinished.length + doneTodayCount;
@@ -2621,7 +2691,6 @@ async function openMuridDashboard() {
           : 1;
       }
 
-      // 4. Cek sisa jatah hari ini
       const quotaLeftToday = Math.max(0, dailyQuota - doneTodayCount);
 
       if (quotaLeftToday === 0) {
@@ -2637,7 +2706,6 @@ async function openMuridDashboard() {
 
     const lessonsToRender = lockedFilteredLessons;
 
-    // Cek paket pengayaan (hanya terbuka jika seluruh bab di modul sudah 100% tuntas)
     let remedialPackagesAll = [];
     for (const c of allCourses) {
       const courseLessons = allLessonsRaw.filter(l => l.course_id === c.id);
@@ -2815,11 +2883,8 @@ async function openMuridDashboard() {
     document.getElementById('btnCetakOffline').disabled = false;
     document.getElementById('btnCetakOffline').textContent = '🖨️ Cetak Kuis (Offline)';
 
-    const text = `${activeLesson.materi_lengkap || ''}
-
-RINGKASAN:
-${activeLesson.ringkasan_materi || ''}`.trim();
-    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\\n/g, '<br>');
+    const text = `${activeLesson.materi_lengkap || ''}\n\nRINGKASAN:\n${activeLesson.ringkasan_materi || ''}`.trim();
+    let html = text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" style="color:var(--primary);">${url}</a>`).replace(/\n/g, '<br>');
 
     if (activeLesson.pdf_url) {
       html = `<div style="margin-bottom:15px; text-align:center;"><a href="${activeLesson.pdf_url}" target="_blank" class="btn success">Buka PDF</a></div>` + html;
@@ -3202,7 +3267,7 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
   const navDefs = {
     adminView: [
       ['📊','Ringkasan'],['⏳','ACC Offline'],['⚙️','Pengaturan'],['🏫','Kelas & Mapel'],
-      ['👥','Murid'],['📝','Tugas'],['📋','Pengguna'],['📚','Buat Materi'],['🗂️','Kelola Modul']
+      ['👥','Murid'],['📝','Tugas'],['📋','Pengguna'],['📚','Buat Materi'],['📖','Perpustakaan'],['🗂️','Kelola Modul']
     ],
     muridView: [['🏠','Beranda'],['📝','Tugas'],['📚','Materi'],['📈','Progres']]
   };
@@ -3276,6 +3341,16 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
       });
       sidebar.appendChild(btn);
     });
+
+    if (role === 'murid') {
+      const libLink = document.createElement('a');
+      libLink.href = './materi/';
+      libLink.className = 'nav-link';
+      libLink.style.textDecoration = 'none';
+      libLink.title = 'Perpustakaan Materi';
+      libLink.innerHTML = '<span class="nav-icon">📖</span><span class="nav-label">Perpustakaan</span>';
+      sidebar.appendChild(libLink);
+    }
   }
 
   function setupEmptyStates() {
@@ -3283,6 +3358,7 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
       ['adminAccOfflineList', 'Belum ada pengumpulan offline yang menunggu ACC.'],
       ['adminAssignmentsList', 'Belum ada tugas yang dibuat.'],
       ['adminLessonsList', 'Pilih modul untuk melihat daftar materinya.'],
+      ['adminLibList', 'Belum ada materi di perpustakaan.'],
       ['muridAssignmentsContainer', 'Tidak ada tugas yang belum selesai.'],
       ['muridDaysContainer', 'Belum ada materi yang tersedia untuk kelasmu.']
     ];
@@ -3434,8 +3510,6 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
       '</div>';
   }
 
-
-
   function revealLoginWhenUnauthed() {
     const card = $('loginCard');
     const out = $('btnLogout');
@@ -3471,6 +3545,7 @@ ${activeLesson.ringkasan_materi || ''}`.trim();
   });
 })();
 </script>
+
 <script>
 /* 🎄 SALJU NATAL — FINAL, self-contained */
 (function() {
