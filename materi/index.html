@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perpustakaan Materi - Road to Top</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+  <style>
+    :root { --primary: #2563eb; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--primary); }
+    .container { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+    input, select { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; margin-top: 6px; font-size: 0.95rem; }
+    button, .btn { background: var(--primary); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; }
+    button.secondary, .btn.secondary { background: var(--border); color: var(--text); }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: #dbeafe; color: #1e40af; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">📖 Perpustakaan Materi</div>
+  <div style="display:flex; gap:8px;">
+    <a href="../" class="btn secondary">← Dashboard Utama</a>
+    <button id="btnLogout" class="secondary hidden" onclick="logout()">Keluar</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- LOGIN (Hanya muncul jika belum login di domain utama) -->
+  <div id="loginBox" class="card hidden" style="max-width:420px; margin:40px auto;">
+    <h2 style="text-align:center; color:var(--primary);">Masuk Perpustakaan</h2>
+    <label>Username</label>
+    <input id="uName" placeholder="Username murid" />
+    <label style="display:block; margin-top:12px;">Key Login</label>
+    <input id="uKey" type="password" placeholder="Key Login" />
+    <p id="errMsg" style="color:#dc2626; font-size:0.9rem;"></p>
+    <button style="width:100%; margin-top:14px;" onclick="loginManual()">Masuk</button>
+  </div>
+
+  <!-- DAFTAR MATERI MURID -->
+  <div id="materiView" class="hidden">
+    <div class="card">
+      <h2 id="greeting" style="margin:0 0 6px;">Halo!</h2>
+      <span class="badge" id="kelasBadge">Kelas</span>
+      <div style="margin-top:14px;">
+        <select id="filterMapel" onchange="renderMateriList()">
+          <option value="">Semua Mata Pelajaran</option>
+        </select>
+      </div>
+    </div>
+    <div id="materiContainer"></div>
+  </div>
+
+  <!-- BACA DETAIL MATERI -->
+  <div id="readerView" class="card hidden">
+    <button class="secondary" onclick="closeReader()" style="margin-bottom:16px;">← Kembali ke Daftar</button>
+    <h2 id="readTitle">Judul Materi</h2>
+    <span class="badge" id="readMeta">Mapel</span>
+    <div id="readPdfBox" style="margin:16px 0;"></div>
+    <div id="readContent" style="white-space:pre-line; background:#f8fafc; padding:16px; border-radius:12px; border:1px solid var(--border);"></div>
+  </div>
+</div>
+
+<script>
+  const SB_URL = localStorage.getItem('rtt_sb_url') || 'https://vdnwluwnsfhrxzpnegqi.supabase.co';
+  const SB_KEY = localStorage.getItem('rtt_sb_key') || 'sb_publishable_Stgr2az_CHfIdU8JKL6z0g_Ln1Lbv27';
+  const sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+  let currentUser = null;
+  let allMateri = [];
+
+  async function init() {
+    const saved = localStorage.getItem('rtt_saved_user');
+    if (saved) {
+      try {
+        const { username, key } = JSON.parse(saved);
+        const { data } = await sb.from('users').select('*').eq('username', username).eq('login_key', key).maybeSingle();
+        if (data && data.is_active !== false) {
+          currentUser = data;
+          return openLibrary();
+        }
+      } catch (_) {}
+    }
+    document.getElementById('loginBox').classList.remove('hidden');
+  }
+
+  async function loginManual() {
+    const username = document.getElementById('uName').value.trim();
+    const key = document.getElementById('uKey').value.trim();
+    const { data } = await sb.from('users').select('*').eq('username', username).eq('login_key', key).maybeSingle();
+    if (!data || data.is_active === false) {
+      document.getElementById('errMsg').textContent = 'Username / Key salah atau akun tidak aktif.';
+      return;
+    }
+    currentUser = data;
+    localStorage.setItem('rtt_saved_user', JSON.stringify({ username: data.username, key: data.login_key }));
+    openLibrary();
+  }
+
+  function logout() {
+    localStorage.removeItem('rtt_saved_user');
+    location.reload();
+  }
+
+  async function openLibrary() {
+    document.getElementById('loginBox').classList.add('hidden');
+    document.getElementById('btnLogout').classList.remove('hidden');
+    document.getElementById('materiView').classList.remove('hidden');
+    document.getElementById('greeting').textContent = `Perpustakaan ${currentUser.nama}`;
+    document.getElementById('kelasBadge').textContent = currentUser.role === 'admin' ? 'Semua Kelas (Mode Admin)' : `Kelas ${currentUser.kelas}`;
+
+    let query = sb.from('library_materi').select('*').order('created_at', { ascending: false });
+    if (currentUser.role !== 'admin') {
+      query = query.eq('kelas', currentUser.kelas);
+    }
+
+    const { data } = await query;
+    allMateri = data || [];
+
+    const mapels = [...new Set(allMateri.map(m => m.mapel).filter(Boolean))];
+    const sel = document.getElementById('filterMapel');
+    sel.innerHTML = '<option value="">Semua Mata Pelajaran</option>';
+    mapels.forEach(m => { sel.innerHTML += `<option value="${m}">${m}</option>`; });
+
+    renderMateriList();
+  }
+
+  function renderMateriList() {
+    const filter = document.getElementById('filterMapel').value;
+    const container = document.getElementById('materiContainer');
+    const filtered = filter ? allMateri.filter(m => m.mapel === filter) : allMateri;
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Belum ada materi di perpustakaan ini.</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map(m => `
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <div>
+          <strong style="font-size:1.05rem;">${m.judul}</strong><br>
+          <span class="badge">${m.mapel || 'Umum'}</span> <small style="color:var(--muted);">${m.kelas}</small>
+        </div>
+        <button onclick="openReader('${m.id}')">Baca Materi</button>
+      </div>
+    `).join('');
+  }
+
+  function openReader(id) {
+    const item = allMateri.find(m => m.id === id);
+    if (!item) return;
+    document.getElementById('materiView').classList.add('hidden');
+    document.getElementById('readerView').classList.remove('hidden');
+    document.getElementById('readTitle').textContent = item.judul;
+    document.getElementById('readMeta').textContent = `${item.kelas} • ${item.mapel || 'Umum'}`;
+    document.getElementById('readPdfBox').innerHTML = item.pdf_url
+      ? `<a href="${item.pdf_url}" target="_blank" class="btn">📄 Buka / Unduh File PDF</a>`
+      : '';
+    document.getElementById('readContent').textContent = item.konten_teks || 'Silakan buka file PDF di atas untuk membaca materi.';
+  }
+
+  function closeReader() {
+    document.getElementById('readerView').classList.add('hidden');
+    document.getElementById('materiView').classList.remove('hidden');
+  }
+
+  init();
+</script>
+</body>
+</html>
