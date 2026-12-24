@@ -2460,7 +2460,7 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
   }
 
   // ================= MURID =================
-  async function openMuridDashboard() {
+async function openMuridDashboard() {
     await fetchClasses();
 
     if (!currentUser.is_onboarded) {
@@ -2511,22 +2511,7 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
     document.getElementById('muridProgressLabel').textContent = `Progress: ${completedLessonsCount} / ${totalLessons} (${pct}%)`;
     document.getElementById('muridProgressBar').style.width = `${pct}%`;
 
-    const unfinished = allLessonsRaw.filter(l => !myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending')));
-    let lessonsToRender = unfinished;
-
-    if (currentUser.mode_belajar === 'A' && currentUser.jadwal_mandiri && typeof currentUser.jadwal_mandiri === 'object') {
-      const jadwalHariIni = currentUser.jadwal_mandiri[hariIni];
-      if (typeof jadwalHariIni === 'string' && jadwalHariIni.trim() !== '') {
-        const mapelArr = jadwalHariIni.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-        if (mapelArr.length > 0) {
-          lessonsToRender = unfinished.filter(l => {
-            const cInfo = allCourses.find(x => x.id === l.course_id);
-            return mapelArr.includes((cInfo?.mapel || '').toLowerCase());
-          });
-        }
-      }
-    }
-
+    // Helper 1: Parse format tanggal YYYY-MM-DD ke waktu lokal
     function parseDateOnly(val) {
       if (!val) return null;
       const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -2534,12 +2519,29 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
       return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
     }
 
+    // Helper 2: Cek apakah materi diselesaikan pada tanggal hari ini (waktu lokal)
+    function isCompletedToday(isoString) {
+      if (!isoString) return false;
+      const d = new Date(isoString);
+      const localDate = d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+      return localDate === getLocalDateString();
+    }
+
+    // Helper 3: Hitung sisa hari belajar terjadwal menuju deadline (dengan fallback otomatis)
     function countScheduledStudyDaysUntilDeadline(courseInfo, mapelName) {
       const todayDate = new Date();
       const startOfToday = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate(), 0, 0, 0, 0);
       const courseStart = parseDateOnly(courseInfo?.start_date);
       const rawDeadline = getStudentModuleDeadline(courseInfo?.id);
-      const deadlineDate = parseDateOnly(rawDeadline);
+      let deadlineDate = parseDateOnly(rawDeadline);
+
+      // Fallback otomatis jika murid belum mengisi deadline pribadi: start_date + (total_hari - 1)
+      if (!deadlineDate && courseStart) {
+        deadlineDate = new Date(courseStart.getTime());
+        deadlineDate.setDate(deadlineDate.getDate() + Math.max(0, (courseInfo.total_hari || 7) - 1));
+      }
 
       if (!deadlineDate || deadlineDate < startOfToday) {
         return null;
@@ -2568,32 +2570,74 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
     }
 
     const lockedFilteredLessons = [];
-    const groupedUnfinishedByCourse = {};
-    lessonsToRender.forEach(l => {
-      if (!groupedUnfinishedByCourse[l.course_id]) groupedUnfinishedByCourse[l.course_id] = [];
-      groupedUnfinishedByCourse[l.course_id].push(l);
+    const quotaReachedCourses = [];
+
+    // Kelompokkan semua bab berdasarkan modul
+    const allLessonsByCourse = {};
+    allLessonsRaw.forEach(l => {
+      if (!allLessonsByCourse[l.course_id]) allLessonsByCourse[l.course_id] = [];
+      allLessonsByCourse[l.course_id].push(l);
     });
 
-    for (const courseId in groupedUnfinishedByCourse) {
+    for (const courseId in allLessonsByCourse) {
       const courseInfo = allCourses.find(c => c.id === courseId);
-      const sortedLessons = groupedUnfinishedByCourse[courseId].sort((a, b) => a.hari_ke - b.hari_ke);
-      const isLocked = courseInfo ? courseInfo.mode_lock !== false : true;
+      const mapelName = (courseInfo?.mapel || '').toLowerCase();
 
+      // Filter jadwal hari ini khusus Mode A
+      if (currentUser.mode_belajar === 'A' && currentUser.jadwal_mandiri && typeof currentUser.jadwal_mandiri === 'object') {
+        const jadwalHariIni = currentUser.jadwal_mandiri[hariIni] || '';
+        const mapelArr = jadwalHariIni.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        if (!mapelArr.includes(mapelName)) {
+          continue; // Lewati modul karena bukan jadwal hari ini
+        }
+      }
+
+      const courseLessons = allLessonsByCourse[courseId].sort((a, b) => a.hari_ke - b.hari_ke);
+
+      // 1. Hitung jumlah bab yang sudah diselesaikan HARI INI
+      const doneTodayCount = courseLessons.filter(l =>
+        myProgress.some(p =>
+          p.lesson_id === l.id &&
+          (p.lulus || p.status_offline === 'pending') &&
+          isCompletedToday(p.completed_at)
+        )
+      ).length;
+
+      // 2. Ambil daftar bab yang belum selesai
+      const remainingUnfinished = courseLessons.filter(l =>
+        !myProgress.some(p => p.lesson_id === l.id && (p.lulus || p.status_offline === 'pending'))
+      );
+
+      // Jika seluruh modul sudah selesai 100%, tidak masuk antrean harian
+      if (remainingUnfinished.length === 0) continue;
+
+      // 3. Hitung jatah harian (Mode B = pasti 1, Mode A = dibagi rata ke sisa hari jadwal)
+      let dailyQuota = 1;
       if (currentUser.mode_belajar === 'A') {
-        const mapelName = (courseInfo?.mapel || '').toLowerCase();
+        const totalPendingAtStartOfDay = remainingUnfinished.length + doneTodayCount;
         const remainingStudyDays = countScheduledStudyDaysUntilDeadline(courseInfo, mapelName);
-        const perDayCount = remainingStudyDays
-          ? Math.max(1, Math.ceil(sortedLessons.length / remainingStudyDays))
+        dailyQuota = remainingStudyDays
+          ? Math.max(1, Math.ceil(totalPendingAtStartOfDay / remainingStudyDays))
           : 1;
-        lockedFilteredLessons.push(...sortedLessons.slice(0, perDayCount));
-      } else if (isLocked) {
-        lockedFilteredLessons.push(sortedLessons[0]);
+      }
+
+      // 4. Cek sisa jatah hari ini
+      const quotaLeftToday = Math.max(0, dailyQuota - doneTodayCount);
+
+      if (quotaLeftToday === 0) {
+        quotaReachedCourses.push({
+          course: courseInfo,
+          doneTodayCount,
+          dailyQuota
+        });
       } else {
-        lockedFilteredLessons.push(...sortedLessons);
+        lockedFilteredLessons.push(...remainingUnfinished.slice(0, quotaLeftToday));
       }
     }
-    lessonsToRender = lockedFilteredLessons;
 
+    const lessonsToRender = lockedFilteredLessons;
+
+    // Cek paket pengayaan (hanya terbuka jika seluruh bab di modul sudah 100% tuntas)
     let remedialPackagesAll = [];
     for (const c of allCourses) {
       const courseLessons = allLessonsRaw.filter(l => l.course_id === c.id);
@@ -2605,7 +2649,19 @@ Streak: ${s.streak || 0} hari\\nTotal materi lulus: ${doneCount}`);
     const combinedItems = lessonsToRender.concat(remedialPackagesAll);
 
     if (combinedItems.length === 0) {
-      document.getElementById('muridDaysContainer').innerHTML = `<div class="card" style="text-align:center; padding:40px; background:#dcfce7; color:#166534;"><h3>Selesai! 🎉</h3><p>Semua materi sudah tuntas.</p></div>`;
+      if (quotaReachedCourses.length > 0) {
+        document.getElementById('muridDaysContainer').innerHTML = `
+          <div class="card" style="text-align:center; padding:36px; background:#eff6ff; color:#1e40af; border:1px solid #93c5fd;">
+            <h3>Target Hari Ini Tercapai! 🎯</h3>
+            <p>Kamu sudah menyelesaikan semua jatah materi untuk hari ini. Istirahat dulu dan lanjutkan sesuai jadwal berikutnya ya!</p>
+          </div>`;
+      } else {
+        document.getElementById('muridDaysContainer').innerHTML = `
+          <div class="card" style="text-align:center; padding:40px; background:#dcfce7; color:#166534;">
+            <h3>Selesai! 🎉</h3>
+            <p>Semua materi sudah tuntas.</p>
+          </div>`;
+      }
       document.getElementById('muridCourseSelect').innerHTML = '';
       return;
     }
