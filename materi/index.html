@@ -4,65 +4,358 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Perpustakaan Materi - Road to Top</title>
+  <link rel="icon" type="image/png" href="../favicon.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
   <style>
-    :root { --primary: #2563eb; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
-    .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; }
-    .brand { font-weight: 800; font-size: 1.15rem; color: var(--primary); }
-    .container { max-width: 860px; margin: 24px auto; padding: 0 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
-    input, select { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; margin-top: 6px; font-size: 0.95rem; }
-    button, .btn { background: var(--primary); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; }
-    button.secondary, .btn.secondary { background: var(--border); color: var(--text); }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: #dbeafe; color: #1e40af; }
+    /* 🎄 VARIABEL TEMA NATAL */
+    :root {
+      --primary: #c1121f;
+      --primary-dark: #8f0d17;
+      --bg: #f7f1e3;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --border: #e8dcc8;
+      --item-bg: #fdf8ee;
+      --success: #15803d;
+      --warning: #d4a017;
+      --badge-bg: #fde8e8;
+      --badge-text: #8f0d17;
+    }
+
+    /* 🎄 TEMA GELAP — HIJAU PINUS */
+    body.dark-mode {
+      --primary: #e11d48;
+      --primary-dark: #be123c;
+      --bg: #0a1a10;
+      --card: #142a1c;
+      --text: #f5f5f5;
+      --muted: #9cb0a5;
+      --border: #2a4030;
+      --item-bg: #0f2216;
+      --badge-bg: rgba(193, 18, 31, 0.28);
+      --badge-text: #fda4af;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      background: var(--card);
+      border-bottom: 3px solid var(--warning);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      gap: 10px;
+      box-shadow: 0 2px 12px rgba(212, 160, 23, 0.16);
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+      animation: fadeIn 0.35s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .materi-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+    }
+
+    .materi-card:hover {
+      border-color: var(--warning);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(212, 160, 23, 0.18), 0 0 0 1px rgba(212, 160, 23, 0.35);
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: var(--item-bg);
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(193, 18, 31, 0.15);
+    }
+
+    button, .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    button:hover, .btn:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(193, 18, 31, 0.3);
+    }
+
+    button.secondary, .btn.secondary {
+      background: var(--item-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.secondary:hover, .btn.secondary:hover {
+      border-color: var(--warning);
+      background: var(--card);
+      box-shadow: none;
+    }
+
+    button.success {
+      background: var(--success);
+    }
+
+    #btnDarkMode {
+      background: var(--item-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 1.1rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border: 1px solid rgba(193, 18, 31, 0.25);
+    }
+
+    .badge.green {
+      background: rgba(21, 128, 61, 0.16);
+      color: #16a34a;
+      border-color: #16a34a;
+    }
+
+    .chips-wrap {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .chip {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: var(--item-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      border-color: var(--warning);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--warning);
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .reader-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .reader-body {
+      white-space: pre-line;
+      background: var(--item-bg);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+
     .hidden { display: none !important; }
+
+    /* 🎄 SALJU NATAL */
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9997;
+      overflow: hidden;
+    }
+
+    @keyframes snowfall {
+      0%   { transform: translateY(-20px) translateX(0) rotate(0deg); }
+      100% { transform: translateY(105vh) translateX(40px) rotate(360deg); }
+    }
+
+    body.dark-mode #snowContainer > div {
+      color: #ffffff !important;
+      text-shadow: 0 0 6px rgba(180, 220, 255, 0.95) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .snow-container { display: none !important; }
+    }
+
+    @media (max-width: 640px) {
+      .materi-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .materi-card button {
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
 
+<div class="snow-container" id="snowContainer" aria-hidden="true"></div>
+
 <div class="topbar">
-  <div class="brand">📖 Perpustakaan Materi</div>
-  <div style="display:flex; gap:8px;">
-    <a href="../" class="btn secondary">← Dashboard Utama</a>
+  <div class="brand">🎄 Perpustakaan Materi</div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <button id="btnDarkMode" onclick="toggleDarkMode()" title="Ganti Tema">🌙</button>
+    <a href="../" class="btn secondary">← Dashboard</a>
     <button id="btnLogout" class="secondary hidden" onclick="logout()">Keluar</button>
   </div>
 </div>
 
 <div class="container">
-  <!-- LOGIN (Hanya muncul jika belum login di domain utama) -->
-  <div id="loginBox" class="card hidden" style="max-width:420px; margin:40px auto;">
-    <h2 style="text-align:center; color:var(--primary);">Masuk Perpustakaan</h2>
+  <!-- LOGIN -->
+  <div id="loginBox" class="card hidden" style="max-width:420px; margin:40px auto; border:2px solid var(--warning);">
+    <h2 style="text-align:center; color:var(--primary); margin-top:0;">🎄 Masuk Perpustakaan</h2>
     <label>Username</label>
     <input id="uName" placeholder="Username murid" />
-    <label style="display:block; margin-top:12px;">Key Login</label>
-    <input id="uKey" type="password" placeholder="Key Login" />
-    <p id="errMsg" style="color:#dc2626; font-size:0.9rem;"></p>
-    <button style="width:100%; margin-top:14px;" onclick="loginManual()">Masuk</button>
+    <label style="margin-top:12px;">Key Login</label>
+    <input id="uKey" type="password" placeholder="Key Login" onkeydown="if(event.key==='Enter') loginManual()" />
+    <p id="errMsg" style="color:#dc2626; font-size:0.9rem; margin:10px 0 0;"></p>
+    <button style="width:100%; margin-top:16px;" onclick="loginManual()">Masuk</button>
   </div>
 
-  <!-- DAFTAR MATERI MURID -->
+  <!-- DAFTAR MATERI -->
   <div id="materiView" class="hidden">
     <div class="card">
-      <h2 id="greeting" style="margin:0 0 6px;">Halo!</h2>
-      <span class="badge" id="kelasBadge">Kelas</span>
-      <div style="margin-top:14px;">
-        <select id="filterMapel" onchange="renderMateriList()">
-          <option value="">Semua Mata Pelajaran</option>
-        </select>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 id="greeting" style="margin:0 0 6px;">Halo!</h2>
+          <span class="badge" id="kelasBadge">Kelas</span>
+        </div>
+        <div class="stats-bar" id="libraryStats"></div>
       </div>
+
+      <div style="margin-top:16px;">
+        <input id="searchMateri" type="search" placeholder="🔍 Cari judul atau isi materi..." oninput="renderMateriList()" />
+      </div>
+
+      <div class="chips-wrap" id="mapelChips"></div>
     </div>
+
     <div id="materiContainer"></div>
   </div>
 
   <!-- BACA DETAIL MATERI -->
   <div id="readerView" class="card hidden">
-    <button class="secondary" onclick="closeReader()" style="margin-bottom:16px;">← Kembali ke Daftar</button>
-    <h2 id="readTitle">Judul Materi</h2>
-    <span class="badge" id="readMeta">Mapel</span>
+    <div class="reader-toolbar">
+      <button class="secondary" onclick="closeReader()">← Kembali ke Daftar</button>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="secondary" onclick="changeFontSize(-1)" title="Perkecil Teks">A-</button>
+        <button class="secondary" onclick="changeFontSize(1)" title="Perbesar Teks">A+</button>
+        <button id="btnMarkRead" class="success" onclick="toggleReadStatus()">✓ Tandai Selesai Baca</button>
+      </div>
+    </div>
+
+    <h2 id="readTitle" style="margin:0 0 8px;">Judul Materi</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:16px;">
+      <span class="badge" id="readMeta">Mapel</span>
+      <span class="badge green hidden" id="readDoneBadge">Sudah Dibaca</span>
+      <small id="readTimeEstimate" style="color:var(--muted);"></small>
+    </div>
+
     <div id="readPdfBox" style="margin:16px 0;"></div>
-    <div id="readContent" style="white-space:pre-line; background:#f8fafc; padding:16px; border-radius:12px; border:1px solid var(--border);"></div>
+    <div id="readContent" class="reader-body"></div>
   </div>
 </div>
 
@@ -73,6 +366,48 @@
 
   let currentUser = null;
   let allMateri = [];
+  let selectedMapel = '';
+  let activeMateriId = null;
+  let readerFontSize = 16;
+
+  function applySavedDarkMode() {
+    const isDark = localStorage.getItem('rtt_dark_mode') === 'true';
+    document.body.classList.toggle('dark-mode', isDark);
+    document.getElementById('btnDarkMode').textContent = isDark ? '☀️' : '🌙';
+  }
+
+  function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    localStorage.setItem('rtt_dark_mode', isDark ? 'true' : 'false');
+    document.getElementById('btnDarkMode').textContent = isDark ? '☀️' : '🌙';
+  }
+
+  applySavedDarkMode();
+
+  function getReadStorageKey() {
+    return `rtt_lib_read_${currentUser?.id || 'guest'}`;
+  }
+
+  function getReadIds() {
+    try {
+      return JSON.parse(localStorage.getItem(getReadStorageKey()) || '[]');
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function setReadIds(ids) {
+    localStorage.setItem(getReadStorageKey(), JSON.stringify(ids));
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
   async function init() {
     const saved = localStorage.getItem('rtt_saved_user');
@@ -121,53 +456,156 @@
 
     const { data } = await query;
     allMateri = data || [];
+    renderMapelChips();
+    renderMateriList();
+  }
 
+  function renderMapelChips() {
     const mapels = [...new Set(allMateri.map(m => m.mapel).filter(Boolean))];
-    const sel = document.getElementById('filterMapel');
-    sel.innerHTML = '<option value="">Semua Mata Pelajaran</option>';
-    mapels.forEach(m => { sel.innerHTML += `<option value="${m}">${m}</option>`; });
+    const wrap = document.getElementById('mapelChips');
+    let html = `<button type="button" class="chip ${selectedMapel === '' ? 'active' : ''}" onclick="selectMapelFilter('')">Semua (${allMateri.length})</button>`;
+    mapels.forEach(m => {
+      const count = allMateri.filter(item => item.mapel === m).length;
+      html += `<button type="button" class="chip ${selectedMapel === m ? 'active' : ''}" onclick="selectMapelFilter('${escapeHtml(m)}')">${escapeHtml(m)} (${count})</button>`;
+    });
+    wrap.innerHTML = html;
+  }
 
+  function selectMapelFilter(mapel) {
+    selectedMapel = mapel;
+    renderMapelChips();
     renderMateriList();
   }
 
   function renderMateriList() {
-    const filter = document.getElementById('filterMapel').value;
+    const keyword = (document.getElementById('searchMateri').value || '').toLowerCase().trim();
     const container = document.getElementById('materiContainer');
-    const filtered = filter ? allMateri.filter(m => m.mapel === filter) : allMateri;
+    const readIds = getReadIds();
+
+    const filtered = allMateri.filter(m => {
+      const matchMapel = !selectedMapel || m.mapel === selectedMapel;
+      const matchQuery = !keyword ||
+        (m.judul || '').toLowerCase().includes(keyword) ||
+        (m.konten_teks || '').toLowerCase().includes(keyword) ||
+        (m.mapel || '').toLowerCase().includes(keyword);
+      return matchMapel && matchQuery;
+    });
+
+    const totalRead = allMateri.filter(m => readIds.includes(m.id)).length;
+    document.getElementById('libraryStats').innerHTML = `<span>📚 Total: <strong>${allMateri.length}</strong></span><span>✅ Dibaca: <strong>${totalRead}</strong></span>`;
 
     if (filtered.length === 0) {
-      container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Belum ada materi di perpustakaan ini.</div>';
+      container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted); padding:36px;">Tidak ada materi yang cocok dengan filter atau pencarianmu.</div>';
       return;
     }
 
-    container.innerHTML = filtered.map(m => `
-      <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-        <div>
-          <strong style="font-size:1.05rem;">${m.judul}</strong><br>
-          <span class="badge">${m.mapel || 'Umum'}</span> <small style="color:var(--muted);">${m.kelas}</small>
+    container.innerHTML = filtered.map(m => {
+      const isRead = readIds.includes(m.id);
+      const preview = (m.konten_teks || '').trim().slice(0, 110);
+      return `
+        <div class="card materi-card" onclick="openReader('${m.id}')">
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">
+              <strong style="font-size:1.05rem;">${escapeHtml(m.judul)}</strong>
+              ${isRead ? '<span class="badge green">✓ Sudah Dibaca</span>' : ''}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span class="badge">${escapeHtml(m.mapel || 'Umum')}</span>
+              <small style="color:var(--muted);">${escapeHtml(m.kelas)}</small>
+              ${m.pdf_url ? '<small style="color:var(--primary); font-weight:600;">• 📄 Ada PDF</small>' : ''}
+            </div>
+            ${preview ? `<p style="margin:8px 0 0; font-size:0.88rem; color:var(--muted);">${escapeHtml(preview)}${m.konten_teks.length > 110 ? '...' : ''}</p>` : ''}
+          </div>
+          <button type="button" onclick="event.stopPropagation(); openReader('${m.id}')">Baca Materi →</button>
         </div>
-        <button onclick="openReader('${m.id}')">Baca Materi</button>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function openReader(id) {
     const item = allMateri.find(m => m.id === id);
     if (!item) return;
+    activeMateriId = id;
+
     document.getElementById('materiView').classList.add('hidden');
     document.getElementById('readerView').classList.remove('hidden');
     document.getElementById('readTitle').textContent = item.judul;
     document.getElementById('readMeta').textContent = `${item.kelas} • ${item.mapel || 'Umum'}`;
+
+    const wordCount = (item.konten_teks || '').trim().split(/\s+/).filter(Boolean).length;
+    const mins = Math.max(1, Math.ceil(wordCount / 180));
+    document.getElementById('readTimeEstimate').textContent = wordCount > 0 ? `⏱️ Estimasi baca ~${mins} menit` : '';
+
     document.getElementById('readPdfBox').innerHTML = item.pdf_url
-      ? `<a href="${item.pdf_url}" target="_blank" class="btn">📄 Buka / Unduh File PDF</a>`
+      ? `<a href="${item.pdf_url}" target="_blank" rel="noopener noreferrer" class="btn">📄 Buka / Unduh File PDF</a>`
       : '';
-    document.getElementById('readContent').textContent = item.konten_teks || 'Silakan buka file PDF di atas untuk membaca materi.';
+
+    const contentEl = document.getElementById('readContent');
+    contentEl.style.fontSize = readerFontSize + 'px';
+    contentEl.textContent = item.konten_teks || 'Silakan buka file PDF di atas untuk membaca materi.';
+
+    syncReaderReadButton();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function syncReaderReadButton() {
+    const isRead = getReadIds().includes(activeMateriId);
+    const btn = document.getElementById('btnMarkRead');
+    const badge = document.getElementById('readDoneBadge');
+    if (isRead) {
+      btn.textContent = '↺ Tandai Belum Dibaca';
+      btn.className = 'secondary';
+      badge.classList.remove('hidden');
+    } else {
+      btn.textContent = '✓ Tandai Selesai Baca';
+      btn.className = 'success';
+      badge.classList.add('hidden');
+    }
+  }
+
+  function toggleReadStatus() {
+    if (!activeMateriId) return;
+    const ids = getReadIds();
+    const idx = ids.indexOf(activeMateriId);
+    if (idx === -1) ids.push(activeMateriId);
+    else ids.splice(idx, 1);
+    setReadIds(ids);
+    syncReaderReadButton();
+  }
+
+  function changeFontSize(delta) {
+    readerFontSize = Math.min(24, Math.max(13, readerFontSize + delta));
+    document.getElementById('readContent').style.fontSize = readerFontSize + 'px';
   }
 
   function closeReader() {
     document.getElementById('readerView').classList.add('hidden');
     document.getElementById('materiView').classList.remove('hidden');
+    activeMateriId = null;
+    renderMateriList();
   }
+
+  /* 🎄 SALJU NATAL */
+  (function buildSnow() {
+    const c = document.getElementById('snowContainer');
+    if (!c) return;
+    const glyphs = ['❄', '❅', '❆', '❄', '✻'];
+    for (let i = 0; i < 40; i++) {
+      const f = document.createElement('div');
+      f.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+      f.style.cssText =
+        'position:absolute;top:-20px;' +
+        'left:' + (Math.random() * 100).toFixed(2) + '%;' +
+        'color:#a8c5d6;text-shadow:0 0 4px rgba(255,255,255,0.9);' +
+        'font-size:' + (Math.random() * 12 + 8).toFixed(0) + 'px;' +
+        'animation:snowfall linear infinite;' +
+        'animation-duration:' + (Math.random() * 8 + 8).toFixed(2) + 's;' +
+        'animation-delay:' + (Math.random() * 8).toFixed(2) + 's;' +
+        'opacity:' + (Math.random() * 0.5 + 0.4).toFixed(2) + ';' +
+        'pointer-events:none;user-select:none;';
+      c.appendChild(f);
+    }
+  })();
 
   init();
 </script>
